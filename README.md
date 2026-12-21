@@ -17,6 +17,7 @@ With Node.js 22+ and Google Chrome installed:
 
 ```sh
 node tests/tutorial-qa.cjs
+node tests/purchase-invoice-qa.cjs
 node tests/workflow-qa.cjs
 node tests/warehouse-workflow-qa.cjs
 ```
@@ -26,3 +27,5 @@ Set `CHROME_PATH` if Chrome is installed at a custom location.
 GitHub Pages publishes the root of the `main` branch. Push updates to this repository to publish them.
 
 This is an independent training simulator. It does not connect to a live ERP system.
+
+Purchase invoice layout and workflow sources are recorded in [PURCHASE-INVOICE-REFERENCES.md](PURCHASE-INVOICE-REFERENCES.md).

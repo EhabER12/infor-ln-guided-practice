@@ -311,7 +311,8 @@ async function main() {
   assert.equal(await evaluate('state.invoices.at(-1).registrationStatus'),'Transactions Entered');
   assert.equal(await evaluate('state.invoices.at(-1).holdReason'),'Form Hold');
   assert.equal(await evaluate('state.payments.length'),beforeFormPayments);
-  assert.equal(await evaluate("document.getElementById('apHoldReason').getClientRects().length>0"),true,'hold reason is visible after legacy field grouping');
+  await evaluate("document.querySelector('[data-ap-header-tab=details]').click()");
+  assert.equal(await evaluate("document.getElementById('apHoldReason').getClientRects().length>0"),true,'hold reason is accessible in Details authorization fields');
   await evaluate("openTrainingInvoice()");
   assert.equal(await evaluate('workspace.active()'),'sales','short invoice popup opens actual Manual Sales');
 

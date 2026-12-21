@@ -218,8 +218,8 @@
     </section>
   </section>
   <section id="page-inquiry" role="tabpanel" aria-labelledby="tab-inquiry" hidden>
-    <div class="page-head"><div><div class="crumb">Accounts Payable / Inquiry</div><h1>Invoice Inquiry</h1><span class="session">tfacp2600m100</span></div><div class="toolbar"><button class="btn" type="button" id="clearFilters">Clear filters</button><button class="btn primary" data-goto="invoice" type="button"><span class="symbol">+</span> New invoice</button></div></div>
-    <div class="status-line"><span><strong>Supplier invoice balances</strong> &nbsp;·&nbsp; Posted invoices and related settlements</span><span lang="ar" dir="rtl">راجع الرصيد المتبقي وحركات السداد.</span></div>
+    <div class="page-head"><div><div class="crumb">Accounts Payable / Inquiry</div><h1>Purchase Invoice Inquiry</h1><span class="session">tfacp2600m100</span></div><div class="toolbar"><button class="btn" type="button" id="clearFilters">Clear filters</button><button class="btn primary" data-goto="invoice" type="button"><span class="symbol">+</span> New invoice</button></div></div>
+    <div class="status-line"><span><strong>Supplier invoice balances</strong> &nbsp;·&nbsp; Registered invoices and finalized settlements</span><span lang="ar" dir="rtl">راجع الرصيد المتبقي وحركات السداد.</span></div>
     <details class="guide" dir="rtl"><summary><span>خطوات مراجعة الرصيد — <bdi>tfacp2600m100</bdi></span></summary><div class="guide-body"><ol id="inquiryGuide"></ol><p class="guide-notes">تقدر تستخدم <bdi>Record payment</bdi> للسداد الجديد أو <bdi>Assign existing payment</bdi> لتسوية دفعة مسجلة قبل كده. الرصيد لازم يبقى صفر علشان تظهر <bdi>Paid</bdi>.</p></div></details>
     <div class="metrics"><div class="metric">Invoice total (SAR)<strong id="inquiryTotal">0.00</strong></div><div class="metric">Settled on invoices (SAR)<strong id="inquiryPaid">0.00</strong></div><div class="metric">Outstanding balance (SAR)<strong id="inquiryOutstanding">0.00</strong></div></div>
     <div class="grid"><div><section class="panel"><div class="panel-title">Purchase invoices <div class="source-controls"><span class="minor" id="inquiryCount"></span><button type="button" class="btn small" id="exportInvoices">Export CSV</button></div></div><div class="filter-row"><div class="field search"><label for="inquirySearch">Search</label><input id="inquirySearch" type="search" placeholder="Document, invoice no. or supplier"></div><div class="field"><label for="inquirySupplier">Supplier</label><select id="inquirySupplier"></select></div><div class="field"><label for="inquiryStatus">Payment Status</label><select id="inquiryStatus"><option value="all">All statuses</option><option value="unpaid">Unpaid</option><option value="partial">Partially paid</option><option value="paid">Paid</option><option value="void">Voided</option></select></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Document</th><th>Business Partner</th><th>Invoice Type</th><th class="numeric">Total (SAR)</th><th class="numeric">Paid (SAR)</th><th class="numeric">Balance (SAR)</th><th>Status</th></tr></thead><tbody id="inquiryBody"></tbody></table></div><div class="footer-note">Select an invoice to see its detail and associated payments.</div></section><section class="panel"><header class="panel-title">Supplier balances</header><div class="table-wrap"><table class="data-table"><thead><tr><th>Business Partner</th><th class="numeric">Open invoices (SAR)</th><th class="numeric">Unassigned credit (SAR)</th><th>Action</th></tr></thead><tbody id="supplierBalances"></tbody></table></div></section></div><aside class="sidebar" id="inquiryDetail"><section class="panel"><header class="panel-title">Invoice details</header><div class="section empty">Select an invoice from the list.</div></section></aside></div>
@@ -414,7 +414,7 @@ function renderOrder(){
 }
 function addLine(line={}){
   const row=document.createElement('tr');
-  row.innerHTML='<td class="line-number"></td><td><input class="grid-input line-reference" aria-label="Transaction reference" maxlength="100" placeholder="Description"></td><td><select class="grid-input line-account" aria-label="Ledger account">'+options(accounts.map(a=>({value:a,label:a})),'Select account')+'</select></td><td><input class="grid-input line-enterprise" aria-label="Enterprise Unit" value="EU2000" readonly></td><td><select class="grid-input line-dimension" aria-label="Cost center">'+options(dimensions.map(d=>({value:d,label:d})),'Choose center')+'</select></td><td><input class="grid-input line-product" aria-label="Product Line" maxlength="35"></td><td><input class="grid-input line-business" aria-label="Line of Business" maxlength="35"></td><td><input type="number" step="0.01" min="0.01" class="grid-input line-amount" aria-label="Line debit amount" placeholder="0.00"></td><td><button type="button" class="remove" aria-label="Remove expense line">?</button></td>';
+  row.innerHTML='<td class="line-number"></td><td><input class="grid-input line-reference" aria-label="Transaction reference" maxlength="100" placeholder="Description"></td><td><select class="grid-input line-account" aria-label="Ledger account">'+options(accounts.map(a=>({value:a,label:a})),'Select account')+'</select></td><td><input class="grid-input line-enterprise" aria-label="Enterprise Unit" value="EU2000" readonly></td><td><select class="grid-input line-dimension" aria-label="Cost center">'+options(dimensions.map(d=>({value:d,label:d})),'Choose center')+'</select></td><td><input class="grid-input line-product" aria-label="Product Line" maxlength="35"></td><td><input class="grid-input line-business" aria-label="Line of Business" maxlength="35"></td><td><input type="number" step="0.01" min="0.01" class="grid-input line-amount" aria-label="Line debit amount" placeholder="0.00"></td><td><button type="button" class="remove" aria-label="Remove expense line">&#215;</button></td>';
   row.querySelector('.line-account').value=line.account||'';row.querySelector('.line-dimension').value=line.dimension||'';
   row.querySelector('.line-product').value=line.productLine||'';row.querySelector('.line-business').value=line.lineOfBusiness||'';
   row.querySelector('.line-reference').value=line.reference||'';row.querySelector('.line-amount').value=line.amount?decimal(line.amount):'';
@@ -432,7 +432,7 @@ function updateInvoiceTotals(){
   $('apPaymentTerms').value=(bp?.terms??30)+' days';$('apPaymentDue').value=$('dueDate').value;
   $('apSupplierName').value=bp?bp.code+' ? '+bp.name:'';$('apPurchaseType').value=isCost?'Cost Invoice':invoiceTypeLabel($('invoiceType').value);
   $('apPackingSlip').disabled=isCost;$('apInvoiceOccurrences').value=state.invoices.filter(i=>i.supplier===$('invoiceSupplier').value&&i.external===$('supplierInvoice').value.trim()).length;
-  $('grossAmount').value=decimal(gross);$('summaryNet').textContent=money(net);$('summaryTax').textContent=money(tax);$('summaryEntered').textContent=money(entered);$('summaryUnassigned').textContent=money(unassigned);$('summaryUnassigned').className=unassigned?'bad':'good';$('summaryTotal').textContent=money(gross);$('enteredLabel').textContent=isCost?'Entered transactions':'Matched amount';invoiceGuide();
+  $('grossAmount').value=decimal(gross);$('summaryNet').textContent=money(net);$('summaryTax').textContent=money(tax);$('summaryEntered').textContent=money(entered);$('summaryUnassigned').textContent=money(unassigned);$('summaryUnassigned').className=unassigned?'bad':'good';$('summaryTotal').textContent=money(gross);$('enteredLabel').textContent=isCost?'Entered transactions':'Matched amount';invoiceGuide();if(window.refreshPurchaseSession)window.refreshPurchaseSession();
 }
 function invoiceTypeChanged(){
   const type=$('invoiceType').value,isCost=type==='cost';
@@ -443,7 +443,7 @@ function invoiceTypeChanged(){
     $('matchOrder').textContent='Match invoice to '+sourceNames[type].toLowerCase();
     $('matchDescription').textContent=type==='po'?'Match against received goods. The training represents item or receipt lines by net amount.':'Matching session: '+matchCodes[type]+'. This training uses the available source amount as the matching limit.';
   }
-  refreshOrders();updateInvoiceTotals();
+  refreshOrders();updateInvoiceTotals();if(window.refreshPurchaseSession)window.refreshPurchaseSession(true);
 }
 document.querySelectorAll('[data-ap-header-tab]').forEach(button=>button.addEventListener('click',()=>{
   document.querySelectorAll('[data-ap-pane]').forEach(pane=>pane.hidden=pane.dataset.apPane!==button.dataset.apHeaderTab);
@@ -452,6 +452,7 @@ document.querySelectorAll('[data-ap-header-tab]').forEach(button=>button.addEven
 }));
 function updateDueDate(){const supplier=state.suppliers.find(s=>s.code===$('invoiceSupplier').value);if($('invoiceDate').value)$('dueDate').value=datePlus($('invoiceDate').value,supplier?.terms??30);}
 function newInvoice(supplier=''){
+  document.querySelector('[data-ap-header-tab="amounts"]')?.click();
   $('invoiceForm').reset();$('invoiceSupplier').value=supplier;$('invoiceDocument').value=nextPrefixed('PI-','nextInvoice',state.invoices);
   $('summaryDoc').textContent=$('invoiceDocument').value;$('invoiceDate').value=today();updateDueDate();$('netAmount').value='0.00';
   $('lineBody').replaceChildren();addLine();setError('invoiceError','');$('invoiceStatus').textContent='New document';invoiceTypeChanged();
@@ -578,18 +579,17 @@ function renderSupplierBalances(){
 }
 function renderInquiryDetail(){
   const i=state.invoices.find(i=>i.id===selectedInquiry);
-  if(!i){$('inquiryDetail').innerHTML='<section class="panel"><div class="panel-title">Invoice details</div><div class="section empty">Select an invoice from the list.</div></section>';return;}
-  const direct=state.payments.filter(p=>p.type==='payment'&&p.invoice===i.id).map(p=>({...p,source:'Direct bank payment'}));
-  const allocations=state.assignments.filter(a=>a.invoice===i.id).map(a=>({...a,source:'Assigned '+a.payment}));
-  const payments=[...direct,...allocations].sort((a,b)=>a.date.localeCompare(b.date));
-  const detail=(label,value)=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value||'—')+'</strong></div>';
-  const ledgerRow=(account,debit,credit)=>'<tr><td>'+escapeHtml(account)+'</td><td class="numeric">'+(debit?money(debit):'—')+'</td><td class="numeric">'+(credit?money(credit):'—')+'</td></tr>';
-  let posting=i.type==='cost'?i.lines.map(l=>ledgerRow(l.account,l.amount,0)).join(''):ledgerRow(i.type==='po'?'Purchases / Receipt clearing':i.type==='freight'?'Freight costs':'Landed costs',i.net,0);
-  if(i.tax)posting+=ledgerRow('115100 — Input VAT',i.tax,0);posting+=ledgerRow('210100 — Accounts Payable',0,i.total);
-  const tableHead='<thead><tr><th>Account</th><th class="numeric">Debit</th><th class="numeric">Credit</th></tr></thead>';
-  const journal=payments.map(p=>'<div class="journal-entry"><div class="subheading">'+escapeHtml(p.id)+' · '+escapeHtml(p.source)+'</div><table class="data-table journal-table">'+tableHead+'<tbody>'+ledgerRow('210100 — Accounts Payable',p.amount,0)+ledgerRow(p.source.startsWith('Assigned')?'120500 — Supplier advances / unallocated credit':p.bank,p.amount?0:0,p.amount)+'</tbody></table></div>').join('');
-  const lines=i.type==='cost'?i.lines.map(l=>'<tr><td style="white-space:normal">'+escapeHtml(l.account)+'<div class="hint">'+escapeHtml(l.dimension)+'</div></td><td class="numeric">'+money(l.amount)+'</td></tr>').join(''):'<tr><td>'+escapeHtml(i.poId)+'<div class="hint">'+escapeHtml(i.matchMode||sourceNames[i.type])+'</div></td><td class="numeric">'+money(i.net)+'</td></tr>';
-  $('inquiryDetail').innerHTML='<section class="panel"><div class="panel-title">Invoice details'+badge(i)+'</div><div class="summary-section"><span class="summary-caption">Document</span><div class="summary-doc">'+escapeHtml(i.id)+'</div><div class="hint">'+escapeHtml(supplierName(i.supplier))+'</div><div class="summary-list"><div class="item"><span>Net invoice</span><strong>'+money(i.net)+'</strong></div><div class="item"><span>Tax ('+i.taxRate+'%)</span><strong>'+money(i.tax)+'</strong></div><div class="item"><span>Invoice total</span><strong>'+money(i.total)+'</strong></div><div class="item"><span>Total settled</span><strong>'+money(paymentSum(i.id))+'</strong></div></div><div class="summary-total">Balance <strong>'+money(balance(i))+'</strong></div>'+(balance(i)>0?'<button class="btn primary" type="button" data-pay style="width:100%;margin-top:13px">Record payment →</button><button class="btn" type="button" data-assign-invoice style="width:100%;margin-top:7px" '+(supplierCredit(i.supplier)>0?'':'disabled')+'>Assign existing payment</button>':'')+(!i.voided&&paymentSum(i.id)===0?'<button class="btn danger" type="button" data-void style="width:100%;margin-top:7px">Void unpaid training invoice</button>':'')+'</div><div class="details-grid" style="border-top:1px solid var(--line)">'+detail('Supplier invoice',i.external)+detail('Invoice type',invoiceTypeLabel(i.type))+detail('Invoice date',i.date)+detail('Due date',i.due)+detail('Reference',i.reference)+detail('Matching source',i.poId)+detail('Evidence filename',i.evidence)+'</div></section><section class="panel"><div class="panel-title">'+(i.type==='cost'?'Accounting distribution':'Matched source')+'</div><div class="table-wrap"><table class="data-table"><thead><tr><th>'+(i.type==='cost'?'Ledger account':'Matching source')+'</th><th class="numeric">Net (SAR)</th></tr></thead><tbody>'+lines+'</tbody></table></div></section><section class="panel"><div class="panel-title">Payment history<span class="minor">'+payments.length+' payment'+(payments.length===1?'':'s')+'</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Payment / date</th><th class="numeric">SAR</th></tr></thead><tbody>'+(payments.length?payments.map(p=>'<tr><td style="white-space:normal">'+escapeHtml(p.id)+'<div class="hint">'+escapeHtml(p.date)+' · '+escapeHtml(p.source)+'</div><div class="hint">'+escapeHtml(p.reference||p.evidence||'')+'</div></td><td class="numeric">'+money(p.amount)+'</td></tr>').join(''):'<tr><td colspan="2" class="empty">No payments recorded.</td></tr>')+'</tbody></table></div></section><section class="panel"><div class="panel-title">Training journal preview</div><div class="journal-entry"><div class="subheading">'+(i.voided?'Original entry (voided)':'Invoice posting')+'</div><table class="data-table journal-table">'+tableHead+'<tbody>'+posting+'</tbody></table><p class="ledger-note">Sample ledger codes and simplified posting logic for training.</p></div>'+journal+'</section>';
+  if(!i){$('inquiryDetail').innerHTML='<section class="panel"><div class="section empty">No invoice selected. Use Find invoices to select a saved purchase invoice.</div></section>';return;}
+  const eligibility=window.lnWorkflow?.invoicePaymentEligibility(i.id)||{allowed:false,reason:'Financial workflow unavailable.'};
+  const e=escapeHtml;
+  const field=(label,value)=>'<div class="field"><label>'+e(label)+'</label><input readonly value="'+e(String(value??''))+'"></div>';
+  const group=(name,content)=>'<section class="erp-group"><h3>'+name+'</h3><div class="form-grid">'+content+'</div></section>';
+  const direct=state.payments.filter(p=>p.type==='payment'&&p.invoice===i.id);
+  const allocations=state.assignments.filter(a=>a.invoice===i.id);
+  const payments=[...direct.map(p=>({...p,source:'Bank payment'})),...allocations.map(p=>({...p,source:'Assigned credit'}))].sort((a,b)=>a.date.localeCompare(b.date));
+  const distribution=i.type==='cost'?i.lines.map((l,index)=>'<tr><td>'+(index+1)*10+'</td><td>'+e(l.reference||'')+'</td><td>'+e(l.account)+'</td><td>'+e(l.dimension||'')+'</td><td class="numeric">'+money(l.amount)+'</td></tr>').join(''):'<tr><td>10</td><td>'+e(i.poId||'')+'</td><td>'+e(i.matchMode||'Order')+'</td><td></td><td class="numeric">'+money(i.net)+'</td></tr>';
+  const tabs=['Invoice Data','Payment','Details','Summary','Text'];
+  $('inquiryDetail').innerHTML='<section class="panel ln-inquiry-session"><div class="ln-invoice-strip"><div class="form-grid">'+field('Invoice / Document',i.id)+field('Invoice Type',invoiceTypeLabel(i.type))+field('Invoice Status',i.voided?'Voided (training)':i.registrationStatus||(i.type==='cost'?'Transactions Entered':'Approved'))+field('Budget Status','Not Applicable')+'</div></div><div class="ws-view-tabs" role="tablist" aria-label="Invoice detail tabs">'+tabs.map((t,n)=>'<button type="button" role="tab" data-inquiry-tab="'+n+'" aria-selected="'+(n===0)+'">'+t+'</button>').join('')+'</div><div class="ln-invoice-groups" data-inquiry-pane="0">'+group('Order',field('Order',i.poId||'')+field('Packing Slip',i.packingSlip||'')+field('Load','')+field('Shipment','')+field('Freight Order Cluster',''))+group('General',field('Business Partner',i.supplier+' - '+supplierName(i.supplier))+field('Supplier Invoice',i.external)+field('Reference',i.reference)+field('Invoice Date',i.date)+field('Due Date',i.due))+group('Amounts',field('Amount',money(i.net))+field('Currency','SAR')+field('Amount in HC',money(i.net)+' SAR')+field('Rate Determiner','Document Date')+field('Currency Rate','1.000000'))+group('Tax Details',field('Level of Tax Calculation','Invoice Header')+field('Tax Country / Code','SA / '+(i.taxRate?'VAT15':'ZERO'))+field('Tax Amount',money(i.tax))+field('Tax Amount in HC',money(i.tax)+' SAR'))+group('Details',field('Original Invoice',''))+group('Miscellaneous',field('Amount Unassigned','0.00 SAR')+field('Invoice Amount',money(i.total)) )+'</div><div class="ln-invoice-groups" data-inquiry-pane="1" hidden>'+group('Payment',field('Due Date',i.due)+field('Payment Method',i.paymentMethod||'Bank transfer')+field('Invoice Amount',money(i.total))+field('Paid Amount',money(paymentSum(i.id)))+field('Balance',money(balance(i))))+group('Authorization',field('Hold Reason',i.holdReason||'')+field('Payment Status',status(i))+field('Payment Eligibility',eligibility.allowed?'Eligible':eligibility.reason)+field('Pending Allocations',money(window.lnWorkflow?.pendingForInvoice('ap',i.id)||0)))+'</div><div class="ln-invoice-groups" data-inquiry-pane="2" hidden>'+group('Details',field('Financial Company','2000')+field('Purchase Type',invoiceTypeLabel(i.type))+field('Evidence Filename',i.evidence||'')+field('Registration Batch',i.registrationBatchId||'')+field('Registration Finalized',i.registrationFinalized?'Yes':'No'))+'</div><div class="ln-invoice-groups" data-inquiry-pane="3" hidden>'+group('Summary',field('Matched Amount',money(i.type==='cost'?0:i.net))+field('Entered Transactions',money(i.type==='cost'?i.net:0))+field('Tax Amount',money(i.tax))+field('Amount Unassigned','0.00')+field('Total Settled',money(paymentSum(i.id)))+field('Outstanding Balance',money(balance(i))))+'</div><div class="section" data-inquiry-pane="4" hidden>'+field('Invoice Text',i.text||i.reference||'')+'</div><div class="ln-lower-tabs"><span>'+ (i.type==='cost'?'Transactions / Accounting Distribution':'Matched Lines')+'</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Line</th><th>'+(i.type==='cost'?'Transaction Reference':'Order')+'</th><th>'+(i.type==='cost'?'Ledger Account':'Matching Procedure')+'</th><th>Cost Center</th><th>Amount (SAR)</th></tr></thead><tbody>'+distribution+'</tbody></table></div><div class="ln-lower-tabs"><span>Payment-related Documents</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Document</th><th>Date</th><th>Source</th><th>Amount (SAR)</th></tr></thead><tbody>'+(payments.length?payments.map(p=>'<tr><td>'+e(p.id)+'</td><td>'+e(p.date)+'</td><td>'+e(p.source)+'</td><td>'+money(p.amount)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">No finalized payments recorded.</td></tr>')+'</tbody></table></div><footer class="ln-inquiry-actions">'+(balance(i)>0&&!i.voided?'<button type="button" class="btn" data-pay '+(eligibility.allowed?'':'disabled title="'+e(eligibility.reason)+'"')+'>Record payment</button><button type="button" class="btn" data-assign-invoice '+(eligibility.allowed&&supplierCredit(i.supplier)>0?'':'disabled')+'>Assign existing payment</button>':'')+'<span>Read-only invoice - '+e(i.id)+' - tfacp2600m100</span></footer></section>';
 }
 function clearFilters(){$('inquirySearch').value='';$('inquirySupplier').value='';$('inquiryStatus').value='all';renderInquiry();}
 function exportInvoices(){
@@ -711,6 +711,8 @@ $('assignFull').addEventListener('click',()=>{$('assignAmount').value=decimal(as
 $('assignForm').addEventListener('submit',postAssignment);
 $('inquiryBody').addEventListener('click',event=>{const row=event.target.closest('[data-inquiry-id]');if(row){selectedInquiry=row.dataset.inquiryId;renderInquiry();}});
 $('inquiryDetail').addEventListener('click',event=>{
+  const tab=event.target.closest('[data-inquiry-tab]');if(tab){$('inquiryDetail').querySelectorAll('[data-inquiry-pane]').forEach(p=>p.hidden=p.dataset.inquiryPane!==tab.dataset.inquiryTab);$('inquiryDetail').querySelectorAll('[data-inquiry-tab]').forEach(t=>t.setAttribute('aria-selected',String(t===tab)));}
+
   if(event.target.closest('[data-pay]'))openPayment(selectedInquiry);
   if(event.target.closest('[data-assign-invoice]'))openAssignment({invoice:selectedInquiry});
   if(event.target.closest('[data-void]')){voidTarget=selectedInquiry;$('voidMessage').textContent='Void '+voidTarget+' and release its matched amount?';$('voidDialog').showModal();}
@@ -1094,30 +1096,48 @@ resetReceivablesView();
     for(const id of ids){const field=q(id)?.closest('.field');if(field)grid.append(field);}
     container.append(grid);return container;
   }
+  // LN multi-main session: existing live controls are moved, never cloned.
   const invoiceSection=q('invoiceType').closest('.section');
-  const invoiceGroups=el('div','erp-groups');
-  const invoiceSideStack=el('div','group-stack');
   const apTabs=invoiceSection.querySelector('.ws-view-tabs');
   const apPanes=Array.from(invoiceSection.querySelectorAll('[data-ap-pane]'));
-  invoiceSideStack.append(group('Amounts',['currency','netAmount','grossAmount','apAmountHC']),group('Tax Details',['taxCode','apTaxAmount','apTaxAmountHC','apUnassigned']));
-  invoiceGroups.append(
-    group('General / Invoice Data',['invoiceDocument','invoiceType','invoiceSupplier','supplierInvoice','invoiceReference','apHoldReason','invoiceDate','dueDate','apInvoiceStatus','apBudgetStatus','apInvoiceOccurrences','invoiceEvidence'],'general-group'),
-    invoiceSideStack
-  );
-  const orderInfo=el('div','compact-note');
-  orderInfo.id='orderHelpNote';orderInfo.innerHTML='Order / Matching: Cost Invoice — not applicable. <button class="help-btn" type="button" data-help-key="docOrder" aria-label="Explain Order">?</button>';
-  invoiceSideStack.append(group('Order',['apPackingSlip','apLoad','apShipment','apFreightCluster','apOriginalInvoice']),orderInfo);
-  invoiceSection.replaceChildren(invoiceGroups,apTabs,...apPanes);
-  invoiceSection.closest('.panel').querySelector('.panel-title').firstChild.nodeValue='Invoice Data / General & Amounts';
-  function orderNote(){orderInfo.hidden=q('invoiceType').value!=='cost';}
-  q('invoiceType').addEventListener('change',orderNote);new MutationObserver(orderNote).observe(q('poPanel'),{attributes:true,attributeFilter:['hidden']});orderNote();
+  const amountsPane=apPanes.find(p=>p.dataset.apPane==='amounts');
+  const oldAmountFields=[...amountsPane.querySelectorAll('.field')];
+  ['apAmountHC','apRateDeterminer','apExchangeRateType','apCurrencyRate','apTaxLevel','apTaxCountry','apTaxAmount','apTaxAmountHC','apUnassigned'].forEach((id,index)=>{const control=oldAmountFields[index]?.querySelector('input');if(control&&!control.id){control.id=id;oldAmountFields[index].querySelector('label')?.setAttribute('for',id);}});
+  const strip=group('', ['invoiceDocument','invoiceType','apInvoiceStatus','apBudgetStatus'],'ln-invoice-strip');strip.querySelector('h3').remove();
+  const invoiceGroups=el('div','erp-groups ln-invoice-groups');
+  invoiceGroups.append(group('Order',['purchaseOrder','apPackingSlip','apLoad','apShipment','apFreightCluster']),group('General',['invoiceSupplier','supplierInvoice','invoiceReference','invoiceDate','dueDate','apInvoiceOccurrences']),group('Amounts',['netAmount','currency','apAmountHC','apRateDeterminer','apExchangeRateType','apCurrencyRate']),group('Tax Details',['apTaxLevel','apTaxCountry','taxCode','apTaxAmount','apTaxAmountHC']),group('Details',['apOriginalInvoice']),group('Miscellaneous',['apUnassigned','grossAmount']));
+  amountsPane.replaceChildren(invoiceGroups);amountsPane.className='ln-header-pane';
+  apPanes.find(p=>p.dataset.apPane==='details').append(group('Authorization / Attachments',['apHoldReason','invoiceEvidence']));
+  invoiceSection.replaceChildren(strip,apTabs,...apPanes);
+  const invoicePanel=invoiceSection.closest('.panel');invoicePanel.classList.add('ln-invoice-header');invoicePanel.querySelector('.panel-title').hidden=true;
+  fieldLabel('invoiceDocument','Invoice / Document');fieldLabel('netAmount','Amount');fieldLabel('apUnassigned','Amount Unassigned');
+  const lowerTabs=el('div','ln-lower-tabs');lowerTabs.setAttribute('role','tablist');lowerTabs.setAttribute('aria-label','Invoice lines');
+  const lowerNames=[['transactions','Transactions'],['tax','Tax Lines'],['invoice','Invoice Lines'],['additional','Additional Costs'],['matched','Matched Lines'],['schedule','Payment Schedule']];
+  for(const [key,title] of lowerNames){const tab=el('button','',title);tab.type='button';tab.dataset.purchaseLineTab=key;tab.setAttribute('role','tab');tab.disabled=['invoice','additional'].includes(key);if(tab.disabled)tab.title='Not available for this training invoice';lowerTabs.append(tab);}
+  q('distributionPanel').before(lowerTabs);
+  const supplemental=el('section','panel ln-line-view');supplemental.id='lnSupplementalLines';q('poPanel').after(supplemental);
+  let lowerView=q('invoiceType').value==='cost'?'transactions':'matched';
+  window.refreshPurchaseSession=(reset=false)=>{
+    const cost=q('invoiceType').value==='cost';if(reset)lowerView=cost?'transactions':'matched';
+    q('purchaseOrder').disabled=cost;
+    q('distributionPanel').hidden=lowerView!=='transactions'||!cost;
+    q('poPanel').hidden=lowerView!=='matched'||cost;
+    lowerTabs.querySelectorAll('button').forEach(tab=>{tab.setAttribute('aria-selected',String(tab.dataset.purchaseLineTab===lowerView));if(tab.dataset.purchaseLineTab==='transactions')tab.disabled=!cost;if(tab.dataset.purchaseLineTab==='matched')tab.disabled=cost;});
+    supplemental.hidden=!['tax','schedule'].includes(lowerView);
+    const net=cents(q('netAmount').value),tax=Math.round(net*Number(q('taxCode').value)/100);
+    supplemental.innerHTML=lowerView==='tax'?'<div class="table-wrap"><table class="data-table"><thead><tr><th>Tax Country</th><th>Tax Code</th><th>Tax Base</th><th>Tax Amount</th></tr></thead><tbody><tr><td>SA</td><td>'+escapeHtml(q('taxCode').selectedOptions[0].text)+'</td><td>'+money(net)+'</td><td>'+money(tax)+'</td></tr></tbody></table></div>':'<div class="table-wrap"><table class="data-table"><thead><tr><th>Schedule Line</th><th>Due Date</th><th>Currency</th><th>Amount</th></tr></thead><tbody><tr><td>1</td><td>'+escapeHtml(q('dueDate').value)+'</td><td>SAR</td><td>'+money(net+tax)+'</td></tr></tbody></table></div>';
+  };
+  lowerTabs.addEventListener('click',event=>{const tab=event.target.closest('[data-purchase-line-tab]');if(!tab||tab.disabled)return;lowerView=tab.dataset.purchaseLineTab;window.refreshPurchaseSession();});
+  window.refreshPurchaseSession(true);
+  const inquiryGrid=q('page-inquiry').querySelector(':scope > .grid');
+  const listDrawer=el('details','ln-inquiry-list');const listSummary=el('summary','','Find invoices / Supplier balances');listDrawer.append(listSummary,inquiryGrid.firstElementChild);inquiryGrid.prepend(listDrawer);inquiryGrid.append(q('inquiryDetail'));
   const bankSection=q('paymentType').closest('.section');
   const bankGroups=el('div','erp-groups');
   bankGroups.append(group('Bank Details / Document',['paymentDocument','bankAccount','paymentDate']),
                     group('Lines / Payment Data',['paymentType','paymentSupplier','paymentInvoice','journalAccount','paymentAmount','paymentMethod','paymentReference','paymentEvidence'],'general-group'));
   bankSection.replaceChildren(bankGroups);
   bankSection.closest('.panel').querySelector('.panel-title').textContent='Bank Details & Lines';
-  const fieldLabel=(id,text)=>{const label=document.querySelector('label[for="'+id+'"]');if(label)label.textContent=text;};
+  function fieldLabel(id,text){const label=document.querySelector('label[for="'+id+'"]');if(label)label.textContent=text;}
   fieldLabel('invoiceDocument','Invoice / Document');fieldLabel('paymentDate','Document Date');
   fieldLabel('paymentSupplier','Invoice-from/to Business Partner');fieldLabel('paymentInvoice','Invoice / Anticipated Document');
   fieldLabel('bankAccount','Bank / Bank Relation');fieldLabel('paymentAmount','Amount in Bank Currency (SAR)');
@@ -1133,7 +1153,9 @@ resetReceivablesView();
     dock.id='helpDock-'+tab;
     const dockTitle=el('strong','','Field help');const description=el('p','','');description.dir='rtl';
     const more=button('Explain field','btn small');more.addEventListener('click',()=>showHelp(dockFields[tab]));
-    dock.append(dockTitle,description,more);guide.after(dock);
+    dock.append(dockTitle,description,more);
+    if(tab==='invoice'||tab==='inquiry')guide.querySelector('.guide-body').prepend(dock);
+    else guide.after(dock);
     fieldButtons[tab]={dockTitle,description};
   }
   for(const tab of ['invoice','bank','inquiry']){
