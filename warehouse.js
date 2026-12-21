@@ -19,11 +19,8 @@
     { id: 'EMP-035', name: 'Mahmoud Hassan' },
     { id: 'EMP-046', name: 'Sara Omar' }
   ];
-  const projects = [
-    { id: 'PRJ-001', name: 'Project Site A' },
-    { id: 'PRJ-002', name: 'Project Site B' },
-    { id: 'OPS', name: 'Operations' }
-  ];
+  const projectRecords = () => window.lnProjects.all();
+  const projectTargets = () => window.lnProjects.active();
   const orderTypes = [
     { id: 'issue', name: 'Project (Manual) — Issue' },
     { id: 'transfer', name: 'Transfer (Manual)' },
@@ -120,7 +117,7 @@
 
   function endpoint(order, direction) {
     if (direction === 'from') return order.type === 'receipt' ? order.from : showName(warehouses, order.from);
-    if (order.type === 'issue') return showName(projects, order.to);
+    if (order.type === 'issue') return showName(projectRecords(), order.to);
     if (order.type === 'custody') return showName(employees, order.to);
     return showName(warehouses, order.to);
   }
@@ -241,7 +238,7 @@
     if (order.plannedReceiptDate && order.plannedReceiptDate < (order.plannedDeliveryDate || order.date)) return 'Planned Receipt Date cannot be before the delivery date.';
     if (order.type !== 'receipt' && !warehouses.some(warehouse => warehouse.id === order.from)) return 'Choose a valid source warehouse.';
     if (order.type === 'receipt' && !order.from.trim()) return 'Enter the supplier or source reference.';
-    const targets = order.type === 'issue' ? projects : order.type === 'custody' ? employees : warehouses;
+    const targets = order.type === 'issue' ? projectTargets() : order.type === 'custody' ? employees : warehouses;
     if (!targets.some(entry => entry.id === order.to)) return 'Choose a valid receiving entity.';
     if (order.type === 'transfer' && order.from === order.to) return 'Source and destination warehouses must be different.';
     if (!order.lines.length) return 'Add at least one inventory line.';
@@ -448,7 +445,7 @@
     const f=(label,html,help)=>`<label class="ws-field field" title="${esc(help||label)}"><span>${label}</span>${html}</label>`;
     const origins=order.type==='custody'?[{id:'custody',name:'Project (Manual)'}]:orderTypes.filter(x=>x.id!=='custody').map(x=>({id:x.id,name:orderOrigins[x.id]}));
     const origin=editable?`<select id="wh-type" data-wh-field="type">${origins.map(x=>`<option value="${esc(x.id)}" ${x.id===order.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:readonly(orderOrigins[order.type]);
-    const targets=order.type==='issue'?projects:order.type==='custody'?employees:warehouses;
+    const targets=order.type==='issue'?projectTargets():order.type==='custody'?employees:warehouses;
     const source=order.type==='receipt'?control('from',order.from,'text','wh-from'):(editable?`<select id="wh-from" data-wh-field="from">${renderOptions(warehouses,order.from)}</select>`:readonly(order.from));
     const target=editable?`<select id="wh-to" data-wh-field="to">${renderOptions(targets,order.to)}</select>`:readonly(order.to);
     const group=(title,fields)=>`<fieldset class="wh-order-group"><legend>${title}</legend>${fields}</fieldset>`;

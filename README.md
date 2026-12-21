@@ -2,12 +2,13 @@
 
 A standalone browser training workspace for invoices, payments, customer billing, and project warehouse issues.
 
-The guided practice menu walks through four processes:
+The guided practice menu walks through five processes:
 
 - Supplier purchase order invoice and payment
 - Expense invoice and payment
 - Customer invoice and receipt
 - Project material issue and shipment
+- Create and activate a project
 
 Open `index.html` locally or use the published GitHub Pages site. No build step or backend is required. Practice records are saved in your browser's local storage.
 
@@ -16,6 +17,7 @@ Open `index.html` locally or use the published GitHub Pages site. No build step 
 With Node.js 22+ and Google Chrome installed:
 
 ```sh
+node tests/project-qa.cjs
 node tests/tutorial-qa.cjs
 node tests/purchase-invoice-qa.cjs
 node tests/workflow-qa.cjs
@@ -29,3 +31,5 @@ GitHub Pages publishes the root of the `main` branch. Push updates to this repos
 This is an independent training simulator. It does not connect to a live ERP system.
 
 Purchase invoice layout and workflow sources are recorded in [PURCHASE-INVOICE-REFERENCES.md](PURCHASE-INVOICE-REFERENCES.md).
+
+Project creation sources and the supported training profile are recorded in [PROJECT-REFERENCES.md](PROJECT-REFERENCES.md).

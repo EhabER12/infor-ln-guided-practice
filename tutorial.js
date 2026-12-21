@@ -11,6 +11,7 @@
           ${flowRow('purchase-cost','02','فاتورة مصروف عادية ثم سدادها','توزيع صافي الفاتورة على حساب مصروف ثم تسجيل دفعة المورد ومراجعتها.')}
           ${flowRow('customer-receipt','03','فاتورة عميل ثم تسجيل القبض','إنشاء فاتورة مبيعات يدوية، تأكيدها، إصدارها من Invoicing، ثم تسجيل القبض.')}
           ${flowRow('warehouse-project','04','صرف مواد لمشروع من المخزن','إنشاء أمر صرف للمشروع، تفعيله، إنشاء Outbound Advice ثم إطلاقه وإكمال الالتقاط والشحنة.')}
+          ${flowRow('project-create','05','إنشاء مشروع جديد وتفعيله','تعريف المشروع والعميل ومخزن التوريد، ثم ضبط التخطيط وحفظ Free والتفعيل.')}
         </div>
         <p class="ln-start-note">تدريب أمر الشراء يبدأ من أمر موجود في بيانات المحاكي؛ إنشاء أمر شراء جديد غير جزء من هذا المسار. تقدر ترجع للقائمة من <bdi>Guided Practice</bdi> في القائمة الجانبية.</p>
       </section>`;
@@ -98,12 +99,26 @@
     const prefix=side==='ar'?'receive:':'pay:';
     return (recordId&&page?.querySelector(`[data-ws-action="${prefix}${CSS.escape(recordId)}"]`))||page?.querySelector(`[data-ws-action^="${prefix}"]`);
   }
+  const projectSteps = [
+    {route:'projects',target:'#prj-new',title:'افتح تعريف مشروع جديد',text:'في Project اضغط New. إنشاء المشروع منفصل عن إنشاء عقد أو أمر صرف مخزني.',gate:'project-new'},
+    {route:'projects',target:'#prj-id',title:'عرّف كود ووصف المشروع',text:'اكتب كودًا فريدًا ووصفًا واضحًا للمشروع. بعد حفظه الكود لا يتغير؛ الحالة الأولية Free.',gate:'project-identity'},
+    {route:'projects',target:'#prj-warehouse',title:'حدد الوحدة ومخزن التوريد',text:'حدد Enterprise Unit ومخزن Priority Supply Warehouse. الشركة المالية تأتي من الوحدة، ومخزن التوريد مطلوب لتعريف المشروع.',gate:'project-organization'},
+    {route:'projects',target:'#prj-partner',title:'اربط عميل المشروع',text:'في Project Business Partners اختار Sold-to Business Partner. ربط العميل يحقق متطلب تعريف شريك أعمال للتفعيل في هذا التدريب؛ لا ينشئ عقدًا.',gate:'project-partner'},
+    {route:'projects',target:'[data-project-tab="Planning"]',title:'افتح إعدادات التخطيط',text:'اضغط Planning عشان تضبط اتجاه التخطيط والتواريخ. Forward يعتمد على البداية، وBackward يعتمد على النهاية.',gate:'project-planning-tab'},
+    {route:'projects',target:'#prj-planning',title:'راجع التواريخ والتخطيط',text:'اختار Forward وأدخل Start Date، أو Backward وأدخل Finish Date. النهاية لا تسبق البداية. لو فعلت Project Pegging لازم تحدد Planning Group قبل التفعيل.',gate:'project-planning'},
+    {route:'projects',target:'#prj-save',title:'احفظ المشروع بحالة Free',text:'اضغط Save. الحفظ يضيف تعريف المشروع فقط؛ لا يفعله ولا يسجل تكلفة ولا يحرك مخزونًا.',gate:'project-saved'},
+    {route:'projects',target:'#prj-activate',title:'فعّل المشروع للاستخدام',text:'بعد مراجعة البيانات اضغط Activate. يتحول المشروع من Free إلى Active ويظهر في اختيار وجهة صرف المشروع بالمخزن.',gate:'project-active'},
+    {route:'projects',target:'.project-list',title:'راجع المشروع الجديد',text:'راجع ظهور مشروعك بحالة Active في قائمة Projects. تقدر تفتحه لاحقًا من Project Definition، أو تختاره في Ship-to Code عند إنشاء أمر صرف لمشروع.',gate:'project-active'}
+  ];
   const flows = {
     'purchase-po':{title:'فاتورة مورد مرتبطة بأمر شراء ثم سدادها',steps:purchaseSteps(false)},
     'purchase-cost':{title:'فاتورة مصروف عادية ثم سدادها',steps:purchaseSteps(true)},
     'customer-receipt':{title:'فاتورة عميل ثم تسجيل القبض',steps:customerSteps},
+    'project-create':{title:'إنشاء مشروع جديد وتفعيله',steps:projectSteps},
     'warehouse-project':{title:'صرف مواد لمشروع من المخزن',steps:warehouseSteps}
   };
+  let projectBaseline=new Set(),projectStartBaseline=0;
+  const createdProject=()=>window.lnProjects.all().find(p=>!projectBaseline.has(p.id));
   let current = null;
   let coach = null;
   let pointer = null;
@@ -137,6 +152,15 @@
   function warehouseShipment(){return (warehouseStore().shipments||[]).find(shipment=>shipment.order===warehouseOrderId&&!warehouseShipmentBaseline.has(shipment.id));}
   function finalizedPayment() { return !!state.workspace?.finance?.batches?.some(batch=>batch.status==='Finalized'&&!!paymentBatchId&&batch.id===paymentBatchId); }
   function canAdvance(step) {
+    const pi=window.lnProjects.inspect(),pd=pi.draft;
+    if(step.gate==='project-new')return pi.started>projectStartBaseline&&!pi.selected;
+    if(step.gate==='project-identity')return !!pd.id&&!!pd.name.trim()&&!window.lnProjects.all().some(p=>p.id===pd.id);
+    if(step.gate==='project-organization')return pd.enterprise==='EU2000'&&!!pd.warehouse;
+    if(step.gate==='project-partner')return !!pd.partner;
+    if(step.gate==='project-planning-tab')return document.querySelector('[data-project-tab="Planning"]')?.getAttribute('aria-selected')==='true';
+    if(step.gate==='project-planning')return window.lnProjects.valid()&&(!pd.pegging||!!pd.planningGroup);
+    if(step.gate==='project-saved')return !!createdProject();
+    if(step.gate==='project-active')return createdProject()?.status==='Active';
     if(step.gate==='sales-editor')return salesStarted;
     if(step.gate==='warehouse-editor')return warehouseStarted;
     if(step.gate==='sales-line-added')return !!document.querySelector('#page-sales [data-ws-action^="line-details:"]');
@@ -232,6 +256,7 @@
   function start(flowId) {
     if(!flows[flowId])return;
     invoiceBaseline=new Set((state.invoices||[]).map(invoice=>invoice.id));receivableBaseline=new Set((state.receivables?.invoices||[]).map(invoice=>invoice.id));salesBaseline=new Set((state.workspace?.finance?.sales||[]).map(record=>record.id));billingBaseline=new Set((state.workspace?.finance?.billing||[]).map(record=>record.id));warehouseOrderBaseline=new Set((state.workspace?.warehouse?.orders||[]).map(record=>record.id));warehouseAdviceBaseline=new Set((state.workspace?.warehouse?.advice||[]).map(record=>record.id));warehouseShipmentBaseline=new Set((state.workspace?.warehouse?.shipments||[]).map(record=>record.id));invoiceCreatedId='';salesDocumentId='';billingBatchId='';warehouseOrderId='';paymentBatchId='';invoiceStarted=false;salesStarted=false;warehouseStarted=false;announcedCompletion=false;
+    projectBaseline=new Set(window.lnProjects.all().map(p=>p.id));projectStartBaseline=window.lnProjects.inspect().started;
     current={flowId,index:0};paint();
   }
   function next() {
