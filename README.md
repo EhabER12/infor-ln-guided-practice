@@ -1,0 +1,28 @@
+﻿# Infor LN Guided Practice
+
+A standalone browser training workspace for invoices, payments, customer billing, and project warehouse issues.
+
+The guided practice menu walks through four processes:
+
+- Supplier purchase order invoice and payment
+- Expense invoice and payment
+- Customer invoice and receipt
+- Project material issue and shipment
+
+Open `index.html` locally or use the published GitHub Pages site. No build step or backend is required. Practice records are saved in your browser's local storage.
+
+## Validation
+
+With Node.js 22+ and Google Chrome installed:
+
+```sh
+node tests/tutorial-qa.cjs
+node tests/workflow-qa.cjs
+node tests/warehouse-workflow-qa.cjs
+```
+
+Set `CHROME_PATH` if Chrome is installed at a custom location.
+
+GitHub Pages publishes the root of the `main` branch. Push updates to this repository to publish them.
+
+This is an independent training simulator. It does not connect to a live ERP system.

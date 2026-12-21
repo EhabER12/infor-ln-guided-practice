@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger &amp; Stock · ERP Training Workspace</title>
+<style>
+  :root{--ink:#23364b;--muted:#697a8d;--line:#d8e0e8;--bg:#edf1f5;--white:#fff;--navy:#203548;--deep:#182b3c;--accent:#205e96;--light:#eaf3fb;--green:#25734f;--red:#ba3f3f;--amber:#976a20;--radius:5px;--shadow:0 1px 3px #1d344417}
+  *{box-sizing:border-box}body{margin:0;font:14px/1.42 'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink)}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.45}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #3983c6;outline-offset:2px}button:active{transform:translateY(1px)}.app-bar{height:58px;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 25px;gap:18px}.brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:650;letter-spacing:.1px}.brand-symbol{display:grid;grid-template-columns:repeat(2,8px);grid-template-rows:repeat(2,8px);gap:3px;padding:6px;border:1px solid #88a8bf;border-radius:3px}.brand-symbol span{background:#9ac7ed}.brand-symbol span:last-child{background:#fff}.app-bar .subhead{color:#c8d7e4;font-size:12px;font-weight:400;display:block;letter-spacing:0}.header-end{display:flex;gap:15px;align-items:center}.company{font-size:12px;color:#d3e0eb;white-space:nowrap}.reset{color:#d8e5ef;border:1px solid #59718a;background:transparent;padding:7px 11px;border-radius:4px;font-size:12px}.reset:hover{background:#30485e}.tabs{background:var(--navy);padding:0 25px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}.tab{white-space:nowrap;display:flex;align-items:center;gap:10px;background:transparent;color:#d7e3ed;border:0;border-bottom:3px solid transparent;padding:14px 21px;font-weight:600;font-size:13px}.tab:hover{background:#324f68}.tab[aria-selected=true]{background:var(--bg);color:var(--accent);border-bottom-color:#397db6}.step{font-size:12px;font-weight:700;color:inherit;border:1px solid currentColor;display:grid;place-items:center;width:21px;height:21px;border-radius:50%}.main{max-width:1500px;margin:auto;padding:25px 28px 45px}.page-head{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:16px}.page-head h1{font-size:25px;font-weight:650;letter-spacing:-.6px;margin:2px 0 0;line-height:1.2}.crumb{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.65px;font-weight:650}.session{margin-top:5px;font:12px/1.1 Consolas,monospace;color:var(--muted);display:inline-block}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.btn{background:#fff;border:1px solid #bdcbd9;border-radius:4px;padding:8px 13px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:12px;white-space:nowrap;color:#324b63;transition:background .14s,border-color .14s}.btn:hover{background:#f2f7fb;border-color:#6f9bbf}.btn.primary{background:var(--accent);border-color:var(--accent);color:white}.btn.primary:hover{background:#164a79}.btn.small{min-height:29px;padding:5px 10px}.btn.link{padding:5px 6px;border:0;background:transparent;color:var(--accent)}.btn.link:hover{background:var(--light)}.btn.danger{color:var(--red)}.symbol{font-size:16px;line-height:12px;font-weight:500}.status-line{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:41px;border:1px solid #c7d8e7;border-radius:var(--radius);background:#e6eff7;margin-bottom:13px;padding:9px 13px;font-size:12px;color:#32516c}.status-line strong{color:#1e4e77}.status-line span+span{color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:14px;align-items:start}.panel{border:1px solid var(--line);border-radius:var(--radius);background:white;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}.panel-title{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 15px;border-bottom:1px solid var(--line);background:#f9fafc;min-height:42px;font-size:13px;font-weight:700;letter-spacing:.1px}.panel-title .minor{font-weight:400;color:var(--muted);font-size:12px}.section{padding:15px}.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 15px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label,.label{font-size:12px;color:#415a71;font-weight:600}.required::after{content:' *';color:#a04139}.field input,.field select,.field textarea,.grid-input{width:100%;max-width:100%;height:34px;padding:6px 9px;border:1px solid #bfccd9;background:#fff;border-radius:3px;box-shadow:0 1px 2px #25394a07;font-size:13px;min-width:0}.field input:read-only{background:#f0f3f6;color:#66788b;border-color:#d4dde6}.field input:hover:not(:read-only),.field select:hover{border-color:#8ba7bc}.span-2{grid-column:span 2}.span-3{grid-column:span 3}.input-pair{display:flex;gap:6px;min-width:0}.input-pair select,.input-pair input{flex:1}.input-pair .btn{flex-shrink:0}.amount-row{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.hint{font-size:11px;color:var(--muted);margin:4px 0 0}.table-wrap{overflow:auto}.data-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left;white-space:nowrap}.data-table th{background:#eef3f7;color:#40586f;font-weight:650;text-align:left;border-bottom:1px solid #cbd8e3;padding:10px 12px;position:sticky;top:0}.data-table td{padding:10px 12px;border-bottom:1px solid #e0e7ed;vertical-align:middle}.data-table tbody tr:last-child td{border-bottom:0}.data-table tbody tr:nth-child(even){background:#fafbfd}.data-table tbody tr:hover{background:#eef5fb}.data-table .numeric{text-align:right;font-variant-numeric:tabular-nums}.data-table .selected{background:#e4eff9!important}.data-table .clickable{cursor:pointer}.line-table td{padding:6px}.line-table th{padding:8px 6px}.line-table th:first-child,.line-table td:first-child{padding-left:13px;width:40px;text-align:center}.line-table th:last-child,.line-table td:last-child{width:41px;padding-right:10px}.line-table select,.line-table input{font-size:12px;padding:5px 6px;height:31px}.line-table th:nth-child(2){min-width:150px}.line-table th:nth-child(3){min-width:120px}.line-table th:nth-child(4){min-width:115px}.line-table th:nth-child(5){min-width:115px}.line-table .remove{border:0;background:transparent;color:var(--red);font-size:18px;width:24px;height:27px;border-radius:3px}.line-table .remove:hover{background:#fceaea}.summary-section{padding:14px 15px 16px}.summary-doc{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}.summary-caption{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.6px;font-weight:650}.summary-list{margin:13px 0 0}.summary-list .item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #e1e7ec;font-size:12px;color:#53697c}.item strong{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums;text-align:right}.summary-total{margin:4px -15px 0;padding:13px 15px;background:var(--light);display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:650;color:#214d77}.summary-total strong{font-size:20px;letter-spacing:-.5px}.summary-list .good{color:var(--green)}.summary-list .bad{color:var(--red)}.footer-note{border-top:1px solid #e0e7ed;padding:11px 15px;font-size:11px;color:var(--muted);background:#fafbfd}.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:3px;font-size:11px;font-weight:700;white-space:nowrap}.pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}.pill.unpaid{color:#9c5f1a;background:#fff2de}.pill.partial{color:#1d669e;background:#e6f2ff}.pill.paid{color:#216b4e;background:#e4f3e9}.pill.draft{color:#68798b;background:#e9edf1}.pill.matched{color:#216b4e;background:#e4f3e9}.subtle-total{font-size:13px;color:var(--muted)}.notice{padding:10px 12px;background:#edf5fb;border:1px solid #c7dfef;border-radius:4px;color:#315b7e;font-size:12px;margin-bottom:13px}.notice.warning{background:#fcf4e7;border-color:#e3c894;color:#7b581d}.alert{display:none;margin:0 0 12px;background:#fceeee;border:1px solid #e7bbbb;color:#903d3d;padding:10px 12px;font-size:13px;border-radius:4px}.alert.show{display:block}.empty{padding:24px!important;color:var(--muted);text-align:center;white-space:normal;font-size:12px}.filter-row{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:14px 15px;border-bottom:1px solid var(--line)}.filter-row .field.search{flex:1 1 230px}.filter-row .field{flex:0 1 185px;min-width:145px}.details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 11px;padding:14px}.details-grid strong{display:block;font-size:13px;overflow-wrap:anywhere;white-space:normal}.details-grid span{font-size:11px;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.metric{background:white;border:1px solid var(--line);border-radius:4px;padding:12px 15px;box-shadow:var(--shadow);color:var(--muted);font-size:12px;border-left:3px solid #91aec6}.metric strong{display:block;color:var(--ink);font-size:20px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}.metric:last-child{border-left-color:#3e7fba}.table-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.po-selected{margin-top:12px;border:1px solid #d4e0e9;background:#f5f8fb;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:11px 12px;font-size:12px;color:var(--muted)}.po-selected strong{display:block;color:var(--ink);font-size:13px}.hidden,[hidden]{display:none!important}.toast{position:fixed;bottom:22px;right:22px;z-index:20;max-width:min(420px,calc(100% - 44px));background:#203b51;color:#fff;padding:13px 17px;border-radius:5px;box-shadow:0 4px 15px #1f364042;display:flex;gap:14px;align-items:center;transition:opacity .2s}.toast .btn{border-color:#81add2;color:#e3f1ff;background:#315e81}.toast .btn:hover{background:#406e90}.toast.hidden{display:none}.dialog{border:1px solid #aabfce;border-radius:6px;box-shadow:0 15px 80px #102b4350;max-width:min(520px,calc(100vw - 24px));width:100%;padding:0;color:var(--ink)}.dialog::backdrop{background:#152a3b8a}.dialog-header{padding:15px 18px;background:#eaf1f7;border-bottom:1px solid var(--line)}.dialog-header h2{margin:0;font-size:18px;font-weight:650}.dialog-body{padding:18px}.dialog-body .form-grid{grid-template-columns:1fr 1fr}.dialog-actions{padding:12px 18px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line);background:#f5f7fa}.mobile-only{display:none}.footer{padding:2px 0 0;font-size:11px;color:#74879a;text-align:right}.panel .subtle-total strong{color:var(--ink)}
+  @media (min-width:1330px){.grid{grid-template-columns:minmax(0,1fr) 310px}.main{padding:28px 38px}.form-grid{gap:15px 19px}.section{padding:18px}}
+  @media (max-width:1080px){.grid{grid-template-columns:minmax(0,1fr) 250px}.main{padding:20px 20px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.span-3{grid-column:span 2}.summary-total strong{font-size:18px}.page-head h1{font-size:23px}}
+  @media (max-width:760px){.app-bar{padding:0 12px}.brand{font-size:16px}.brand .subhead{font-size:10px}.company{display:none}.header-end{gap:6px}.tabs{padding:0 8px}.tab{padding:12px 11px;gap:6px;font-size:11px}.step{width:19px;height:19px;font-size:10px}.main{padding:14px 12px 22px}.page-head{display:block}.page-head .toolbar{justify-content:flex-start;margin-top:13px}.grid{display:block}.metrics{gap:7px}.metric{padding:10px 9px;font-size:11px}.metric strong{font-size:15px}.section{padding:12px}.form-grid{gap:10px}.span-2,.span-3{grid-column:span 2}.status-line{align-items:flex-start;flex-direction:column;gap:3px}.sidebar{display:block}.po-selected{grid-template-columns:1fr 1fr}.table-actions{flex-wrap:wrap}.footer{text-align:left}.dialog-body{padding:15px}.filter-row .field{flex:1 1 135px}.filter-row .field.search{flex:1 1 100%}}
+  @media(max-width:440px){.form-grid,.dialog-body .form-grid{grid-template-columns:1fr}.span-2,.span-3{grid-column:span 1}.header-end .reset{padding:6px 8px;font-size:11px}.metrics{grid-template-columns:1fr;gap:6px}.metric{display:flex;align-items:center;justify-content:space-between}.metric strong{font-size:17px}.input-pair .btn{padding:6px 8px}.tab{padding:12px 8px}.tab .step{display:none}.page-head h1{font-size:21px}}
+  .guide{border:1px solid #cbdbe8;background:#f6faff;border-radius:5px;margin-bottom:14px;box-shadow:var(--shadow)}.guide summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;color:#254f73;font-weight:700;cursor:pointer}.guide summary::-webkit-details-marker{display:none}.guide summary::before{content:'›';font-size:22px;line-height:1;transform:rotate(0deg);transition:transform .15s}.guide[open] summary::before{transform:rotate(-90deg)}.guide summary span{margin-inline-end:auto}.guide .guide-body{border-top:1px solid #d8e4f0;padding:10px 14px 12px}.guide ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;counter-reset:guide}.guide li{display:flex;gap:8px;align-items:flex-start;counter-increment:guide;color:#385570;font-size:13px;line-height:1.6;border-inline-start:2px solid #c4d9eb;padding:3px 9px}.guide li::before{content:counter(guide);display:grid;place-items:center;min-width:20px;height:20px;background:#ddebf8;color:#245c88;border-radius:50%;font-weight:700;font-size:11px}.guide li.done{border-color:#7faf91}.guide li.done::before{content:'✓';color:#276845;background:#e5f3e7}.guide-notes{padding:10px 0 0;margin:7px 0 0;border-top:1px dashed #cbdbe8;font-size:12px;color:#365a78;line-height:1.7}.guide .guide-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.guide select{height:32px;border:1px solid #bccddb;border-radius:3px;background:white;padding:4px 7px}.guide bdi{font-weight:650;color:#1e476d}.file-meta input{height:auto;font-size:12px;padding:5px 8px}.wide-dialog{max-width:min(790px,calc(100vw - 24px))}.journal-table td{white-space:normal}.wide-dialog .table-wrap{max-height:250px}.row-actions{display:flex;gap:5px}.source-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.source-controls .field{flex:1 1 160px}.subheading{font-size:13px;font-weight:700;margin:9px 0 8px}.journal-entry{padding:12px 14px;border-top:1px solid var(--line)}.journal-entry .data-table td,.journal-entry .data-table th{padding:7px 5px}.pane-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sidebar .table-wrap{max-width:100%}.credit-line{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px}.credit-line strong{font-variant-numeric:tabular-nums}.ledger-note{font-size:11px;color:var(--muted);margin:6px 0}.guide select{max-width:100%}
+  @media(max-width:1080px){.guide ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:680px){.guide ol{grid-template-columns:1fr}.pane-columns{grid-template-columns:1fr}.guide summary{padding:8px 11px}.guide .guide-body{padding:8px 10px}}
+  /* Compact training workbench */
+  .app-bar{height:48px;padding-inline:18px}.tabs{padding-inline:18px}.tab{padding:9px 17px;font-size:12px}.main{max-width:1600px;padding:15px 19px 24px}.page-head{margin-bottom:11px}.page-head h1{font-size:22px}.page-head .toolbar{gap:5px}.btn{min-height:30px;padding:5px 10px}.btn.small{min-height:25px;padding:3px 8px}.status-line{min-height:31px;padding:6px 10px;margin-bottom:8px}.guide{margin-bottom:8px;box-shadow:none}.guide summary{padding:6px 10px}.guide .guide-body{padding:6px 10px 8px}.guide ol{gap:4px 7px}.guide li{font-size:12px;padding:2px 7px;line-height:1.5}.guide-notes{margin:3px 0 0;padding:4px 0 0;font-size:11px;line-height:1.5}.guide .guide-tools{margin-top:5px}.guide select{height:27px;font-size:12px}.panel{border-radius:3px;box-shadow:none;margin-bottom:9px}.panel-title{min-height:33px;padding:7px 10px;background:#e9f0f5;font-size:12px;border-bottom:1px solid #c6d3df}.section{padding:10px}.grid{gap:9px;grid-template-columns:minmax(0,1fr) 290px}.form-grid{gap:8px 10px}.field{gap:3px}.field input,.field select,.field textarea,.grid-input{height:27px;padding:4px 6px;font-size:12px;border-radius:2px}.field label{font-size:11.5px}.data-table th{padding:6px 9px}.data-table td{padding:6px 9px}.summary-section{padding:10px}.summary-list .item{padding:7px 0}.summary-total{margin-inline:-10px;padding:9px 10px}.summary-total strong{font-size:18px}.summary-doc{font-size:18px}.footer-note{padding:7px 10px}.metric{padding:8px 12px;box-shadow:none}.metric strong{font-size:18px}.metrics{gap:9px;margin-bottom:9px}.line-table select,.line-table input{height:26px;padding:3px 5px}.line-table td{padding:4px}.line-table th{padding:5px}.erp-groups{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px 15px}.erp-group{min-width:0}.erp-group.wide{grid-column:1/-1}.erp-group h3{font-size:12px;letter-spacing:.15px;font-weight:700;margin:0 0 8px;padding:0 0 5px;border-bottom:1px solid #c7d3df;color:#2b4864}.erp-group .form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.erp-group .field{display:grid;grid-template-columns:minmax(96px,130px) minmax(0,1fr);align-items:center;gap:4px 8px;grid-column:auto}.erp-group .field .hint{grid-column:2;margin:0}.erp-group .field.file-meta input{max-width:100%;height:auto}.erp-group .field.span-2,.erp-group .field.span-3{grid-column:auto}.erp-group .label-heading{justify-content:flex-end;text-align:right}.erp-group .field-label-text{display:inline}.erp-group .field label{line-height:1.3}.erp-group.general-group{grid-row:span 2}.erp-group.general-group .field{grid-template-columns:minmax(106px,140px) minmax(0,1fr)}.erp-group .input-pair{gap:4px}.erp-group .input-pair .btn{padding:3px 6px}.compact-note{font-size:11px;border:1px dashed #c8d6e1;background:#f8fbfd;padding:5px 7px;border-radius:2px;color:#586e83}.compact-headline{font-size:12px;color:#31536f;font-weight:650}.compact-headline .help-btn{margin-left:4px}.label-heading{display:flex;align-items:center;gap:4px;min-width:0}.help-btn{appearance:none;display:inline-grid;place-items:center;vertical-align:middle;flex:0 0 auto;width:16px;height:16px;border:1px solid #9aafc2;border-radius:50%;background:#f8fbfd;color:#32638c;font:700 10px/1 'Segoe UI',Tahoma,sans-serif;padding:0;cursor:pointer;margin-left:4px}.help-btn:hover,.help-btn:focus-visible{background:#dcecf8;border-color:#3b78ac;color:#103e63}.label-heading .help-btn{margin-left:0}.help-anchor{font-size:12px;color:#2b5d84;display:inline-block;margin-left:3px}.help-dock{display:grid;grid-template-columns:minmax(130px,190px) minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:9px;padding:6px 9px;background:#f8fbfe;border:1px solid #c8d9e7;border-left:3px solid #3f7ca8;font-size:11px;border-radius:2px;color:#395c79}.help-dock strong{overflow-wrap:anywhere;color:#295273}.help-dock p{margin:0;line-height:1.4}.help-dock .btn{min-height:25px;font-size:11px;padding:3px 7px}.help-dialog{max-width:min(550px,calc(100vw - 24px))}.help-dialog .dialog-header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 13px}.help-dialog .dialog-body{padding:13px}.help-dialog h2{font-size:17px}.help-dialog .field-detail{margin:0 0 10px;border-inline-start:3px solid #396e98;padding-inline-start:10px;line-height:1.65;font-size:14px;color:#294766}.field-meta{display:grid;grid-template-columns:1fr;gap:8px}.field-meta div{background:#f0f5f9;padding:8px;border:1px solid #d3e1eb;line-height:1.5}.field-meta strong{display:block;font-size:11px;text-transform:uppercase;color:#476781;letter-spacing:.2px}.field-tag{font-size:11px;color:#31506c;display:inline-flex;padding:3px 6px;background:#e3eef8;border-radius:3px;font-weight:650;white-space:nowrap}.field-tag.reference-only{color:#755c2a;background:#fff2d6}.dictionary-dialog{max-width:min(880px,calc(100vw - 24px))}.dictionary-list{overflow:auto;max-height:56vh;border:1px solid var(--line);margin-top:9px}.dictionary-entry{display:grid;grid-template-columns:minmax(130px,230px) minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);background:white;padding:8px 10px;text-align:left;color:var(--ink)}.dictionary-entry:last-child{border-bottom:0}.dictionary-entry:hover{background:#edf5fc}.dictionary-entry strong{font-size:12px}.dictionary-entry>span[dir=rtl]{font-size:12px;color:#365b77;line-height:1.5}.dictionary-top{display:flex;align-items:end;gap:9px}.dictionary-top .field{flex:1}.dict-filter{padding:4px;display:flex;gap:4px;align-items:center}.dict-filter input{width:16px;height:16px}.gallery-dialog{max-width:min(1180px,calc(100vw - 20px));max-height:95vh}.gallery-dialog .dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px}.gallery-dialog .dialog-body{padding:10px 12px}.gallery-controls{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:9px}.gallery-title{display:flex;flex-direction:column;gap:3px;flex:1;min-width:150px}.gallery-title strong{font-size:13px}.gallery-title span{font-size:11px;color:#60768b}.gallery-stage{background:#dce5ed;border:1px solid #b9cbd9;max-height:60vh;min-height:160px;overflow:auto;text-align:center}.gallery-image{display:block;width:100%;height:auto;margin:0 auto;max-width:920px}.gallery-stage.zoomed .gallery-image{width:auto;max-width:none;min-width:100%}.gallery-thumbs{display:flex;gap:7px;overflow-x:auto;padding:7px 0;scrollbar-width:thin}.gallery-thumb{flex:0 0 102px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:3px;border:1px solid #c4d2de;background:#f7f9fb;border-radius:3px;text-align:left}.gallery-thumb img{display:block;width:94px;height:56px;object-fit:cover;object-position:center 30%;background:#dce5ed}.gallery-thumb span{font-size:10px;color:#36536b;line-height:1.2}.gallery-thumb.active{border:2px solid #296ba1;padding:2px;background:#e6f0f9}.gallery-note{margin:3px 0;color:#5a7288;font-size:11px;line-height:1.4}.ref-caption{font-size:11px;color:#546b80}.reference-trigger{background:#e9f1f8;color:#25577f;border-color:#93adc5}.reference-trigger:hover{background:#dbeaf6}
+  @media(max-width:1100px){.erp-groups{grid-template-columns:1fr;gap:10px}.erp-group.general-group{grid-row:auto}.grid{grid-template-columns:minmax(0,1fr) 250px}.erp-group .field,.erp-group.general-group .field{grid-template-columns:minmax(105px,140px) minmax(0,1fr)}}
+  @media(max-width:760px){.main{padding:12px}.app-bar{padding-inline:12px}.tabs{padding:0 8px}.tab{padding:8px 9px}.grid{display:block}.page-head .toolbar{margin-top:8px}.help-dock{grid-template-columns:1fr auto}.help-dock p{grid-column:1/-1;grid-row:2}.erp-groups{display:block}.erp-group{margin-bottom:10px}.erp-group .field,.erp-group.general-group .field{grid-template-columns:minmax(105px,125px) minmax(0,1fr)}.dictionary-entry{grid-template-columns:1fr auto;gap:5px}.dictionary-entry>span[dir=rtl]{grid-column:1/-1;grid-row:2}.dictionary-top{display:block}.gallery-controls .gallery-title{order:-1;flex-basis:100%}}
+  @media(max-width:460px){.erp-group .field,.erp-group.general-group .field{display:flex;flex-direction:column;align-items:stretch}.erp-group .label-heading{justify-content:flex-start;text-align:left}.erp-group .input-pair .btn{padding:3px 5px}.guide-notes{font-size:11px}.help-dock{font-size:10px}.field label{font-size:11px}}
+  .erp-groups .group-stack{display:grid;gap:12px;align-content:start;min-width:0}.erp-groups .erp-group.general-group{grid-row:auto}.summary-total strong{margin-left:auto}.summary-total .help-btn{margin-left:0}.help-reference-action{display:flex;justify-content:flex-start;margin-top:10px;gap:7px}
+  @media(max-width:760px){.erp-groups .group-stack{display:block}.help-reference-action{justify-content:stretch}.help-reference-action .btn{width:100%}}
+  .bank-modes{display:flex;gap:3px;margin-bottom:9px;border-bottom:1px solid #bfcfdd;padding:0 0 3px}
+  .bank-mode{background:transparent;border:1px solid transparent;border-radius:3px;padding:6px 12px;color:#405e78;font-size:12px;font-weight:650}
+  .bank-mode:hover{background:#e2edf6}
+  .bank-mode[aria-pressed=true]{background:white;color:#214e75;border-color:#b7cbdc;box-shadow:inset 0 -2px 0 #397db6}
+  .receipt-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+  #page-bank[data-bank-mode=receipts] .supplier-bank-action{display:none}
+  #page-bank:not([data-bank-mode=receipts]) .receipt-bank-action{display:none}
+  .receipt-controls{display:flex;flex-wrap:wrap;gap:9px;align-items:end;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .receipt-controls .field{flex:1 1 205px;max-width:330px}
+  .receipt-message{border-left:2px solid #78ab94;color:#256144;background:#f0f8f3;margin:0 0 9px;padding:8px 10px;font-size:12px}
+  .receipt-balance-invalid{color:var(--red)}
+  @media(max-width:460px){.bank-mode{padding:6px 9px}.receipt-controls .field{max-width:none}}
+</style>
+<link rel="stylesheet" href="workspace.css">
+</head>
+<body>
+<header class="app-bar">
+  <div class="brand"><div class="brand-symbol" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div>Financials<span class="subhead">Payables &amp; Receivables · Training simulator</span></div></div>
+  <div class="header-end"><div class="company">Practice Company &nbsp; | &nbsp; SAR</div><button class="reset" id="resetData" type="button">Reset practice</button></div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Payment workflow">
+  <button class="tab" id="tab-invoice" role="tab" aria-selected="true" aria-controls="page-invoice" data-tab="invoice"><span class="step">1</span>Purchase Invoice Entry</button>
+  <button class="tab" id="tab-bank" role="tab" aria-selected="false" aria-controls="page-bank" data-tab="bank"><span class="step">2</span>Bank Transactions</button>
+  <button class="tab" id="tab-inquiry" role="tab" aria-selected="false" aria-controls="page-inquiry" data-tab="inquiry"><span class="step">3</span>Invoice Inquiry</button>
+</nav>
+<main class="main">
+  <section id="page-invoice" role="tabpanel" aria-labelledby="tab-invoice">
+    <div class="page-head"><div><div class="crumb">Accounts Payable / Entry</div><h1>Purchase Invoice Entry</h1><span class="session">tfacp2600m000</span></div><div class="toolbar"><button class="btn" type="button" id="newInvoice"><span class="symbol">+</span> New invoice</button><button class="btn" type="button" data-modal="supplier"><span class="symbol">+</span> Supplier</button><button class="btn" type="button" data-modal="po"><span class="symbol">+</span> Purchase order</button><button class="btn primary" type="submit" form="invoiceForm">Save Invoice</button></div></div>
+    <div class="status-line"><span><strong>Invoice entry</strong> &nbsp;·&nbsp; <span id="invoiceStatus">New document</span></span><span lang="ar" dir="rtl">سجل الفاتورة وحدد الحسابات أو طابق أمر الشراء.</span></div>
+    <details class="guide" dir="rtl"><summary><span>خطوات تسجيل الفاتورة — <bdi>tfacp2600m000</bdi></span></summary><div class="guide-body"><ol id="invoiceGuide"></ol><p class="guide-notes" id="invoiceGuideNotes">بعد الترحيل، الفاتورة بتظهر كمديونية على المورد، ولسه الرصيد مستحق لحد ما تسجل الدفع من صفحة البنك.</p><div class="guide-tools"><label for="scenarioSelect">تدريب سريع</label><select id="scenarioSelect"><option value="cost">فاتورة كهرباء (Cost Invoice)</option><option value="po">فاتورة أمر شراء</option><option value="receipt">فاتورة على استلام جزئي</option><option value="advance">دفعة مقدمة 20,000 ثم فاتورة</option><option value="partial">سداد فاتورة على دفعتين</option></select><button type="button" class="btn small" id="startScenario">ابدأ السيناريو</button></div></div></details>
+    <form id="invoiceForm" novalidate>
+    <div id="invoiceError" class="alert" role="alert"></div>
+    <div class="grid"><div>
+      <section class="panel"><header class="panel-title">Invoice Data<span class="pill draft">Registered / Draft</span></header><div class="section">
+      <div class="form-grid">
+        <div class="field"><label for="invoiceType" class="required">Invoice Type</label><select id="invoiceType"><option value="cost">Cost Invoice</option><option value="po">Invoice Related to Purchase Orders</option><option value="freight">Invoice Related to Freight Orders</option><option value="landed">Invoice Related to Landed Costs</option></select></div>
+        <div class="field"><label for="invoiceDocument">Invoice</label><input id="invoiceDocument" readonly></div>
+        <div class="field"><label for="currency">Currency</label><input id="currency" value="SAR – Saudi Riyal" readonly></div>
+        <div class="field span-2"><label for="invoiceSupplier" class="required">Business Partner</label><div class="input-pair"><select id="invoiceSupplier" required></select><button class="btn small" type="button" data-modal="supplier">+ Add</button><button class="btn small" id="manageSuppliers" type="button">Manage</button></div></div>
+        <div class="field"><label for="supplierInvoice" class="required">Supplier Invoice</label><input id="supplierInvoice" placeholder="e.g. ELEC-2408" maxlength="40" required></div>
+        <div class="field"><label for="invoiceDate" class="required">Invoice Date</label><input id="invoiceDate" type="date" required></div>
+        <div class="field"><label for="dueDate" class="required">Due Date</label><input id="dueDate" type="date" required></div>
+        <div class="field"><label for="apHoldReason">Hold Reason</label><input id="apHoldReason" maxlength="60" title="A hold reason blocks payment until it is removed by an authorized user."><span class="hint" dir="rtl">لو فيه سبب إيقاف، الفاتورة مش هتظهر كفاتورة متاحة للدفع.</span></div><div class="field"><label for="invoiceReference">Reference</label><input id="invoiceReference" placeholder="e.g. Office electricity" maxlength="100"></div>
+        <div class="field"><label for="apInvoiceStatus">Invoice Status</label><input id="apInvoiceStatus" value="Registered (draft)" readonly></div>
+<div class="field"><label for="apBudgetStatus">Budget Status</label><input id="apBudgetStatus" value="Not Applicable" readonly></div>
+<div class="field"><label for="apInvoiceOccurrences">Number of Occurrences</label><input id="apInvoiceOccurrences" value="0" readonly></div>
+<div class="field"><label for="apPackingSlip">Packing Slip</label><input id="apPackingSlip"></div>
+<div class="field"><label for="apLoad">Load</label><input id="apLoad" readonly></div>
+<div class="field"><label for="apShipment">Shipment</label><input id="apShipment" readonly></div>
+<div class="field"><label for="apFreightCluster">Freight Order Cluster</label><input id="apFreightCluster" readonly></div>
+<div class="field"><label for="apOriginalInvoice">Original Invoice</label><input id="apOriginalInvoice" placeholder="Not applicable" readonly></div>
+<div class="field span-3 file-meta"><label for="invoiceEvidence">Invoice document / evidence</label><input type="file" id="invoiceEvidence" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"><p class="hint">Training stores the selected filename only.</p></div>
+      </div>
+      <div class="form-grid amount-row"><div class="field"><label for="netAmount" class="required">Amount (Net, SAR)</label><input id="netAmount" type="number" min="0.01" step="0.01" value="0.00" required></div><div class="field"><label for="taxCode">Tax Code</label><select id="taxCode"><option value="15">VAT15 — 15%</option><option value="0">ZERO — 0%</option></select></div><div class="field"><label for="grossAmount">Total Invoice Amount (SAR)</label><input id="grossAmount" value="0.00" readonly></div></div>
+      <div class="ws-view-tabs"><button type="button" class="btn" data-ap-header-tab="amounts" aria-pressed="true">Invoice Data</button><button type="button" class="btn" data-ap-header-tab="payment">Payment</button><button type="button" class="btn" data-ap-header-tab="details">Details</button><button type="button" class="btn" data-ap-header-tab="summary">Summary</button><button type="button" class="btn" data-ap-header-tab="text">Text</button></div>
+      <div class="form-grid" data-ap-pane="amounts">
+        <div class="field"><label for="apAmountHC">Amount in HC</label><input id="apAmountHC" value="0.00 SAR" readonly></div>
+        <div class="field"><label>Rate Determiner</label><input value="Document Date" readonly></div>
+        <div class="field"><label>Exchange Rate Type</label><input value="PUR" readonly></div>
+        <div class="field"><label>Currency Rate</label><input value="1.000000" readonly></div>
+        <div class="field"><label>Level of Tax Calculation</label><input value="Invoice Header" readonly></div>
+        <div class="field"><label>Tax Country</label><input value="SA" readonly></div>
+        <div class="field"><label for="apTaxAmount">Tax Amount</label><input id="apTaxAmount" value="0.00 SAR" readonly></div>
+        <div class="field"><label for="apTaxAmountHC">Tax Amount in HC</label><input id="apTaxAmountHC" value="0.00 SAR" readonly></div>
+        <div class="field"><label for="apUnassigned">Amount Unassigned</label><input id="apUnassigned" value="0.00 SAR" readonly></div>
+      </div>
+      <div class="form-grid" data-ap-pane="payment" hidden>
+        <div class="field"><label for="apPaymentMethod">Payment Method</label><select id="apPaymentMethod"><option>Bank transfer</option><option>Cash</option><option>Cheque</option></select></div>
+        <div class="field"><label for="apPaymentTerms">Payment Terms</label><input id="apPaymentTerms" readonly></div>
+        <div class="field"><label for="apPaymentDue">Due Date</label><input id="apPaymentDue" readonly></div>
+      </div>
+      <div class="form-grid" data-ap-pane="details" hidden>
+        <div class="field"><label for="apSupplierName">Invoice-from Business Partner</label><input id="apSupplierName" readonly></div>
+        <div class="field"><label>Financial Company</label><input value="2000" readonly></div>
+        <div class="field"><label for="apPurchaseType">Purchase Type</label><input id="apPurchaseType" readonly></div>
+      </div>
+      <div class="form-grid" data-ap-pane="summary" hidden>
+        <div class="field"><label for="apTotalSummary">Invoice Amount</label><input id="apTotalSummary" readonly></div>
+        <div class="field"><label for="apAssignedSummary">Assigned Amount</label><input id="apAssignedSummary" readonly></div>
+      </div>
+      <div class="form-grid" data-ap-pane="text" hidden><div class="field span-3"><label for="apInvoiceText">Invoice Text</label><textarea id="apInvoiceText" rows="3"></textarea></div></div>
+      </div></section>
+      <section class="panel" id="distributionPanel"><header class="panel-title">Transactions / Accounting Distribution<button class="btn small" id="addLine" type="button"><span class="symbol">+</span> Add line</button></header>
+      <div class="table-wrap"><table class="data-table line-table"><thead><tr><th>Line</th><th>Transaction Reference</th><th>Ledger Account *</th><th>Enterprise Unit</th><th>Cost Center</th><th>Product Line</th><th>Line of Business</th><th class="numeric">Debit Amount (SAR)</th><th></th></tr></thead><tbody id="lineBody"></tbody></table></div>
+      <div class="footer-note">Distribute the full net amount to expense accounts. Tax is calculated separately.</div></section>
+      <section class="panel" id="poPanel" hidden><header class="panel-title"><span id="matchTitle">Purchase Order Matching</span><span class="minor" id="poMatchBadge">Awaiting match</span></header><div class="section"><div class="form-grid"><div class="field span-3"><label for="purchaseOrder" class="required" id="sourceLabel">Purchase Order</label><div class="input-pair"><select id="purchaseOrder"></select><button class="btn small" type="button" data-modal="po" id="addSource">+ Add PO</button><button class="btn small" id="manageOrders" type="button">Manage</button></div></div><div class="field span-3" id="matchModeField"><label for="matchingMode">Matching Procedure</label><select id="matchingMode"><option value="order">Match to Purchase Order (tfacp2541m000)</option><option value="receipt">Match to Purchase Goods Receipt (tfacp2544m000)</option></select></div></div><div id="poDetails" class="po-selected" hidden><div>Description<strong id="poDescription"></strong></div><div>Order net amount<strong id="poTotal"></strong></div><div>Remaining uninvoiced<strong id="poAvailable"></strong></div><div id="receivedInfo">Goods received net<strong id="poReceived"></strong></div><div id="receivedRemainingInfo">Received not invoiced<strong id="poReceivedRemaining"></strong></div><div id="receiptAction"><button class="btn small" id="receiveGoods" type="button">Record receipt</button></div></div><div class="table-actions"><button class="btn primary" id="matchOrder" type="button">Match invoice to order</button></div></div><div class="footer-note" id="matchDescription">Match against received goods. The training uses net amount to represent receipt and item lines.</div></section>
+      <section class="panel"><header class="panel-title">Recent invoices<button class="btn link" type="button" data-goto="inquiry">View all invoices →</button></header><div class="table-wrap"><table class="data-table"><thead><tr><th>Document</th><th>Supplier</th><th>Type</th><th class="numeric">Total (SAR)</th><th class="numeric">Balance (SAR)</th><th>Status</th></tr></thead><tbody id="recentInvoiceBody"></tbody></table></div></section>
+    </div><aside class="sidebar">
+      <section class="panel"><header class="panel-title">Invoice summary</header><div class="summary-section"><span class="summary-caption">Document</span><div class="summary-doc" id="summaryDoc">–</div><div class="summary-list"><div class="item"><span>Net amount</span><strong id="summaryNet">0.00</strong></div><div class="item"><span>Tax amount</span><strong id="summaryTax">0.00</strong></div><div class="item"><span id="enteredLabel">Entered transactions</span><strong id="summaryEntered">0.00</strong></div><div class="item"><span>Amount unassigned</span><strong id="summaryUnassigned">0.00</strong></div></div><div class="summary-total">Total invoice <strong id="summaryTotal">0.00</strong></div></div><footer class="footer-note">All amounts shown in SAR.</footer></section>
+      <section class="panel"><header class="panel-title">Next step</header><div class="section"><p style="margin:0;color:var(--muted);font-size:12px">After posting an invoice, record its full or partial settlement in Bank Transactions.</p><button class="btn" type="button" data-goto="bank" style="margin-top:12px;width:100%">Open Bank Transactions →</button></div></section>
+    </aside></div></form>
+  </section>
+  <section id="page-bank" role="tabpanel" aria-labelledby="tab-bank" data-bank-mode="payments" hidden>
+    <div class="page-head"><div><div class="crumb">Cash Management / Entry</div><h1>Bank Transactions</h1><span class="session">tfcmg2500m000 · Transactions tfgld1101m000</span></div><div class="toolbar"><button class="btn supplier-bank-action" id="newPayment" type="button"><span class="symbol">+</span> New payment</button><button class="btn primary supplier-bank-action" type="submit" form="paymentForm">Open Bank Transaction</button><button class="btn receipt-bank-action" id="newCustomerReceipt" type="button"><span class="symbol">+</span> New receipt</button><button class="btn primary receipt-bank-action" type="submit" form="customerReceiptForm">Open Bank Transaction</button></div></div>
+    <div class="bank-modes" role="group" aria-label="Bank transaction training workflows">
+      <button class="bank-mode" type="button" data-bank-view="payments" aria-pressed="true" aria-controls="bankPaymentView">Supplier Payments · AP</button>
+      <button class="bank-mode" type="button" data-bank-view="receipts" aria-pressed="false" aria-controls="bankReceiptView">Customer Receipts · AR</button>
+    </div>
+    <div id="bankPaymentView">
+    <div class="status-line"><span><strong>Bank settlement</strong> &nbsp;·&nbsp; Manual payment transaction</span><span lang="ar" dir="rtl">اختار الفاتورة وسجل التحويل الذي تم بالفعل.</span></div>
+    <details class="guide" dir="rtl"><summary><span>خطوات السداد — <bdi>tfgld1101m000 → tfcmg2500m000</bdi></span></summary><div class="guide-body"><ol id="bankGuide"></ol><p class="guide-notes" id="bankGuideNotes">الدفعة المقدمة بتتسجل في البنك مرة واحدة، وبعد استلام الفاتورة استخدم Assign بدون تحويل بنكي جديد.</p></div></details>
+    <form id="paymentForm" novalidate><div id="paymentError" class="alert" role="alert"></div><div class="grid"><div>
+      <section class="panel"><header class="panel-title">Payment transaction</header><div class="section"><div class="form-grid">
+        <div class="field"><label for="paymentType">Type of Transaction</label><select id="paymentType"><option value="payment">Payment Transaction</option><option value="advance">Advance Payment</option><option value="unallocated">Unallocated Payment</option><option value="journal" disabled>Journal / Direct Expense</option></select></div><div class="field"><label for="paymentDocument">Document</label><input id="paymentDocument" readonly></div><div class="field"><label for="paymentDate" class="required">Transaction Date</label><input id="paymentDate" type="date" required></div>
+        <div class="field span-2" id="paymentSupplierField"><label for="paymentSupplier" class="required">Business Partner</label><select id="paymentSupplier" required></select></div><div class="field"><label for="bankAccount" class="required">Bank</label><select id="bankAccount"><option>Al Rajhi Bank – SAR</option><option>Saudi National Bank – SAR</option><option>Riyad Bank – SAR</option></select></div>
+        <div class="field span-3" id="paymentInvoiceField"><label for="paymentInvoice" class="required">Invoice / Document</label><select id="paymentInvoice" required></select><p class="hint" id="paymentInvoiceHint">Only invoices with an outstanding balance appear here.</p></div>
+        <div class="field span-2" id="journalAccountField" hidden><label for="journalAccount" class="required">Expense Ledger Account</label><select id="journalAccount"></select></div>
+        <div class="field"><label for="paymentAmount" class="required">Payment Amount (SAR)</label><div class="input-pair"><input id="paymentAmount" type="number" min="0.01" step="0.01" required placeholder="0.00"><button id="fullBalance" type="button" class="btn small">Full</button></div></div><div class="field"><label for="paymentMethod">Payment Method</label><select id="paymentMethod"><option>Bank transfer</option><option>Cheque</option><option>Direct debit</option></select></div><div class="field"><label for="paymentReference" class="required">Bank Reference</label><input id="paymentReference" maxlength="80" placeholder="e.g. TRF-01852" required></div>
+        <div class="field span-3 file-meta"><label for="paymentEvidence">Bank transfer receipt / evidence</label><input type="file" id="paymentEvidence" accept=".pdf,.png,.jpg,.jpeg"><p class="hint">Training stores the selected filename only.</p></div>
+      </div></div></section>
+      <section class="panel"><header class="panel-title">Posted bank transactions<span class="minor" id="paymentCount"></span></header><div class="table-wrap"><table class="data-table"><thead><tr><th>Payment</th><th>Type / Invoice</th><th>Bank</th><th>Date</th><th class="numeric">Amount (SAR)</th></tr></thead><tbody id="paymentHistory"></tbody></table></div></section>
+      <section class="panel"><header class="panel-title">Advance / Unallocated payments <button type="button" class="btn small" id="openAssign">Assign to invoice</button></header><div class="table-wrap"><table class="data-table"><thead><tr><th>Document</th><th>Supplier</th><th class="numeric">Paid</th><th class="numeric">Available</th><th>Action</th></tr></thead><tbody id="advanceBody"></tbody></table></div><div class="footer-note">Assign existing payments from <b>tfcmg2131s000 → tfcmg2106s000</b>. Allocation does not post a new bank movement.</div></section>
+    </div><aside class="sidebar"><section class="panel"><header class="panel-title">Settlement preview</header><div class="summary-section"><span class="summary-caption">Invoice document</span><div class="summary-doc" id="bankSummaryDoc">–</div><div class="summary-list"><div class="item"><span>Original invoice</span><strong id="bankTotal">0.00</strong></div><div class="item"><span>Previously paid</span><strong id="bankPaid">0.00</strong></div><div class="item"><span>Outstanding amount</span><strong id="bankBalance">0.00</strong></div><div class="item"><span>Current payment</span><strong id="bankCurrent">0.00</strong></div></div><div class="summary-total">New balance <strong id="bankRemaining">0.00</strong></div></div><footer class="footer-note">A partial payment reduces the open balance. Posting here is simulated.</footer></section><section class="panel"><header class="panel-title">Next step</header><div class="section"><p style="margin:0;color:var(--muted);font-size:12px">Verify the payment and remaining invoice balance.</p><button type="button" class="btn" data-goto="inquiry" style="margin-top:12px;width:100%">Open Invoice Inquiry →</button></div></section></aside></div></form>
+    </div>
+    <section id="bankReceiptView" aria-label="Customer Receipts" hidden>
+      <div class="status-line"><span><strong>Customer receipts · AR</strong> &nbsp;·&nbsp; Incoming cash against a sales invoice</span><span lang="ar" dir="rtl">سجل التحويل اللي استلمته من العميل واربطه بفاتورة المبيعات.</span></div>
+      <details class="guide" dir="rtl">
+        <summary><span>خطوات تسجيل تحصيل من عميل — <bdi>Receipt Transaction</bdi></span></summary>
+        <div class="guide-body">
+          <ol>
+            <li><span>في <bdi>Financials / General Ledger Processing / Journal Entry</bdi> افتح <bdi>Transactions (tfgld1101m000)</bdi>.</span></li>
+            <li><span>اختار نوع حركة البنك من فئة <bdi>Cash</bdi> وافتح <bdi>Transaction Entry → Bank Transactions (tfcmg2500m000)</bdi>.</span></li>
+            <li><span>في <bdi>Lines</bdi> اختار <bdi>Receipt Transaction</bdi>، وبعدين العميل في <bdi>Invoice-to Business Partner</bdi> ومستند الفاتورة.</span></li>
+            <li><span>ادخل البنك وتاريخ التحويل ومرجعه والمبلغ الفعلي في <bdi>Amount in Bank Currency</bdi>. مثال <bdi>2,000 SAR</bdi> من فاتورة <bdi>10,000 SAR</bdi>.</span></li>
+            <li><span>اضغط <bdi>Open Bank Transaction</bdi> في التدريب. الرصيد يبقى <bdi>8,000 SAR</bdi>. زر <bdi>Full</bdi> يملأ الباقي لما التحويل التالي يتم بالكامل.</span></li>
+            <li><span>راجع جدول <bdi>Sales invoice balances</bdi>. في Infor تراجع <bdi>Invoice-to Business Partner Open Entries (tfacr2520m000)</bdi> أو <bdi>Accounts Receivable 360 (tfacr2560m000)</bdi>.</span></li>
+          </ol>
+          <p class="guide-notes" lang="ar">اختار <bdi>Use sample invoice</bdi> عشان تبدأ على الفاتورة الجاهزة. إنشاء فاتورة التدريب هنا بيجهز رصيد للتحصيل فقط. في Infor الفاتورة بتكون صادرة قبل تسجيل التحصيل.</p>
+        </div>
+      </details>
+      <p id="customerReceiptMessage" class="receipt-message" role="status" hidden></p>
+      <form id="customerReceiptForm" novalidate>
+        <div id="customerReceiptError" class="alert" role="alert"></div>
+        <div class="grid">
+          <section class="panel">
+            <header class="panel-title"><span>Bank Details &amp; Receipt Line</span><span class="pill matched">Cash in</span></header>
+            <div class="section erp-groups">
+              <div class="erp-group">
+                <h3>Bank Details / Document</h3>
+                <div class="form-grid">
+                  <div class="field"><label for="arReceiptDocument">Receipt Document</label><input id="arReceiptDocument" readonly></div>
+                  <div class="field"><label for="arBank" class="required">Bank / Bank Relation</label><select id="arBank" required></select></div>
+                  <div class="field"><label for="arReceiptDate" class="required">Document Date</label><input id="arReceiptDate" type="date" required></div>
+                  <div class="field"><label for="arReceiptReference" class="required">Bank Reference</label><input id="arReceiptReference" maxlength="80" placeholder="e.g. CR-01852" required></div>
+                </div>
+              </div>
+              <div class="erp-group general-group">
+                <h3>Lines / Receipt Data</h3>
+                <div class="form-grid">
+                  <div class="field"><label for="arReceiptType">Type of Transaction</label><input id="arReceiptType" value="Receipt Transaction" readonly></div>
+                  <div class="field"><label for="arCustomer" class="required">Invoice-to Business Partner</label><select id="arCustomer" required></select></div>
+                  <div class="field"><label for="arInvoice" class="required">Sales Invoice / Document</label><select id="arInvoice" required></select><p id="arInvoiceHint" class="hint"></p></div>
+                  <div class="field"><label for="arReceiptAmount" class="required">Amount in Bank Currency (SAR)</label><div class="input-pair"><input id="arReceiptAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required><button id="arReceiptFull" type="button" class="btn small" disabled>Full</button></div></div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <aside class="sidebar">
+            <section class="panel">
+              <header class="panel-title">Receipt Preview</header>
+              <div class="summary-section">
+                <span class="summary-caption">Sales invoice</span><div class="summary-doc" id="arPreviewInvoice">–</div>
+                <div class="summary-list">
+                  <div class="item"><span>Original invoice</span><strong id="arPreviewTotal">0.00</strong></div>
+                  <div class="item"><span>Previous receipts</span><strong id="arPreviewCollected">0.00</strong></div>
+                  <div class="item"><span>Current open balance</span><strong id="arPreviewBalance">0.00</strong></div>
+                  <div class="item"><span>Current receipt</span><strong id="arPreviewCurrent">0.00</strong></div>
+                </div>
+                <div class="summary-total">Remaining after receipt <strong id="arPreviewAfter">0.00</strong></div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </form>
+      <section class="panel">
+        <header class="panel-title">
+          <span>Sales Invoice Balances / Open Entries</span>
+          <div class="receipt-actions">
+            <button id="arUseSample" class="btn small reference-trigger" type="button">Use sample invoice</button>
+            <button id="arAddCustomer" class="btn small" type="button">+ Training customer</button>
+            <button id="arAddInvoice" class="btn small" type="button">+ Manual sales invoice</button>
+          </div>
+        </header>
+        <div class="receipt-controls">
+          <div class="field"><label for="arFilter">Filter by customer</label><select id="arFilter"></select></div>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Document / Reference</th><th>Customer</th><th>Invoice Date</th><th class="numeric">Invoice (SAR)</th><th class="numeric">Collected (SAR)</th><th class="numeric">Balance (SAR)</th><th>Status</th><th></th></tr></thead><tbody id="arInvoiceBalances"></tbody></table></div>
+        <div class="footer-note"><a href="https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/acr/tfacr2520m000.html" target="_blank" rel="noopener">Infor LN Open Entries (tfacr2520m000)</a></div>
+      </section>
+      <section class="panel">
+        <header class="panel-title">Posted Customer Receipts</header>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Receipt / Bank Reference</th><th>Customer</th><th>Sales Invoice</th><th>Bank</th><th>Document Date</th><th class="numeric">Amount (SAR)</th></tr></thead><tbody id="arReceiptHistory"></tbody></table></div>
+        <div class="footer-note"><a href="https://docs.infor.com/ln/2026.x/en-us/lnolh/tfcmgug/tfom000600.html" target="_blank" rel="noopener">Infor LN Manual Bank Transactions</a></div>
+      </section>
+    </section>
+  </section>
+  <section id="page-inquiry" role="tabpanel" aria-labelledby="tab-inquiry" hidden>
+    <div class="page-head"><div><div class="crumb">Accounts Payable / Inquiry</div><h1>Invoice Inquiry</h1><span class="session">tfacp2600m100</span></div><div class="toolbar"><button class="btn" type="button" id="clearFilters">Clear filters</button><button class="btn primary" data-goto="invoice" type="button"><span class="symbol">+</span> New invoice</button></div></div>
+    <div class="status-line"><span><strong>Supplier invoice balances</strong> &nbsp;·&nbsp; Posted invoices and related settlements</span><span lang="ar" dir="rtl">راجع الرصيد المتبقي وحركات السداد.</span></div>
+    <details class="guide" dir="rtl"><summary><span>خطوات مراجعة الرصيد — <bdi>tfacp2600m100</bdi></span></summary><div class="guide-body"><ol id="inquiryGuide"></ol><p class="guide-notes">تقدر تستخدم <bdi>Record payment</bdi> للسداد الجديد أو <bdi>Assign existing payment</bdi> لتسوية دفعة مسجلة قبل كده. الرصيد لازم يبقى صفر علشان تظهر <bdi>Paid</bdi>.</p></div></details>
+    <div class="metrics"><div class="metric">Invoice total (SAR)<strong id="inquiryTotal">0.00</strong></div><div class="metric">Settled on invoices (SAR)<strong id="inquiryPaid">0.00</strong></div><div class="metric">Outstanding balance (SAR)<strong id="inquiryOutstanding">0.00</strong></div></div>
+    <div class="grid"><div><section class="panel"><div class="panel-title">Purchase invoices <div class="source-controls"><span class="minor" id="inquiryCount"></span><button type="button" class="btn small" id="exportInvoices">Export CSV</button></div></div><div class="filter-row"><div class="field search"><label for="inquirySearch">Search</label><input id="inquirySearch" type="search" placeholder="Document, invoice no. or supplier"></div><div class="field"><label for="inquirySupplier">Supplier</label><select id="inquirySupplier"></select></div><div class="field"><label for="inquiryStatus">Payment Status</label><select id="inquiryStatus"><option value="all">All statuses</option><option value="unpaid">Unpaid</option><option value="partial">Partially paid</option><option value="paid">Paid</option><option value="void">Voided</option></select></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Document</th><th>Business Partner</th><th>Invoice Type</th><th class="numeric">Total (SAR)</th><th class="numeric">Paid (SAR)</th><th class="numeric">Balance (SAR)</th><th>Status</th></tr></thead><tbody id="inquiryBody"></tbody></table></div><div class="footer-note">Select an invoice to see its detail and associated payments.</div></section><section class="panel"><header class="panel-title">Supplier balances</header><div class="table-wrap"><table class="data-table"><thead><tr><th>Business Partner</th><th class="numeric">Open invoices (SAR)</th><th class="numeric">Unassigned credit (SAR)</th><th>Action</th></tr></thead><tbody id="supplierBalances"></tbody></table></div></section></div><aside class="sidebar" id="inquiryDetail"><section class="panel"><header class="panel-title">Invoice details</header><div class="section empty">Select an invoice from the list.</div></section></aside></div>
+  </section>
+  <div class="footer" id="storageStatus">Practice records are saved locally in this browser.</div>
+</main>
+<dialog class="dialog" id="supplierDialog"><form id="supplierForm" novalidate><header class="dialog-header"><h2 id="supplierDialogTitle">Add Supplier</h2></header><div class="dialog-body"><div class="alert" id="supplierError" role="alert"></div><div class="form-grid"><div class="field"><label for="supplierCode" class="required">Business Partner Code</label><input id="supplierCode" maxlength="20" required></div><div class="field"><label for="supplierName" class="required">Supplier Name</label><input id="supplierName" maxlength="100" required></div><div class="field"><label for="supplierTax">VAT Registration No.</label><input id="supplierTax" maxlength="30"></div><div class="field"><label for="supplierTerms">Payment Terms</label><select id="supplierTerms"><option value="30">30 days</option><option value="0">Immediate</option><option value="60">60 days</option></select></div></div></div><div class="dialog-actions"><button type="button" class="btn" data-close="supplierDialog">Cancel</button><button class="btn primary" type="submit">Save supplier</button></div></form></dialog>
+<dialog class="dialog wide-dialog" id="supplierManager"><header class="dialog-header"><h2>Manage Suppliers</h2></header><div class="dialog-body"><div class="field"><label for="supplierSearch">Search by code or name</label><input id="supplierSearch" type="search" placeholder="Search suppliers"></div><div class="table-wrap" style="margin-top:12px"><table class="data-table"><thead><tr><th>Code</th><th>Name</th><th>Terms</th><th>Action</th></tr></thead><tbody id="supplierManagerBody"></tbody></table></div></div><div class="dialog-actions"><button class="btn" data-close="supplierManager" type="button">Close</button><button class="btn primary" data-modal="supplier" type="button">+ Add supplier</button></div></dialog>
+<dialog class="dialog" id="poDialog"><form id="poForm" novalidate><header class="dialog-header"><h2 id="sourceDialogTitle">Add Purchase Order</h2></header><div class="dialog-body"><div class="alert" id="poError" role="alert"></div><div class="form-grid"><div class="field"><label for="poType" class="required">Source Type</label><select id="poType"><option value="po">Purchase Order</option><option value="freight">Freight Order</option><option value="landed">Landed Costs</option></select></div><div class="field"><label for="poCode" class="required">Source Number</label><input id="poCode" maxlength="25" required></div><div class="field span-2"><label for="poSupplier" class="required">Business Partner</label><select id="poSupplier" required></select></div><div class="field span-2"><label for="poDesc" class="required">Description</label><input id="poDesc" maxlength="100" placeholder="e.g. Office supplies" required></div><div class="field"><label for="poAmount" class="required">Net Amount (SAR)</label><input id="poAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label for="poDate" class="required">Order Date</label><input id="poDate" type="date" required></div><div class="field span-2" id="poReceiptField"><label for="poInitialReceipt">Initial goods received (SAR)</label><input id="poInitialReceipt" type="number" min="0" step="0.01" value="0.00"></div></div><p class="hint" id="poDialogHint">Record receipt before matching a purchase order. The training represents quantities by received net amount.</p></div><div class="dialog-actions"><button type="button" class="btn" data-close="poDialog">Cancel</button><button class="btn primary" type="submit">Save source</button></div></form></dialog>
+<dialog class="dialog wide-dialog" id="orderManager"><header class="dialog-header"><h2>Manage matching sources</h2></header><div class="dialog-body"><div class="field"><label for="orderSearch">Search by source or supplier</label><input id="orderSearch" type="search" placeholder="Search orders"></div><div class="table-wrap" style="margin-top:12px"><table class="data-table"><thead><tr><th>Source</th><th>Supplier / Description</th><th>Net</th><th>Received</th><th>Uninvoiced</th><th>Action</th></tr></thead><tbody id="orderManagerBody"></tbody></table></div></div><div class="dialog-actions"><button class="btn" data-close="orderManager" type="button">Close</button><button class="btn primary" data-modal="po" type="button">+ Add source</button></div></dialog>
+<dialog class="dialog" id="receiptDialog"><form id="receiptForm" novalidate><header class="dialog-header"><h2>Record purchase receipt</h2></header><div class="dialog-body"><div class="alert" id="receiptError" role="alert"></div><div class="form-grid"><div class="field"><label for="receiptOrder">Purchase Order</label><input id="receiptOrder" readonly></div><div class="field"><label for="receiptAvailable">Still to receive (SAR)</label><input id="receiptAvailable" readonly></div><div class="field"><label for="receiptAmount" class="required">New Receipt Net Amount</label><input id="receiptAmount" type="number" step="0.01" min="0.01"></div><div class="field"><label for="receiptDate" class="required">Receipt Date</label><input id="receiptDate" type="date" required></div><div class="field span-2"><label for="receiptReference" class="required">Packing slip / Receipt Number</label><input id="receiptReference" maxlength="40"></div></div></div><div class="dialog-actions"><button type="button" class="btn" data-close="receiptDialog">Cancel</button><button class="btn primary" type="submit">Record receipt</button></div></form></dialog>
+<dialog class="dialog" id="assignDialog"><form id="assignForm" novalidate><header class="dialog-header"><h2>Assign Advance / Unallocated Payment</h2><span class="session">tfcmg2131s000 → tfcmg2106s000</span></header><div class="dialog-body"><div class="alert" id="assignError" role="alert"></div><div class="form-grid"><div class="field span-2"><label for="assignSupplier">Business Partner *</label><select id="assignSupplier"></select></div><div class="field span-2"><label for="assignPayment">Existing payment *</label><select id="assignPayment"></select></div><div class="field span-2"><label for="assignInvoice">Outstanding invoice *</label><select id="assignInvoice"></select></div><div class="field"><label for="assignAmount">Assignment Amount *</label><div class="input-pair"><input id="assignAmount" type="number" min="0.01" step="0.01"><button class="btn small" id="assignFull" type="button">Max</button></div></div><div class="field"><label for="assignDate">Assignment Date *</label><input id="assignDate" type="date"></div></div><p class="notice" style="margin:12px 0 0" id="assignSummary">Choose a payment and an invoice from the same supplier. No new bank movement is created.</p></div><div class="dialog-actions"><button type="button" class="btn" data-close="assignDialog">Cancel</button><button class="btn primary" type="submit">Assign to invoice</button></div></form></dialog>
+<dialog class="dialog" id="voidDialog"><header class="dialog-header"><h2>Void unpaid invoice</h2></header><div class="dialog-body"><p id="voidMessage">Void the selected training invoice and release its matched amount.</p><p class="hint">Training reversal only. Posted production entries are adjusted through authorized corrections or credit notes.</p></div><div class="dialog-actions"><button class="btn" data-close="voidDialog" type="button">Cancel</button><button class="btn danger" id="confirmVoid" type="button">Void invoice</button></div></dialog>
+<dialog class="dialog" id="arCustomerDialog" aria-labelledby="arCustomerDialogTitle">
+  <form id="arCustomerForm" novalidate>
+    <header class="dialog-header"><h2 id="arCustomerDialogTitle">Add Training Customer</h2></header>
+    <div class="dialog-body"><div id="arCustomerError" class="alert" role="alert"></div><div class="form-grid">
+      <div class="field"><label for="arCustomerCode" class="required">Customer Code</label><input id="arCustomerCode" maxlength="20" required></div>
+      <div class="field"><label for="arCustomerName" class="required">Customer Name</label><input id="arCustomerName" maxlength="100" required></div>
+    </div></div>
+    <div class="dialog-actions"><button class="btn" data-close="arCustomerDialog" type="button">Cancel</button><button class="btn primary" type="submit">Save customer</button></div>
+  </form>
+</dialog>
+<dialog class="dialog" id="arInvoiceDialog" aria-labelledby="arInvoiceDialogTitle">
+  <form id="arInvoiceForm" novalidate>
+    <header class="dialog-header"><h2 id="arInvoiceDialogTitle">Add Training Sales Invoice</h2><p class="hint" dir="rtl" lang="ar">سجل فاتورة مبيعات صادرة لاستخدامها في تمرين التحصيل.</p></header>
+    <div class="dialog-body"><div id="arInvoiceError" class="alert" role="alert"></div><div class="form-grid">
+      <div class="field"><label for="arInvoiceCustomer" class="required">Invoice-to Business Partner</label><select id="arInvoiceCustomer" required></select></div>
+      <div class="field"><label for="arSalesReference" class="required">Sales Invoice Reference</label><input id="arSalesReference" maxlength="40" placeholder="e.g. SALES-1002" required></div>
+      <div class="field"><label for="arSalesDate" class="required">Sales Invoice Date</label><input id="arSalesDate" type="date" required></div>
+      <div class="field"><label for="arSalesTotal" class="required">Invoice Gross Amount (SAR)</label><input id="arSalesTotal" type="number" min="0.01" step="0.01" required></div>
+    </div></div>
+    <div class="dialog-actions"><button class="btn" data-close="arInvoiceDialog" type="button">Cancel</button><button class="btn primary" type="submit">Save training invoice</button></div>
+  </form>
+</dialog>
+<dialog class="dialog" id="resetDialog"><header class="dialog-header"><h2>Reset practice data?</h2></header><div class="dialog-body"><p style="margin:0">All training invoices, financial batches, payments, warehouse orders, stock movements and custody records will be replaced by the original sample data.</p></div><div class="dialog-actions"><button class="btn" data-close="resetDialog" type="button">Cancel</button><button class="btn danger" id="confirmReset" type="button">Reset practice</button></div></dialog>
+<div class="toast hidden" id="toast" role="status" aria-live="polite"><span id="toastMessage"></span><button class="btn small hidden" id="toastAction" type="button"></button></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const storageKey='invoicePaymentPractice.v1';
+const money=amount=>(amount/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const decimal=amount=>(amount/100).toFixed(2);
+const cents=value=>Math.round(Number(value)*100)||0;
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+function datePlus(date,days){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const options=(entries,placeholder='Choose…')=>'<option value="">'+escapeHtml(placeholder)+'</option>'+entries.map(e=>'<option value="'+escapeHtml(e.value)+'">'+escapeHtml(e.label)+'</option>').join('');
+const selectOptions=(select,entries,placeholder)=>{const previous=select.value;select.innerHTML=options(entries,placeholder);if(entries.some(e=>e.value===previous))select.value=previous;};
+const accounts=['610100 — Electricity Expense','610200 — Water Expense','610300 — Office Supplies','610400 — Rent Expense','610500 — Maintenance Expense','610600 — Internet & Telephone','620100 — Transport Expense','630100 — Other Operating Expense'];
+const dimensions=['ADMIN — Administration','FIN — Finance','OPS — Operations','PRJ-A — Project A','PRJ-B — Project B'];
+const typeNames={cost:'Cost Invoice',po:'PO Invoice',freight:'Freight Invoice',landed:'Landed Costs Invoice'};
+const sourceNames={po:'Purchase Order',freight:'Freight Order',landed:'Landed Costs'};
+const sourceCodes={po:'PO',freight:'FO',landed:'LC'};
+const matchCodes={po:'tfacp2541m000',freight:'tfacp2546m000',landed:'tfacp2144m000'};
+const paymentTypes={payment:'Payment Transaction',advance:'Advance Payment',unallocated:'Unallocated Payment',journal:'Journal / Direct Expense'};
+function seedReceivables(){
+  return {
+    customers:[{code:'CU-1001',name:'Al Noor Contracting'}],
+    invoices:[{id:'SI-100001',customer:'CU-1001',reference:'SALES-1001',date:today(),total:1000000}],
+    receipts:[]
+  };
+}
+function seed(){
+  const date=today();
+  return {
+    suppliers:[{code:'BP-1001',name:'Saudi Electricity Company',vat:'',terms:30},{code:'BP-1002',name:'Al Noor Office Supplies',vat:'',terms:30},{code:'BP-1003',name:'Riyadh Maintenance Services',vat:'',terms:60}],
+    orders:[{id:'PO-1001',type:'po',supplier:'BP-1002',description:'Office stationery and printer supplies',net:500000,received:500000,date,receipts:[{date,reference:'GRN-1001',amount:500000}]},{id:'PO-1002',type:'po',supplier:'BP-1003',description:'Building maintenance service',net:800000,received:400000,date,receipts:[{date,reference:'GRN-1002',amount:400000}]},{id:'FO-1001',type:'freight',supplier:'BP-1003',description:'Material transport to site',net:250000,date,received:250000,receipts:[]},{id:'LC-1001',type:'landed',supplier:'BP-1002',description:'Import handling and clearance',net:100000,date,received:100000,receipts:[]}],
+    invoices:[{id:'PI-100001',type:'cost',supplier:'BP-1001',external:'ELEC-1025',date,due:datePlus(date,30),reference:'Office electricity bill',net:500000,taxRate:15,tax:75000,total:575000,lines:[{account:accounts[0],dimension:dimensions[0],reference:'Electricity – monthly bill',amount:500000}],poId:null},{id:'PI-100002',type:'po',supplier:'BP-1002',external:'ANS-2402',date,due:datePlus(date,30),reference:'Office stationery',net:200000,taxRate:15,tax:30000,total:230000,lines:[],poId:'PO-1001',matchMode:'order'}],
+    payments:[{id:'PAY-100001',type:'payment',invoice:'PI-100002',supplier:'BP-1002',bank:'Al Rajhi Bank – SAR',date,amount:100000,method:'Bank transfer',reference:'TRF-2765'},{id:'PAY-100002',type:'advance',invoice:null,supplier:'BP-1003',bank:'Al Rajhi Bank – SAR',date,amount:2000000,method:'Bank transfer',reference:'TRAINING-ADV-20K'}],
+    assignments:[],nextInvoice:100003,nextPayment:100003,nextSupplier:1004,nextOrder:1003,nextAssignment:100001,
+    receivables:seedReceivables()
+  };
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(storageKey);
+    if(raw){
+      const saved=JSON.parse(raw);
+      if(['suppliers','orders','invoices','payments'].every(key=>Array.isArray(saved[key]))){
+        saved.assignments??=[];
+        saved.nextAssignment??=100001;
+        saved.receivables??=seedReceivables();
+        // Previous version considered all existing orders received and used that amount for matching.
+        saved.orders.forEach(o=>{o.type??='po';o.received??=o.net;o.receipts??=[];});
+        saved.payments.forEach(p=>p.type??='payment');
+        return saved;
+      }
+    }
+  }catch(error){$('storageStatus').textContent='Browser storage is unavailable. Records will be available during this session.';}
+  return seed();
+}
+let state=load();
+function store(){try{localStorage.setItem(storageKey,JSON.stringify(state));}catch(error){$('storageStatus').textContent='Browser storage is unavailable. Records will be available during this session.';}}
+function bankReferenceRecorded(bank, reference) {
+  const financial = state.workspace?.finance;
+  const posted = [...state.payments, ...state.receivables.receipts,
+    ...(financial?.journal || []), ...(financial?.credits || [])];
+  return posted.some(record => record.bank === bank &&
+    record.reference?.toLowerCase() === reference.toLowerCase());
+}
+let selectedInquiry=null,matched=null,toastTimer,editingSupplier=null,editingOrder=null,receiptTarget=null,voidTarget=null;
+const supplierName=code=>state.suppliers.find(s=>s.code===code)?.name||code||'—';
+const paymentSum=id=>state.payments.filter(p=>p.type==='payment'&&p.invoice===id).reduce((sum,p)=>sum+p.amount,0)+state.assignments.filter(a=>a.invoice===id).reduce((sum,a)=>sum+a.amount,0);
+const balance=i=>i.voided?0:i.total-paymentSum(i.id);
+const assignedAmount=id=>state.assignments.filter(a=>a.payment===id).reduce((sum,a)=>sum+a.amount,0);
+const isCredit=p=>['advance','unallocated'].includes(p.type);
+const creditBalance=p=>isCredit(p)?p.amount-assignedAmount(p.id):0;
+const supplierCredit=code=>state.payments.filter(p=>p.supplier===code).reduce((sum,p)=>sum+creditBalance(p),0);
+const usedOrder=o=>state.invoices.filter(i=>i.poId===o.id&&!i.voided).reduce((sum,i)=>sum+i.net,0);
+const orderBalance=o=>o.net-usedOrder(o);
+const receivedBalance=o=>Math.min(orderBalance(o),o.received-usedOrder(o));
+const matchable=o=>o.type==='po'?Math.max(0,receivedBalance(o)):orderBalance(o);
+const invoiceTypeLabel=type=>typeNames[type]||type;
+const proof=id=>$(id).files[0]?.name||'';
+const nextPrefixed=(prefix,key,list,field='id')=>{while(list.some(r=>r[field]===prefix+state[key]))state[key]++;return prefix+state[key];};
+function status(i){return i.voided?'void':balance(i)===0?'paid':paymentSum(i.id)>0?'partial':'unpaid';}
+function badge(i){const key=status(i);return '<span class="pill '+(key==='void'?'draft':key)+'">'+{paid:'Paid',partial:'Partially paid',unpaid:'Unpaid',void:'Voided'}[key]+'</span>';}
+function setError(id,message){$(id).textContent=message;$(id).classList.toggle('show',Boolean(message));}
+function showToast(message,actionLabel,action){
+  clearTimeout(toastTimer);$('toastMessage').textContent=message;$('toast').classList.remove('hidden');
+  $('toastAction').classList.toggle('hidden',!action);$('toastAction').textContent=actionLabel||'';
+  $('toastAction').onclick=()=>{if(action){$('toast').classList.add('hidden');action();}};
+  toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),6500);
+}
+function switchTab(tab){
+  if(!['invoice','bank','inquiry'].includes(tab))return;
+  document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.tab===tab)));
+  for(const name of ['invoice','bank','inquiry'])$('page-'+name).hidden=name!==tab;
+  if(tab==='bank')refreshBank();if(tab==='inquiry')renderInquiry();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function guideList(id,items){$(id).innerHTML=items.map(item=>'<li class="'+(item[1]?'done':'')+'"><span>'+item[0]+'</span></li>').join('');}
+function invoiceGuide(){
+  const type=$('invoiceType').value,isCost=type==='cost',net=cents($('netAmount').value);
+  const unique=$('supplierInvoice').value.trim();
+  const matchedTotal=isCost?readLines().reduce((sum,l)=>sum+l.amount,0):matched?.amount||0;
+  const matchText=type==='po'?'اختار <bdi>Purchase Order</bdi> وسجل الاستلام من <bdi>Record receipt</bdi>. اختار <bdi>Match to Purchase Order</bdi> أو <bdi>Match to Purchase Goods Receipt (tfacp2544m000)</bdi>.':'اختار أو ضيف '+(type==='freight'?'<bdi>Freight Order</bdi> للشحنة/النقل.':'<bdi>Landed Costs</bdi> للتخليص والشحن.');
+  guideList('invoiceGuide',[
+    ['افتح <bdi>Purchase Invoice Entry</bdi> وحدد <bdi>Invoice Type</bdi> ('+invoiceTypeLabel(type)+').',true],
+    ['اختار المورد في <bdi>Business Partner</bdi> أو أضفه من <bdi>+ Add</bdi>. اكتب رقم فاتورة المورد والتاريخ.',!!$('invoiceSupplier').value&&!!unique],
+    ['ادخل المبلغ قبل الضريبة <bdi>Net Amount</bdi> وكود الضريبة <bdi>Tax Code</bdi>. الإجمالي يظهر تلقائي.',net>0],
+    [isCost?'في <bdi>Transactions</bdi> أضف سطر بالمصروف، مركز التكلفة وقيمة مدين. وزع الصافي كله.':matchText,isCost?readLines().every(l=>l.account&&l.amount>0):!!$('purchaseOrder').value],
+    [isCost?'راجع <bdi>Entered transactions</bdi> وتأكد إن <bdi>Amount unassigned = 0</bdi>.':'اضغط <bdi>Match</bdi> وراجع المبلغ المتطابق. لازم <bdi>Amount unassigned = 0</bdi>.',net>0&&net===matchedTotal],
+    ['اضغط <bdi>Save Invoice</bdi> لحفظ الفاتورة. الخطوة التالية السداد في البنك؛ الاعتماد للدفع مفترض غير مطلوب في التدريب.',false]
+  ]);
+  $('invoiceGuideNotes').innerHTML='الـ <bdi>Amount Unassigned</bdi> هو الجزء اللي لسه ما اتوزعش محاسبياً أو ما اتطابقش. بعد الترحيل، <bdi>Invoice Balance</bdi> هو اللي لسه ما اتدفعش للمورد. سجل الفاتورة اللي وصلتك من المورد هنا، وإثبات التحويل في صفحة البنك.';
+}
+function bankGuide(){
+  const type=$('paymentType').value,direct=type==='payment',journal=type==='journal';
+  guideList('bankGuide',[
+    ['من <bdi>Transactions (tfgld1101m000)</bdi> اختار حركة البنك <bdi>Cash</bdi>، ثم <bdi>Bank Transactions (tfcmg2500m000)</bdi>.',true],
+    ['اختار <bdi>Type of Transaction</bdi>.'+(direct?' <bdi>Payment Transaction</bdi> لسداد فاتورة موجودة.':journal?' <bdi>Journal</bdi> لمصروف بنكي مباشر بدون فاتورة.':' <bdi>'+paymentTypes[type]+'</bdi> لدفعة قبل الربط بفاتورة.'),true],
+    [journal?'اختار حساب المصروف <bdi>Expense Ledger Account</bdi>.':'اختار المورد <bdi>Business Partner</bdi>.'+(direct?' ثم الفاتورة في <bdi>Invoice / Document</bdi>.':' الدفعة هتفضل متاحة للتسوية.'),journal?!!$('journalAccount').value:!!$('paymentSupplier').value&&(!direct||!!$('paymentInvoice').value)],
+    ['ادخل تاريخ التحويل والبنك والمبلغ وطريقة الدفع ومرجع البنك. تقدر تختار ملف إثبات التحويل.',cents($('paymentAmount').value)>0&&!!$('paymentReference').value],
+    [direct?'لو بتسدد كامل اضغط <bdi>Full</bdi>، أو ادخل جزء من الرصيد ثم <bdi>Open Bank Transaction</bdi>.':'اضغط <bdi>Open Bank Transaction</bdi> لتسجيل حركة البنك مرة واحدة.',false],
+    [direct?'افتح <bdi>Invoice Inquiry</bdi> وراجع الرصيد الجديد.':journal?'راجع <bdi>Posted bank transactions</bdi> وقيمة المصروف.':'بعد تسجيل الفاتورة اختار <bdi>Assign to invoice (tfcmg2131s000 → tfcmg2106s000)</bdi> واربط الدفعة القديمة بالفاتورة بدون تحويل جديد.',false]
+  ]);
+  $('bankGuideNotes').innerHTML='لو حولت للمورد 20,000 قبل ما توصلك الفاتورة، سجل <bdi>Advance Payment</bdi>. لما الفاتورة توصل سجلها في الصفحة الأولى، وبعدها <bdi>Assign</bdi> لتسويتها. البنك بيتخصم عند تسجيل التحويل فقط، والتسوية بتقلل رصيد الدفعة ورصيد الفاتورة.';
+}
+function inquiryGuide(){
+  guideList('inquiryGuide',[
+    ['افتح <bdi>Invoice Inquiry</bdi> بالرقم <bdi>tfacp2600m100</bdi>.',true],
+    ['ابحث برقم الفاتورة أو اسم المورد، أو فلتر <bdi>Supplier</bdi> / <bdi>Payment Status</bdi>.',!!$('inquirySearch').value||!!$('inquirySupplier').value||$('inquiryStatus').value!=='all'],
+    ['اضغط على سطر الفاتورة عشان تشوف الصافي والضريبة والإجمالي والتوزيع أو مستند المطابقة.',!!selectedInquiry],
+    ['راجع <bdi>Payment history</bdi> والتسويات؛ ممكن تكون سداد مباشر أو تخصيص دفعة قديمة.',!!selectedInquiry],
+    ['<bdi>Balance</bdi> هو الإجمالي ناقص المسدد. <bdi>Unpaid</bdi> بدون سداد، <bdi>Partially paid</bdi> جزء، <bdi>Paid</bdi> صفر.',!!selectedInquiry],
+    ['راجع <bdi>Supplier balances</bdi> لمعرفة الديون والدفعات المتاحة للتسوية؛ أو افتح تسجيل دفع للفاتورة.',false]
+  ]);
+}
+function fillSuppliers(){
+  const entries=state.suppliers.map(s=>({value:s.code,label:s.code+' — '+s.name}));
+  for(const id of ['invoiceSupplier','paymentSupplier','poSupplier','assignSupplier','inquirySupplier'])selectOptions($(id),entries,id==='inquirySupplier'?'All suppliers':'Select supplier');
+}
+function resetMatch(){matched=null;$('poMatchBadge').textContent='Awaiting match';$('poMatchBadge').className='minor';}
+function refreshOrders(){
+  const code=$('invoiceSupplier').value,type=$('invoiceType').value;
+  const orders=state.orders.filter(o=>o.supplier===code&&o.type===type&&orderBalance(o)>0);
+  selectOptions($('purchaseOrder'),orders.map(o=>({value:o.id,label:o.id+' — '+o.description+' ('+money(orderBalance(o))+' SAR remaining)'})),code?'Select source':'Select supplier first');
+  renderOrder();
+}
+function renderOrder(){
+  const order=state.orders.find(o=>o.id===$('purchaseOrder').value),type=$('invoiceType').value,isPO=type==='po';
+  $('poDetails').hidden=!order;$('matchOrder').disabled=!order;
+  $('matchModeField').hidden=!isPO;
+  $('receivedInfo').hidden=!isPO;$('receivedRemainingInfo').hidden=!isPO;$('receiptAction').hidden=!isPO;
+  if(order){
+    $('poDescription').textContent=order.description;$('poTotal').textContent=money(order.net);
+    $('poAvailable').textContent=money(orderBalance(order));$('poReceived').textContent=money(order.received);
+    $('poReceivedRemaining').textContent=money(Math.max(0,receivedBalance(order)));$('receiveGoods').disabled=order.received>=order.net;
+  }
+}
+function addLine(line={}){
+  const row=document.createElement('tr');
+  row.innerHTML='<td class="line-number"></td><td><input class="grid-input line-reference" aria-label="Transaction reference" maxlength="100" placeholder="Description"></td><td><select class="grid-input line-account" aria-label="Ledger account">'+options(accounts.map(a=>({value:a,label:a})),'Select account')+'</select></td><td><input class="grid-input line-enterprise" aria-label="Enterprise Unit" value="EU2000" readonly></td><td><select class="grid-input line-dimension" aria-label="Cost center">'+options(dimensions.map(d=>({value:d,label:d})),'Choose center')+'</select></td><td><input class="grid-input line-product" aria-label="Product Line" maxlength="35"></td><td><input class="grid-input line-business" aria-label="Line of Business" maxlength="35"></td><td><input type="number" step="0.01" min="0.01" class="grid-input line-amount" aria-label="Line debit amount" placeholder="0.00"></td><td><button type="button" class="remove" aria-label="Remove expense line">?</button></td>';
+  row.querySelector('.line-account').value=line.account||'';row.querySelector('.line-dimension').value=line.dimension||'';
+  row.querySelector('.line-product').value=line.productLine||'';row.querySelector('.line-business').value=line.lineOfBusiness||'';
+  row.querySelector('.line-reference').value=line.reference||'';row.querySelector('.line-amount').value=line.amount?decimal(line.amount):'';
+  row.querySelector('.remove').addEventListener('click',()=>{row.remove();if(!$('lineBody').children.length)addLine();numberLines();updateInvoiceTotals();});
+  $('lineBody').append(row);numberLines();updateInvoiceTotals();
+}
+function numberLines(){[...$('lineBody').children].forEach((row,i)=>row.querySelector('.line-number').textContent=(i+1)*10);}
+function readLines(){return [...$('lineBody').children].map(row=>({account:row.querySelector('.line-account').value,dimension:row.querySelector('.line-dimension').value,reference:row.querySelector('.line-reference').value.trim(),enterpriseUnit:'EU2000',productLine:row.querySelector('.line-product').value.trim(),lineOfBusiness:row.querySelector('.line-business').value.trim(),amount:cents(row.querySelector('.line-amount').value)}));}
+function updateInvoiceTotals(){
+  const net=cents($('netAmount').value),tax=Math.round(net*Number($('taxCode').value)/100),gross=net+tax,isCost=$('invoiceType').value==='cost';
+  const entered=isCost?readLines().reduce((sum,l)=>sum+l.amount,0):matched?.amount||0,unassigned=net-entered;
+  $('apAmountHC').value=money(net)+' SAR';$('apTaxAmount').value=money(tax)+' SAR';$('apTaxAmountHC').value=money(tax)+' SAR';
+  $('apUnassigned').value=money(unassigned)+' SAR';$('apTotalSummary').value=money(gross)+' SAR';$('apAssignedSummary').value=money(entered)+' SAR';
+  const bp=state.suppliers.find(s=>s.code===$('invoiceSupplier').value);
+  $('apPaymentTerms').value=(bp?.terms??30)+' days';$('apPaymentDue').value=$('dueDate').value;
+  $('apSupplierName').value=bp?bp.code+' ? '+bp.name:'';$('apPurchaseType').value=isCost?'Cost Invoice':invoiceTypeLabel($('invoiceType').value);
+  $('apPackingSlip').disabled=isCost;$('apInvoiceOccurrences').value=state.invoices.filter(i=>i.supplier===$('invoiceSupplier').value&&i.external===$('supplierInvoice').value.trim()).length;
+  $('grossAmount').value=decimal(gross);$('summaryNet').textContent=money(net);$('summaryTax').textContent=money(tax);$('summaryEntered').textContent=money(entered);$('summaryUnassigned').textContent=money(unassigned);$('summaryUnassigned').className=unassigned?'bad':'good';$('summaryTotal').textContent=money(gross);$('enteredLabel').textContent=isCost?'Entered transactions':'Matched amount';invoiceGuide();
+}
+function invoiceTypeChanged(){
+  const type=$('invoiceType').value,isCost=type==='cost';
+  $('distributionPanel').hidden=!isCost;$('poPanel').hidden=isCost;resetMatch();
+  if(!isCost){
+    $('matchTitle').textContent=sourceNames[type]+' Matching';$('sourceLabel').textContent=sourceNames[type];
+    $('addSource').textContent='+ Add '+(type==='po'?'PO':type==='freight'?'Freight':'Costs');
+    $('matchOrder').textContent='Match invoice to '+sourceNames[type].toLowerCase();
+    $('matchDescription').textContent=type==='po'?'Match against received goods. The training represents item or receipt lines by net amount.':'Matching session: '+matchCodes[type]+'. This training uses the available source amount as the matching limit.';
+  }
+  refreshOrders();updateInvoiceTotals();
+}
+document.querySelectorAll('[data-ap-header-tab]').forEach(button=>button.addEventListener('click',()=>{
+  document.querySelectorAll('[data-ap-pane]').forEach(pane=>pane.hidden=pane.dataset.apPane!==button.dataset.apHeaderTab);
+  document.querySelectorAll('[data-ap-header-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
+  updateInvoiceTotals();
+}));
+function updateDueDate(){const supplier=state.suppliers.find(s=>s.code===$('invoiceSupplier').value);if($('invoiceDate').value)$('dueDate').value=datePlus($('invoiceDate').value,supplier?.terms??30);}
+function newInvoice(supplier=''){
+  $('invoiceForm').reset();$('invoiceSupplier').value=supplier;$('invoiceDocument').value=nextPrefixed('PI-','nextInvoice',state.invoices);
+  $('summaryDoc').textContent=$('invoiceDocument').value;$('invoiceDate').value=today();updateDueDate();$('netAmount').value='0.00';
+  $('lineBody').replaceChildren();addLine();setError('invoiceError','');$('invoiceStatus').textContent='New document';invoiceTypeChanged();
+}
+function postInvoice(event){
+  event.preventDefault();setError('invoiceError','');
+  const supplier=$('invoiceSupplier').value,external=$('supplierInvoice').value.trim(),net=cents($('netAmount').value),taxRate=Number($('taxCode').value),tax=Math.round(net*taxRate/100),type=$('invoiceType').value,date=$('invoiceDate').value,due=$('dueDate').value;
+  if(!supplier||!external||!date||!due||net<=0){setError('invoiceError','Choose a supplier and enter the supplier invoice number, both dates and a positive net amount.');return;}
+  if(due<date){setError('invoiceError','Due date must be on or after invoice date.');return;}
+  if(state.invoices.some(i=>!i.voided&&i.supplier===supplier&&i.external.toLowerCase()===external.toLowerCase())){setError('invoiceError','An invoice with this supplier invoice number already exists for this supplier.');return;}
+  let lines=[],poId=null;
+  if(type==='cost'){
+    lines=readLines();
+    if(lines.some(l=>!l.account||l.amount<=0)){setError('invoiceError','Each accounting distribution line needs a ledger account and a positive amount. Remove unused lines.');return;}
+    if(lines.reduce((sum,l)=>sum+l.amount,0)!==net){setError('invoiceError','The accounting distribution total must equal the net invoice amount. Amount unassigned must be zero.');return;}
+  }else{
+    const order=state.orders.find(o=>o.id===$('purchaseOrder').value);
+    if(!order||!matched||matched.id!==order.id||matched.amount!==net||net>matchable(order)||order.supplier!==supplier||order.type!==type){setError('invoiceError','Match the full net invoice amount to the available source before posting.');return;}
+    poId=order.id;
+  }
+  const invoice={id:nextPrefixed('PI-','nextInvoice',state.invoices),type,supplier,external,date,due,reference:$('invoiceReference').value.trim(),net,taxRate,tax,total:net+tax,lines,poId,matchMode:matched?.mode||null,packingSlip:$('apPackingSlip').disabled?'':$('apPackingSlip').value.trim(),method:$('apPaymentMethod').value,text:$('apInvoiceText').value.trim(),evidence:proof('invoiceEvidence')};
+  invoice.holdReason=$('apHoldReason').value.trim();
+  try {
+    if(!window.lnWorkflow)throw new Error('The financial workflow is unavailable. Reload the page before saving.');
+    const registered=window.lnWorkflow.registerPurchaseInvoice(invoice);
+    selectedInquiry=registered.id;renderRecent();renderInquiry();newInvoice(supplier);
+    $('invoiceStatus').textContent=registered.id+' · '+(registered.registrationStatus||registered.status||'Registered');
+    showToast(registered.id+' saved. Registration and payment are separate transactions.','Record payment',()=>openPayment(registered.id));
+  } catch(error){setError('invoiceError',error.message);}
+
+}
+function renderRecent(){
+  const records=state.invoices.slice(-5).reverse();
+  $('recentInvoiceBody').innerHTML=records.length?records.map(i=>'<tr class="clickable" data-invoice="'+escapeHtml(i.id)+'"><td><button type="button" class="btn link">'+escapeHtml(i.id)+'</button></td><td>'+escapeHtml(supplierName(i.supplier))+'</td><td>'+invoiceTypeLabel(i.type)+'</td><td class="numeric">'+money(i.voided?0:i.total)+'</td><td class="numeric">'+money(balance(i))+'</td><td>'+badge(i)+'</td></tr>').join(''):'<tr><td class="empty" colspan="6">No invoices registered.</td></tr>';
+}
+function newPayment(type='payment'){
+  $('paymentForm').reset();$('paymentType').value=type;$('paymentDocument').value=nextPrefixed('PAY-','nextPayment',state.payments);$('paymentDate').value=today();setError('paymentError','');refreshBank();
+}
+function refreshBank(){
+  const supplier=$('paymentSupplier').value,type=$('paymentType').value,invoices=state.invoices.filter(i=>i.supplier===supplier&&balance(i)>0);
+  $('paymentSupplierField').hidden=type==='journal';$('paymentInvoiceField').hidden=type!=='payment';$('journalAccountField').hidden=type!=='journal';$('fullBalance').hidden=type!=='payment';
+  selectOptions($('paymentInvoice'),invoices.map(i=>({value:i.id,label:i.id+' · '+i.external+' — '+money(balance(i))+' SAR outstanding'})),supplier?'Select outstanding invoice':'Select supplier first');
+  $('paymentInvoiceHint').textContent=supplier&&!invoices.length?'This supplier has no outstanding invoices.':'Only invoices with an outstanding balance appear here.';
+  renderPaymentSummary();renderPayments();renderAdvances();bankGuide();
+}
+function renderPaymentSummary(){
+  const type=$('paymentType').value,direct=type==='payment',invoice=direct?state.invoices.find(i=>i.id===$('paymentInvoice').value):null;
+  const total=invoice?.total||0,paid=invoice?paymentSum(invoice.id):0,due=total-paid,current=cents($('paymentAmount').value);
+  $('bankSummaryDoc').textContent=direct?invoice?.id||'—':type==='journal'?'Bank expense':$('paymentDocument').value;
+  $('bankTotal').textContent=money(total);$('bankPaid').textContent=money(paid);$('bankBalance').textContent=money(due);$('bankCurrent').textContent=money(current);
+  $('bankRemaining').textContent=money(direct?due-current:type==='journal'?0:current);
+  $('bankRemaining').style.color=direct&&current>due?'#ba3f3f':'';
+  $('bankRemaining').parentElement.firstChild.nodeValue=direct?'New balance ':type==='journal'?'Invoice balance ':'Credit available ';
+  $('fullBalance').disabled=!invoice;if(direct)$('paymentAmount').max=decimal(due);else $('paymentAmount').removeAttribute('max');bankGuide();
+}
+function renderPayments(){
+  const history=state.payments.slice().reverse();$('paymentCount').textContent=history.length+' posted';
+  $('paymentHistory').innerHTML=history.length?history.map(p=>'<tr><td>'+escapeHtml(p.id)+'<div class="hint">'+escapeHtml(p.reference)+'</div>'+(p.evidence?'<div class="hint">'+escapeHtml(p.evidence)+'</div>':'')+'</td><td>'+(p.invoice?'<button type="button" class="btn link" data-view="'+escapeHtml(p.invoice)+'">'+escapeHtml(p.invoice)+'</button>':escapeHtml(paymentTypes[p.type]))+'<div class="hint">'+escapeHtml(p.type==='journal'?p.account:supplierName(p.supplier))+'</div></td><td>'+escapeHtml(p.bank)+'</td><td>'+escapeHtml(p.date)+'</td><td class="numeric">'+money(p.bankAmount??p.amount)+'</td></tr>').join(''):'<tr><td class="empty" colspan="5">No payments posted.</td></tr>';
+}
+function renderAdvances(){
+  const records=state.payments.filter(isCredit).slice().reverse();
+  $('advanceBody').innerHTML=records.length?records.map(p=>'<tr><td>'+escapeHtml(p.id)+'<div class="hint">'+escapeHtml(paymentTypes[p.type])+'</div></td><td>'+escapeHtml(supplierName(p.supplier))+'</td><td class="numeric">'+money(p.amount)+'</td><td class="numeric">'+money(creditBalance(p))+'</td><td><button type="button" class="btn small" data-assign-payment="'+escapeHtml(p.id)+'" '+(creditBalance(p)<=0?'disabled':'')+'>Assign</button></td></tr>').join(''):'<tr><td class="empty" colspan="5">No advance or unallocated payments.</td></tr>';
+}
+function openPayment(id){
+  if(!window.lnWorkflow){showToast('Financial workflow is unavailable. Reload this page.');return;}
+  const allowed=window.lnWorkflow.invoicePaymentEligibility(id);
+  if(!allowed.allowed){showToast(allowed.reason);return;}
+  window.lnWorkflow.openBankEntry({kind:'payment',invoiceId:id});
+}
+function postPayment(event){
+  event.preventDefault();setError('paymentError','');
+  if(!window.lnWorkflow){setError('paymentError','Financial workflow is unavailable. Reload this page.');return;}
+  const kind=$('paymentType').value;
+  if(kind==='journal'){setError('paymentError','Direct expense entry is not supported here. Use the configured Journal entry session; this form does not represent a cash deposit or withdrawal.');return;}
+  window.lnWorkflow.openBankEntry({kind,invoiceId:kind==='payment'?$('paymentInvoice').value:'',party:$('paymentSupplier').value,amount:$('paymentAmount').value,date:$('paymentDate').value,reference:$('paymentReference').value.trim(),bank:$('bankAccount').value});
+}
+function openAssignment({invoice:invoiceId,payment:paymentId,supplier}={}){
+  const i=state.invoices.find(x=>x.id===invoiceId),p=state.payments.find(x=>x.id===paymentId);
+  $('assignForm').reset();setError('assignError','');$('assignDate').value=today();$('assignSupplier').value=i?.supplier||p?.supplier||supplier||$('paymentSupplier').value;
+  refreshAssignment();if(p)$('assignPayment').value=p.id;if(i)$('assignInvoice').value=i.id;renderAssignSummary();if(!$('assignDialog').open)$('assignDialog').showModal();
+}
+function refreshAssignment(){
+  const supplier=$('assignSupplier').value;
+  selectOptions($('assignPayment'),state.payments.filter(p=>p.supplier===supplier&&creditBalance(p)>0).map(p=>({value:p.id,label:p.id+' — '+paymentTypes[p.type]+' · '+money(creditBalance(p))+' SAR'})),'Select available payment');
+  selectOptions($('assignInvoice'),state.invoices.filter(i=>i.supplier===supplier&&balance(i)>0).map(i=>({value:i.id,label:i.id+' · '+i.external+' — '+money(balance(i))+' SAR'})),'Select outstanding invoice');
+  renderAssignSummary();
+}
+function assignmentLimit(){
+  const p=state.payments.find(p=>p.id===$('assignPayment').value),i=state.invoices.find(i=>i.id===$('assignInvoice').value);
+  return p&&i&&p.supplier===i.supplier?Math.max(0,Math.min(creditBalance(p),balance(i))):0;
+}
+function renderAssignSummary(){
+  const p=state.payments.find(p=>p.id===$('assignPayment').value),i=state.invoices.find(i=>i.id===$('assignInvoice').value);
+  const limit=assignmentLimit();$('assignFull').disabled=limit<=0;$('assignAmount').max=decimal(limit);
+  $('assignSummary').textContent=p&&i?'Payment available '+money(creditBalance(p))+' SAR · Invoice balance '+money(balance(i))+' SAR. Maximum assignment '+money(limit)+' SAR. No new bank movement.':'Choose a payment and an invoice from the same supplier. No new bank movement is created.';
+}
+function postAssignment(event){
+  event.preventDefault();setError('assignError','');
+  const payment=state.payments.find(p=>p.id===$('assignPayment').value),invoice=state.invoices.find(i=>i.id===$('assignInvoice').value),date=$('assignDate').value,amount=cents($('assignAmount').value);
+  if(!payment||!invoice||payment.supplier!==invoice.supplier||payment.supplier!==$('assignSupplier').value||!date||amount<=0||amount>assignmentLimit()){setError('assignError','Choose an available credit and outstanding invoice for the same supplier. Enter a positive amount within the assignment limit.');return;}
+  try {
+    if(!window.lnWorkflow)throw new Error('Financial workflow is unavailable. Reload this page.');
+    window.lnWorkflow.stageAssignment({side:'ap',creditId:payment.id,invoiceId:invoice.id,amountCents:amount,date});
+    $('assignDialog').close();showToast('Assignment saved in its batch. Finalize and review its report to complete settlement.');
+  } catch(error){setError('assignError',error.message);}
+}
+function filteredInvoices(){
+  const search=$('inquirySearch').value.trim().toLowerCase(),supplier=$('inquirySupplier').value,filter=$('inquiryStatus').value;
+  return state.invoices.filter(i=>(!supplier||i.supplier===supplier)&&(filter==='all'||status(i)===filter)&&(!search||[i.id,i.external,i.supplier,supplierName(i.supplier),i.reference].some(value=>String(value).toLowerCase().includes(search)))).slice().reverse();
+}
+function renderInquiry(){
+  const records=filteredInvoices(),active=records.filter(i=>!i.voided),total=active.reduce((sum,i)=>sum+i.total,0),paid=active.reduce((sum,i)=>sum+paymentSum(i.id),0);
+  $('inquiryTotal').textContent=money(total);$('inquiryPaid').textContent=money(paid);$('inquiryOutstanding').textContent=money(total-paid);$('inquiryCount').textContent=records.length+' invoice'+(records.length===1?'':'s');
+  if(!records.some(i=>i.id===selectedInquiry))selectedInquiry=records[0]?.id||null;
+  $('inquiryBody').innerHTML=records.length?records.map(i=>'<tr class="clickable '+(selectedInquiry===i.id?'selected':'')+'" data-inquiry-id="'+escapeHtml(i.id)+'"><td><button type="button" class="btn link">'+escapeHtml(i.id)+'</button></td><td>'+escapeHtml(supplierName(i.supplier))+'</td><td>'+invoiceTypeLabel(i.type)+'</td><td class="numeric">'+money(i.voided?0:i.total)+'</td><td class="numeric">'+money(paymentSum(i.id))+'</td><td class="numeric">'+money(balance(i))+'</td><td>'+badge(i)+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">No invoices match these filters.</td></tr>';
+  renderInquiryDetail();renderSupplierBalances();inquiryGuide();
+}
+function renderSupplierBalances(){
+  const selected=$('inquirySupplier').value;
+  $('supplierBalances').innerHTML=state.suppliers.filter(s=>!selected||s.code===selected).map(s=>{
+    const open=state.invoices.filter(i=>i.supplier===s.code).reduce((sum,i)=>sum+balance(i),0),credit=supplierCredit(s.code);
+    return '<tr><td>'+escapeHtml(s.code)+' · '+escapeHtml(s.name)+'</td><td class="numeric">'+money(open)+'</td><td class="numeric">'+money(credit)+'</td><td><button type="button" class="btn small" data-assign-supplier="'+escapeHtml(s.code)+'" '+(open<=0||credit<=0?'disabled':'')+'>Assign</button></td></tr>';
+  }).join('');
+}
+function renderInquiryDetail(){
+  const i=state.invoices.find(i=>i.id===selectedInquiry);
+  if(!i){$('inquiryDetail').innerHTML='<section class="panel"><div class="panel-title">Invoice details</div><div class="section empty">Select an invoice from the list.</div></section>';return;}
+  const direct=state.payments.filter(p=>p.type==='payment'&&p.invoice===i.id).map(p=>({...p,source:'Direct bank payment'}));
+  const allocations=state.assignments.filter(a=>a.invoice===i.id).map(a=>({...a,source:'Assigned '+a.payment}));
+  const payments=[...direct,...allocations].sort((a,b)=>a.date.localeCompare(b.date));
+  const detail=(label,value)=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value||'—')+'</strong></div>';
+  const ledgerRow=(account,debit,credit)=>'<tr><td>'+escapeHtml(account)+'</td><td class="numeric">'+(debit?money(debit):'—')+'</td><td class="numeric">'+(credit?money(credit):'—')+'</td></tr>';
+  let posting=i.type==='cost'?i.lines.map(l=>ledgerRow(l.account,l.amount,0)).join(''):ledgerRow(i.type==='po'?'Purchases / Receipt clearing':i.type==='freight'?'Freight costs':'Landed costs',i.net,0);
+  if(i.tax)posting+=ledgerRow('115100 — Input VAT',i.tax,0);posting+=ledgerRow('210100 — Accounts Payable',0,i.total);
+  const tableHead='<thead><tr><th>Account</th><th class="numeric">Debit</th><th class="numeric">Credit</th></tr></thead>';
+  const journal=payments.map(p=>'<div class="journal-entry"><div class="subheading">'+escapeHtml(p.id)+' · '+escapeHtml(p.source)+'</div><table class="data-table journal-table">'+tableHead+'<tbody>'+ledgerRow('210100 — Accounts Payable',p.amount,0)+ledgerRow(p.source.startsWith('Assigned')?'120500 — Supplier advances / unallocated credit':p.bank,p.amount?0:0,p.amount)+'</tbody></table></div>').join('');
+  const lines=i.type==='cost'?i.lines.map(l=>'<tr><td style="white-space:normal">'+escapeHtml(l.account)+'<div class="hint">'+escapeHtml(l.dimension)+'</div></td><td class="numeric">'+money(l.amount)+'</td></tr>').join(''):'<tr><td>'+escapeHtml(i.poId)+'<div class="hint">'+escapeHtml(i.matchMode||sourceNames[i.type])+'</div></td><td class="numeric">'+money(i.net)+'</td></tr>';
+  $('inquiryDetail').innerHTML='<section class="panel"><div class="panel-title">Invoice details'+badge(i)+'</div><div class="summary-section"><span class="summary-caption">Document</span><div class="summary-doc">'+escapeHtml(i.id)+'</div><div class="hint">'+escapeHtml(supplierName(i.supplier))+'</div><div class="summary-list"><div class="item"><span>Net invoice</span><strong>'+money(i.net)+'</strong></div><div class="item"><span>Tax ('+i.taxRate+'%)</span><strong>'+money(i.tax)+'</strong></div><div class="item"><span>Invoice total</span><strong>'+money(i.total)+'</strong></div><div class="item"><span>Total settled</span><strong>'+money(paymentSum(i.id))+'</strong></div></div><div class="summary-total">Balance <strong>'+money(balance(i))+'</strong></div>'+(balance(i)>0?'<button class="btn primary" type="button" data-pay style="width:100%;margin-top:13px">Record payment →</button><button class="btn" type="button" data-assign-invoice style="width:100%;margin-top:7px" '+(supplierCredit(i.supplier)>0?'':'disabled')+'>Assign existing payment</button>':'')+(!i.voided&&paymentSum(i.id)===0?'<button class="btn danger" type="button" data-void style="width:100%;margin-top:7px">Void unpaid training invoice</button>':'')+'</div><div class="details-grid" style="border-top:1px solid var(--line)">'+detail('Supplier invoice',i.external)+detail('Invoice type',invoiceTypeLabel(i.type))+detail('Invoice date',i.date)+detail('Due date',i.due)+detail('Reference',i.reference)+detail('Matching source',i.poId)+detail('Evidence filename',i.evidence)+'</div></section><section class="panel"><div class="panel-title">'+(i.type==='cost'?'Accounting distribution':'Matched source')+'</div><div class="table-wrap"><table class="data-table"><thead><tr><th>'+(i.type==='cost'?'Ledger account':'Matching source')+'</th><th class="numeric">Net (SAR)</th></tr></thead><tbody>'+lines+'</tbody></table></div></section><section class="panel"><div class="panel-title">Payment history<span class="minor">'+payments.length+' payment'+(payments.length===1?'':'s')+'</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Payment / date</th><th class="numeric">SAR</th></tr></thead><tbody>'+(payments.length?payments.map(p=>'<tr><td style="white-space:normal">'+escapeHtml(p.id)+'<div class="hint">'+escapeHtml(p.date)+' · '+escapeHtml(p.source)+'</div><div class="hint">'+escapeHtml(p.reference||p.evidence||'')+'</div></td><td class="numeric">'+money(p.amount)+'</td></tr>').join(''):'<tr><td colspan="2" class="empty">No payments recorded.</td></tr>')+'</tbody></table></div></section><section class="panel"><div class="panel-title">Training journal preview</div><div class="journal-entry"><div class="subheading">'+(i.voided?'Original entry (voided)':'Invoice posting')+'</div><table class="data-table journal-table">'+tableHead+'<tbody>'+posting+'</tbody></table><p class="ledger-note">Sample ledger codes and simplified posting logic for training.</p></div>'+journal+'</section>';
+}
+function clearFilters(){$('inquirySearch').value='';$('inquirySupplier').value='';$('inquiryStatus').value='all';renderInquiry();}
+function exportInvoices(){
+  const clean=v=>{const text=String(v??'');return '"'+(/^[=+\-@]/.test(text)?"'"+text:text).replaceAll('"','""')+'"';};
+  const rows=[['Document','Supplier','Invoice type','Total SAR','Paid SAR','Outstanding SAR','Status'],...filteredInvoices().map(i=>[i.id,supplierName(i.supplier),invoiceTypeLabel(i.type),decimal(i.voided?0:i.total),decimal(paymentSum(i.id)),decimal(balance(i)),status(i)])];
+  const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(clean).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const anchor=document.createElement('a');anchor.href=url;anchor.download='practice-invoices.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function openDialog(name,record=null){
+  if(name==='supplier'){
+    if($('supplierManager').open)$('supplierManager').close();
+    editingSupplier=record?.code||null;$('supplierForm').reset();$('supplierCode').readOnly=!!record;
+    $('supplierDialogTitle').textContent=record?'Edit Supplier':'Add Supplier';$('supplierCode').value=record?.code||nextPrefixed('BP-','nextSupplier',state.suppliers,'code');
+    if(record){$('supplierName').value=record.name;$('supplierTax').value=record.vat;$('supplierTerms').value=record.terms;}
+    setError('supplierError','');$('supplierDialog').showModal();$('supplierName').focus();
+  }else{
+    if($('orderManager').open)$('orderManager').close();
+    editingOrder=record?.id||null;$('poForm').reset();$('poCode').readOnly=!!record;
+    const type=record?.type||($('invoiceType').value==='cost'?'po':$('invoiceType').value);
+    $('poType').value=type;$('poType').disabled=!!record;$('sourceDialogTitle').textContent=(record?'Edit ':'Add ')+sourceNames[type];
+    $('poCode').value=record?.id||nextPrefixed(sourceCodes[type]+'-','nextOrder',state.orders);$('poSupplier').value=record?.supplier||$('invoiceSupplier').value;$('poDate').value=record?.date||today();
+    if(record){$('poDesc').value=record.description;$('poAmount').value=decimal(record.net);$('poInitialReceipt').value=decimal(record.received);}
+    updateSourceDialog();setError('poError','');$('poDialog').showModal();
+  }
+}
+function updateSourceDialog(){
+  const type=$('poType').value;$('poReceiptField').hidden=type!=='po';
+  $('poDialogHint').textContent=type==='po'?'Record at least partial goods receipt before matching. Training represents receipts by received net amount.':'The full saved source amount becomes available for matching.';
+}
+function saveSupplier(event){
+  event.preventDefault();const code=$('supplierCode').value.trim().toUpperCase(),name=$('supplierName').value.trim();
+  if(!code||!name){setError('supplierError','Enter a unique supplier code and supplier name.');return;}
+  if(!editingSupplier&&state.suppliers.some(s=>s.code===code)){setError('supplierError','This business partner code already exists.');return;}
+  const data={code,name,vat:$('supplierTax').value.trim(),terms:Number($('supplierTerms').value)};
+  if(editingSupplier){Object.assign(state.suppliers.find(s=>s.code===editingSupplier),data);}else{state.suppliers.push(data);state.nextSupplier++;}
+  store();fillSuppliers();$('invoiceSupplier').value=code;updateDueDate();resetMatch();refreshOrders();updateInvoiceTotals();renderRecent();renderInquiry();refreshBank();$('supplierDialog').close();showToast(name+' saved as '+code+'.');
+}
+function renderSupplierManager(){
+  const search=$('supplierSearch').value.toLowerCase().trim();
+  const records=state.suppliers.filter(s=>(s.code+' '+s.name).toLowerCase().includes(search));
+  $('supplierManagerBody').innerHTML=records.length?records.map(s=>'<tr><td>'+escapeHtml(s.code)+'</td><td>'+escapeHtml(s.name)+'</td><td>'+s.terms+' days</td><td class="row-actions"><button class="btn small" data-select-supplier="'+escapeHtml(s.code)+'" type="button">Choose</button><button class="btn small" data-edit-supplier="'+escapeHtml(s.code)+'" type="button">Edit</button></td></tr>').join(''):'<tr><td colspan="4" class="empty">No matching suppliers.</td></tr>';
+}
+function saveOrder(event){
+  event.preventDefault();const id=$('poCode').value.trim().toUpperCase(),type=$('poType').value,supplier=$('poSupplier').value,description=$('poDesc').value.trim(),net=cents($('poAmount').value),date=$('poDate').value,received=type==='po'?cents($('poInitialReceipt').value):net;
+  if(!id||!supplier||!description||net<=0||!date||received<0||received>net){setError('poError','Enter source, supplier, description, positive amount, and date. Receipt must be between zero and the order net amount.');return;}
+  if(!editingOrder&&state.orders.some(o=>o.id===id)){setError('poError','This source number already exists.');return;}
+  const record=state.orders.find(o=>o.id===editingOrder);
+  if(record&&usedOrder(record)>0){setError('poError','Matched sources cannot be edited.');return;}
+  if(record&&record.receipts.length&&received!==record.received){setError('poError','Use Record receipt to increase a recorded goods receipt.');return;}
+  const data={id,type,supplier,description,net,date,received,receipts:record?.receipts||[]};
+  if(type==='po'&&received>0&&!data.receipts.length)data.receipts.push({date,reference:'Initial receipt',amount:received});
+  if(record)Object.assign(record,data);else{state.orders.push(data);state.nextOrder++;}
+  store();$('invoiceSupplier').value=supplier;updateDueDate();$('invoiceType').value=type;invoiceTypeChanged();$('purchaseOrder').value=id;renderOrder();$('netAmount').value=decimal(matchable(data)||net);updateInvoiceTotals();$('poDialog').close();
+  showToast(id+' saved.'+(type==='po'&&received===0?' Record goods receipt before matching.':' Ready to match.'));
+}
+function renderOrderManager(){
+  const search=$('orderSearch').value.trim().toLowerCase();
+  const records=state.orders.filter(o=>(o.id+' '+o.description+' '+supplierName(o.supplier)).toLowerCase().includes(search));
+  $('orderManagerBody').innerHTML=records.length?records.map(o=>'<tr><td>'+escapeHtml(o.id)+'<div class="hint">'+sourceNames[o.type]+'</div></td><td style="white-space:normal">'+escapeHtml(supplierName(o.supplier))+'<div class="hint">'+escapeHtml(o.description)+'</div></td><td>'+money(o.net)+'</td><td>'+(o.type==='po'?money(o.received):'—')+'</td><td>'+money(orderBalance(o))+'</td><td class="row-actions"><button class="btn small" data-select-order="'+escapeHtml(o.id)+'" type="button" '+(orderBalance(o)<=0?'disabled':'')+'>Choose</button><button class="btn small" data-edit-order="'+escapeHtml(o.id)+'" type="button" '+(usedOrder(o)>0?'disabled':'')+'>Edit</button>'+((o.type==='po'&&o.received<o.net)?'<button class="btn small" data-receive-order="'+escapeHtml(o.id)+'" type="button">Receive</button>':'')+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">No matching sources.</td></tr>';
+}
+function chooseOrder(o){
+  $('invoiceSupplier').value=o.supplier;updateDueDate();$('invoiceType').value=o.type;invoiceTypeChanged();$('purchaseOrder').value=o.id;renderOrder();$('netAmount').value=decimal(matchable(o)||orderBalance(o));updateInvoiceTotals();
+}
+function openReceipt(id){
+  const order=state.orders.find(o=>o.id===id&&o.type==='po');
+  if(!order||order.received>=order.net){showToast('This order has no amount left to receive.');return;}
+  if($('orderManager').open)$('orderManager').close();receiptTarget=id;$('receiptForm').reset();setError('receiptError','');$('receiptOrder').value=id;$('receiptAvailable').value=decimal(order.net-order.received);$('receiptAmount').value=decimal(order.net-order.received);$('receiptDate').value=today();$('receiptDialog').showModal();
+}
+function postReceipt(event){
+  event.preventDefault();const order=state.orders.find(o=>o.id===receiptTarget),amount=cents($('receiptAmount').value),date=$('receiptDate').value,reference=$('receiptReference').value.trim();
+  if(!order||amount<=0||amount>order.net-order.received||!date||!reference||date<order.date){setError('receiptError','Enter a receipt amount within the remaining order value, a valid date and a receipt number.');return;}
+  if(order.receipts.some(r=>r.reference.toLowerCase()===reference.toLowerCase())){setError('receiptError','This receipt number already exists for the order.');return;}
+  order.received+=amount;order.receipts.push({date,reference,amount});store();chooseOrder(order);$('matchingMode').value='receipt';renderOrder();$('receiptDialog').close();showToast('Receipt recorded: '+money(amount)+' SAR. Match the invoice now.');
+}
+function startScenario(){
+  const scenario=$('scenarioSelect').value;
+  if(scenario==='advance'){openBankView('payments');newPayment('advance');$('paymentSupplier').value='BP-1003';$('paymentAmount').value='20000.00';$('paymentReference').value='ADV-TRAIN-'+state.nextPayment;refreshBank();switchTab('bank');showToast('20,000 SAR advance example. Record transfer, then post an invoice for the same supplier.');return;}
+  if(scenario==='partial'){const i=state.invoices.find(i=>balance(i)>0);if(i){openPayment(i.id);$('paymentAmount').value=decimal(Math.floor(balance(i)/2));$('paymentReference').value='PARTIAL-'+state.nextPayment;renderPaymentSummary();}else showToast('Create an outstanding invoice first.');return;}
+  newInvoice(scenario==='cost'?'BP-1001':'BP-1002');$('supplierInvoice').value='TRAIN-'+state.nextInvoice;$('invoiceReference').value='Training practice';
+  if(scenario==='cost'){$('netAmount').value='5000';$('lineBody').replaceChildren();addLine({account:accounts[0],dimension:dimensions[0],reference:'Electricity',amount:500000});}
+  else{const order=state.orders.find(o=>o.type==='po'&&matchable(o)>0);if(order){chooseOrder(order);if(scenario==='receipt'){$('matchingMode').value='receipt';$('netAmount').value=decimal(Math.min(matchable(order),250000));}}else{$('invoiceType').value='po';invoiceTypeChanged();}}
+  updateInvoiceTotals();showToast('Practice fields filled. Complete the remaining steps in the guide.');
+}
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>switchTab(button.dataset.tab)));
+document.querySelectorAll('[data-goto]').forEach(button=>button.addEventListener('click',()=>switchTab(button.dataset.goto)));
+document.querySelectorAll('[data-modal]').forEach(button=>button.addEventListener('click',()=>openDialog(button.dataset.modal)));
+document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
+$('newInvoice').addEventListener('click',()=>newInvoice());
+$('invoiceType').addEventListener('change',invoiceTypeChanged);
+$('invoiceSupplier').addEventListener('change',()=>{updateDueDate();resetMatch();refreshOrders();updateInvoiceTotals();});
+$('invoiceDate').addEventListener('change',updateDueDate);
+$('supplierInvoice').addEventListener('input',invoiceGuide);
+$('addLine').addEventListener('click',()=>addLine());
+$('lineBody').addEventListener('input',updateInvoiceTotals);$('lineBody').addEventListener('change',updateInvoiceTotals);
+$('netAmount').addEventListener('input',()=>{if(matched)resetMatch();updateInvoiceTotals();});$('taxCode').addEventListener('change',updateInvoiceTotals);
+$('purchaseOrder').addEventListener('change',()=>{resetMatch();renderOrder();const order=state.orders.find(o=>o.id===$('purchaseOrder').value);if(order)$('netAmount').value=decimal(matchable(order)||orderBalance(order));updateInvoiceTotals();});
+$('matchingMode').addEventListener('change',()=>{resetMatch();updateInvoiceTotals();});
+$('matchOrder').addEventListener('click',()=>{
+  setError('invoiceError','');const order=state.orders.find(o=>o.id===$('purchaseOrder').value),net=cents($('netAmount').value);
+  if(!order||order.supplier!==$('invoiceSupplier').value||net<=0||net>matchable(order)){setError('invoiceError','Match only a positive net amount within the received and uninvoiced source balance. Record goods receipt first if needed.');return;}
+  matched={id:order.id,amount:net,mode:order.type==='po'?$('matchingMode').value:order.type};$('poMatchBadge').textContent='Matched';$('poMatchBadge').className='pill matched';updateInvoiceTotals();showToast('Matched '+money(net)+' SAR to '+order.id+'.');
+});
+$('invoiceForm').addEventListener('submit',postInvoice);
+$('recentInvoiceBody').addEventListener('click',event=>{const row=event.target.closest('[data-invoice]');if(row){selectedInquiry=row.dataset.invoice;clearFilters();switchTab('inquiry');}});
+$('paymentType').addEventListener('change',()=>{$('paymentInvoice').value='';$('paymentAmount').value='';setError('paymentError','');refreshBank();});
+$('paymentSupplier').addEventListener('change',()=>{$('paymentAmount').value='';refreshBank();});
+$('paymentInvoice').addEventListener('change',()=>{$('paymentAmount').value='';renderPaymentSummary();});
+$('paymentAmount').addEventListener('input',renderPaymentSummary);
+$('paymentReference').addEventListener('input',bankGuide);$('journalAccount').addEventListener('change',bankGuide);
+$('fullBalance').addEventListener('click',()=>{const i=state.invoices.find(i=>i.id===$('paymentInvoice').value);if(i){$('paymentAmount').value=decimal(balance(i));renderPaymentSummary();}});
+$('newPayment').addEventListener('click',()=>newPayment());
+$('paymentHistory').addEventListener('click',event=>{const button=event.target.closest('[data-view]');if(button){selectedInquiry=button.dataset.view;clearFilters();switchTab('inquiry');}});
+$('paymentForm').addEventListener('submit',postPayment);
+$('openAssign').addEventListener('click',()=>openAssignment());
+$('advanceBody').addEventListener('click',event=>{const button=event.target.closest('[data-assign-payment]');if(button)openAssignment({payment:button.dataset.assignPayment});});
+$('assignSupplier').addEventListener('change',()=>{$('assignAmount').value='';refreshAssignment();});
+$('assignPayment').addEventListener('change',()=>{$('assignAmount').value='';renderAssignSummary();});
+$('assignInvoice').addEventListener('change',()=>{$('assignAmount').value='';renderAssignSummary();});
+$('assignFull').addEventListener('click',()=>{$('assignAmount').value=decimal(assignmentLimit());});
+$('assignForm').addEventListener('submit',postAssignment);
+$('inquiryBody').addEventListener('click',event=>{const row=event.target.closest('[data-inquiry-id]');if(row){selectedInquiry=row.dataset.inquiryId;renderInquiry();}});
+$('inquiryDetail').addEventListener('click',event=>{
+  if(event.target.closest('[data-pay]'))openPayment(selectedInquiry);
+  if(event.target.closest('[data-assign-invoice]'))openAssignment({invoice:selectedInquiry});
+  if(event.target.closest('[data-void]')){voidTarget=selectedInquiry;$('voidMessage').textContent='Void '+voidTarget+' and release its matched amount?';$('voidDialog').showModal();}
+});
+$('confirmVoid').addEventListener('click',()=>{const i=state.invoices.find(i=>i.id===voidTarget);if(i&&!i.voided&&paymentSum(i.id)===0){i.voided=true;store();resetMatch();refreshOrders();updateInvoiceTotals();renderRecent();refreshBank();renderInquiry();showToast(i.id+' voided.');}$('voidDialog').close();});
+$('supplierBalances').addEventListener('click',event=>{const button=event.target.closest('[data-assign-supplier]');if(button)openAssignment({supplier:button.dataset.assignSupplier});});
+$('inquirySearch').addEventListener('input',renderInquiry);$('inquirySupplier').addEventListener('change',renderInquiry);$('inquiryStatus').addEventListener('change',renderInquiry);
+$('clearFilters').addEventListener('click',clearFilters);$('exportInvoices').addEventListener('click',exportInvoices);
+$('manageSuppliers').addEventListener('click',()=>{$('supplierSearch').value='';renderSupplierManager();$('supplierManager').showModal();});
+$('supplierSearch').addEventListener('input',renderSupplierManager);
+$('supplierManagerBody').addEventListener('click',event=>{const edit=event.target.closest('[data-edit-supplier]'),choose=event.target.closest('[data-select-supplier]');if(edit)openDialog('supplier',state.suppliers.find(s=>s.code===edit.dataset.editSupplier));if(choose){$('invoiceSupplier').value=choose.dataset.selectSupplier;$('invoiceSupplier').dispatchEvent(new Event('change'));$('supplierManager').close();}});
+$('supplierForm').addEventListener('submit',saveSupplier);
+$('manageOrders').addEventListener('click',()=>{$('orderSearch').value='';renderOrderManager();$('orderManager').showModal();});
+$('orderSearch').addEventListener('input',renderOrderManager);
+$('orderManagerBody').addEventListener('click',event=>{const edit=event.target.closest('[data-edit-order]'),choose=event.target.closest('[data-select-order]'),receive=event.target.closest('[data-receive-order]');if(edit)openDialog('po',state.orders.find(o=>o.id===edit.dataset.editOrder));if(choose){chooseOrder(state.orders.find(o=>o.id===choose.dataset.selectOrder));$('orderManager').close();}if(receive)openReceipt(receive.dataset.receiveOrder);});
+$('poType').addEventListener('change',()=>{if(!editingOrder)$('poCode').value=nextPrefixed(sourceCodes[$('poType').value]+'-','nextOrder',state.orders);updateSourceDialog();});
+$('poForm').addEventListener('submit',saveOrder);
+$('receiveGoods').addEventListener('click',()=>openReceipt($('purchaseOrder').value));$('receiptForm').addEventListener('submit',postReceipt);
+$('startScenario').addEventListener('click',startScenario);
+$('resetData').addEventListener('click',()=>$('resetDialog').showModal());
+$('confirmReset').addEventListener('click',()=>{state=seed();store();selectedInquiry=null;fillSuppliers();newInvoice();newPayment();resetReceivablesView();openBankView('payments');clearFilters();renderRecent();$('resetDialog').close();switchTab('invoice');showToast('Original practice data restored.');});
+$('journalAccount').innerHTML=options(accounts.map(a=>({value:a,label:a})),'Select expense account');
+fillSuppliers();newInvoice();newPayment();renderRecent();renderInquiry();store();
+
+const arDocumentPrefix={customer:'CU-',invoice:'SI-',receipt:'RCPT-'};
+const arCustomerName=code=>state.receivables.customers.find(customer=>customer.code===code)?.name||code;
+const collectedFor=id=>state.receivables.receipts.reduce((sum,receipt)=>receipt.invoice===id?sum+receipt.amount:sum,0);
+const arBalance=invoice=>invoice.total-collectedFor(invoice.id);
+function nextARCode(type){
+  const collection={customer:'customers',invoice:'invoices',receipt:'receipts'}[type];
+  const prefix=arDocumentPrefix[type];
+  const first=type==='customer'?1001:100001;
+  const codes=new Set(state.receivables[collection].map(item=>type==='customer'?item.code:item.id));
+  let number=first;
+  while(codes.has(prefix+number))number++;
+  return prefix+number;
+}
+function openBankView(mode){
+  const receipts=mode==='receipts';
+  $('page-bank').dataset.bankMode=mode;
+  $('bankPaymentView').hidden=receipts;
+  $('bankReceiptView').hidden=!receipts;
+  document.querySelectorAll('[data-bank-view]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.bankView===mode)));
+  if(receipts)renderAR();
+}
+function refreshARCustomers(){
+  const entries=state.receivables.customers.map(customer=>({value:customer.code,label:customer.code+' — '+customer.name}));
+  selectOptions($('arCustomer'),entries,'Select customer');
+  selectOptions($('arInvoiceCustomer'),entries,'Select customer');
+  selectOptions($('arFilter'),entries,'All customers');
+}
+function refreshARInvoices(){
+  const customer=$('arCustomer').value;
+  const current=$('arInvoice').value;
+  const balances=state.receivables.invoices.filter(invoice=>invoice.customer===customer)
+    .map(invoice=>({invoice,open:arBalance(invoice)}));
+  const entries=balances.filter(({invoice,open})=>open>0||invoice.id===current)
+    .map(({invoice,open})=>({value:invoice.id,label:invoice.id+' · '+invoice.reference+' — '+money(open)+' SAR open'}));
+  selectOptions($('arInvoice'),entries,customer?'Select open sales invoice':'Select customer first');
+  $('arInvoiceHint').textContent=customer&&!balances.some(({open})=>open>0)?'This customer has no open sales invoice.':'Choose the issued sales invoice credited by the receipt.';
+  renderARPreview();
+}
+function selectedARInvoice(){
+  return state.receivables.invoices.find(invoice=>invoice.id===$('arInvoice').value&&invoice.customer===$('arCustomer').value);
+}
+function renderARPreview(){
+  const invoice=selectedARInvoice();
+  const collected=invoice?collectedFor(invoice.id):0;
+  const open=invoice?arBalance(invoice):0;
+  const amount=cents($('arReceiptAmount').value);
+  const after=invoice?open-amount:0;
+  $('arPreviewInvoice').textContent=invoice?.id||'–';
+  $('arPreviewTotal').textContent=money(invoice?.total||0);
+  $('arPreviewCollected').textContent=money(collected);
+  $('arPreviewBalance').textContent=money(open);
+  $('arPreviewCurrent').textContent=money(amount);
+  $('arPreviewAfter').textContent=money(after);
+  $('arPreviewAfter').classList.toggle('receipt-balance-invalid',after<0);
+  $('arReceiptFull').disabled=open<=0;
+  if(invoice)$('arReceiptAmount').max=decimal(open);
+  else $('arReceiptAmount').removeAttribute('max');
+}
+function arStatus(open,collected){
+  if(open===0)return '<span class="pill paid">Paid</span>';
+  if(collected>0)return '<span class="pill partial">Partially paid</span>';
+  return '<span class="pill unpaid">Open</span>';
+}
+function renderARTables(){
+  const customer=$('arFilter').value;
+  const matches=record=>!customer||record.customer===customer;
+  const invoices=state.receivables.invoices.filter(matches).slice().reverse();
+  const receipts=state.receivables.receipts.filter(matches).slice().reverse();
+  $('arInvoiceBalances').innerHTML=invoices.map(invoice=>{
+    const collected=collectedFor(invoice.id);
+    const open=invoice.total-collected;
+    return '<tr><td><strong>'+escapeHtml(invoice.id)+'</strong><div class="hint">'+escapeHtml(invoice.reference)+'</div></td><td>'+escapeHtml(arCustomerName(invoice.customer))+'</td><td>'+escapeHtml(invoice.date)+'</td><td class="numeric">'+money(invoice.total)+'</td><td class="numeric">'+money(collected)+'</td><td class="numeric">'+money(open)+'</td><td>'+arStatus(open,collected)+'</td><td>'+(open>0?'<button type="button" class="btn small" data-ar-invoice="'+escapeHtml(invoice.id)+'">Record receipt</button>':'')+'</td></tr>';
+  }).join('')||'<tr><td colspan="8" class="empty">No sales invoices for this customer.</td></tr>';
+  $('arReceiptHistory').innerHTML=receipts.map(receipt=>'<tr><td><strong>'+escapeHtml(receipt.id)+'</strong><div class="hint">'+escapeHtml(receipt.reference)+'</div></td><td>'+escapeHtml(arCustomerName(receipt.customer))+'</td><td>'+escapeHtml(receipt.invoice)+'</td><td>'+escapeHtml(receipt.bank)+'</td><td>'+escapeHtml(receipt.date)+'</td><td class="numeric">'+money(receipt.bankAmount??receipt.amount)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">No customer receipts posted.</td></tr>';
+}
+function renderAR(){
+  refreshARCustomers();
+  refreshARInvoices();
+  renderARTables();
+}
+function resetCustomerReceipt(){
+  $('customerReceiptForm').reset();
+  $('arReceiptDocument').value=nextARCode('receipt');
+  $('arReceiptDate').value=today();
+  $('arCustomer').value='';
+  $('arInvoice').value='';
+  setError('customerReceiptError','');
+  $('customerReceiptMessage').hidden=true;
+  refreshARInvoices();
+}
+function chooseARInvoice(id,{focus=true}={}){
+  const invoice=state.receivables.invoices.find(item=>item.id===id);
+  if(!invoice||arBalance(invoice)<=0)return;
+  resetCustomerReceipt();
+  $('arCustomer').value=invoice.customer;
+  refreshARInvoices();
+  $('arInvoice').value=invoice.id;
+  renderARPreview();
+  if(focus){$('customerReceiptForm').scrollIntoView({block:'nearest'});$('arReceiptAmount').focus({preventScroll:true});}
+}
+function resetReceivablesView(){
+  $('arFilter').value='';
+  renderAR();
+  chooseARInvoice('SI-100001',{focus:false});
+}
+function validARAmount(input,amount){
+  return Number.isSafeInteger(amount)&&amount>0&&!input.validity.stepMismatch&&Number.isFinite(input.valueAsNumber);
+}
+function submitCustomerReceipt(event){
+  event.preventDefault();setError('customerReceiptError','');
+  const invoice=selectedARInvoice();
+  if(!invoice){setError('customerReceiptError','Choose an issued invoice.');return;}
+  if(!window.lnWorkflow){setError('customerReceiptError','Financial workflow is unavailable. Reload this page.');return;}
+  window.lnWorkflow.openBankEntry({kind:'receipt',invoiceId:invoice.id,party:invoice.customer,amount:$('arReceiptAmount').value,date:$('arReceiptDate').value,reference:$('arReceiptReference').value.trim(),bank:$('arBank').value});
+}
+function submitTrainingCustomer(event){
+  event.preventDefault();setError('arCustomerError','');
+  const code=$('arCustomerCode').value.trim().toUpperCase(),name=$('arCustomerName').value.trim();
+  if(!code||!name||state.receivables.customers.some(customer=>customer.code===code)){
+    setError('arCustomerError','Enter a unique customer code and a customer name.');return;
+  }
+  state.receivables.customers.push({code,name});
+  store();resetCustomerReceipt();refreshARCustomers();$('arCustomer').value=code;$('arFilter').value=code;renderAR();
+  $('arCustomerDialog').close();
+  showToast(name+' added.', 'Create training invoice',openTrainingInvoice);
+}
+function openTrainingInvoice(){
+  if(!window.lnWorkflow){showToast('Financial workflow is unavailable. Reload this page.');return;}
+  window.lnWorkflow.openCustomerInvoice();
+}
+function submitTrainingInvoice(event){
+  event.preventDefault();$('arInvoiceDialog').close();openTrainingInvoice();
+}
+for(const option of $('bankAccount').options)$('arBank').append(option.cloneNode(true));
+document.querySelectorAll('[data-bank-view]').forEach(tab=>tab.addEventListener('click',()=>openBankView(tab.dataset.bankView)));
+$('newCustomerReceipt').addEventListener('click',resetCustomerReceipt);
+$('arCustomer').addEventListener('change',()=>{$('arReceiptAmount').value='';setError('customerReceiptError','');refreshARInvoices();});
+$('arInvoice').addEventListener('change',()=>{$('arReceiptAmount').value='';setError('customerReceiptError','');renderARPreview();});
+$('arBank').addEventListener('change',()=>setError('customerReceiptError',''));
+$('arReceiptAmount').addEventListener('input',renderARPreview);
+$('arReceiptFull').addEventListener('click',()=>{
+  const invoice=selectedARInvoice();
+  if(invoice){$('arReceiptAmount').value=decimal(arBalance(invoice));renderARPreview();}
+});
+$('customerReceiptForm').addEventListener('submit',submitCustomerReceipt);
+$('arUseSample').addEventListener('click',()=>{
+  const invoice=state.receivables.invoices.find(item=>item.id==='SI-100001');
+  if(invoice&&arBalance(invoice)>0){$('arFilter').value=invoice.customer;renderARTables();chooseARInvoice(invoice.id);}
+  else showToast('The sample is fully collected.', 'Create training invoice',openTrainingInvoice);
+});
+$('arAddCustomer').addEventListener('click',()=>{
+  $('arCustomerForm').reset();setError('arCustomerError','');
+  $('arCustomerCode').value=nextARCode('customer');$('arCustomerDialog').showModal();
+});
+$('arCustomerForm').addEventListener('submit',submitTrainingCustomer);
+$('arAddInvoice').addEventListener('click',openTrainingInvoice);
+$('arInvoiceForm').addEventListener('submit',submitTrainingInvoice);
+$('arFilter').addEventListener('change',renderARTables);
+$('arInvoiceBalances').addEventListener('click',event=>{
+  const button=event.target.closest('[data-ar-invoice]');
+  if(button)chooseARInvoice(button.dataset.arInvoice);
+});
+resetReceivablesView();
+</script>
+
+<script id='trainingHelp'>
+(function trainingReferences(){
+  'use strict';
+  const q=id=>document.getElementById(id);
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
+  const required='إجباري في المسار ده',optional='اختياري',automatic='تلقائي / للعرض',conditional='حسب نوع الحركة أو إعداد الشركة';
+  const help={};
+  function add(key,tab,name,purpose,example,requirement=required,docs=false){
+    help[key]={key,tab,name,purpose,example,requirement,docs};
+  }
+  // Invoice entry and its controls
+  add('invoiceType','invoice','Invoice Type','نوع فاتورة المورد، وهو اللي بيحدد هتوزعها على حساب مصروف أو تطابقها بأمر شراء / نقل / تكلفة استيراد.','اختار Cost Invoice لفاتورة كهرباء من غير أمر شراء. اختار Invoice Related to Purchase Orders لو فيه PO واستلام.');
+  add('invoiceDocument','invoice','Invoice / Document','رقم داخلي للنظام بيميز مستند الفاتورة، وده اللي هترجع له في شاشة السداد أو المراجعة.','PI-100003. بيتولد عند تسجيل فاتورة جديدة.',automatic);
+  add('currency','invoice','Currency','عملة الفاتورة. في التدريب بنستخدم الريال السعودي عشان المبلغ والضريبة والسداد يفضلوا بنفس العملة.','SAR – Saudi Riyal',automatic);
+  add('invoiceSupplier','invoice','Business Partner','المورد اللي أصدر الفاتورة واللي هيتسجل عليه الرصيد الدائن. لو المورد جديد اضغط Add، أو Manage للاختيار والتعديل.','BP-1001 — Saudi Electricity Company');
+  add('supplierInvoice','invoice','Supplier Invoice','رقم الفاتورة المطبوعة اللي جت من المورد نفسه. مهم في المطابقة مع مستند المورد ومنع التكرار.','ELEC-2408. نفس المورد ورقم الفاتورة ميتسجلوش مرتين.');
+  add('invoiceDate','invoice','Invoice Date','تاريخ إصدار الفاتورة من المورد، وبيساعد في تحديد موعد الاستحقاق مع شروط الدفع.','2026-12-18 حسب الفاتورة.');
+  add('dueDate','invoice','Due Date','آخر موعد لسداد الفاتورة. بيتحسب في التدريب من تاريخ الفاتورة وشروط دفع المورد، وتقدر تضبطه حسب الاتفاق.','فاتورة 18 ديسمبر بشروط 30 يوم → 17 يناير.',required);
+  add('invoiceReference','invoice','Reference','وصف مختصر أو مرجع داخلي يوضح سبب الفاتورة ويساعدك تلاقيها بعدين.','Office electricity – December',optional);
+  add('invoiceEvidence','invoice','Invoice document / evidence','اختار ملف الفاتورة أو المستند الداعم اللي وصلك من المورد. التدريب بيحفظ اسم الملف كمرجع فقط.','Electricity-Dec.pdf',optional);
+  add('netAmount','invoice','Net Amount (SAR)','قيمة الفاتورة قبل ضريبة القيمة المضافة. المبلغ ده هو المطلوب توزيعه على حساب المصروف أو مطابقته بالمصدر.','10,000 ريال. لو الضريبة 15% الإجمالي يصبح 11,500.');
+  add('taxCode','invoice','Tax Code','الكود المسؤول عن نسبة الضريبة وطريقة حسابها في البرنامج. حالة ضريبة المشتريات الحقيقية تعتمد على إعداد الشركة والمعاملة.','VAT15 = 15% أو ZERO = 0%.');
+  add('grossAmount','invoice','Total Invoice Amount','إجمالي الفاتورة اللي ممكن يستحق للمورد بعد إضافة الضريبة على الصافي. ده الرقم اللي هتسدده.','10,000 + 1,500 = 11,500 SAR',automatic);
+  add('purchaseOrder','invoice','Order / Matching Source','مرجع أمر الشراء أو النقل أو التكاليف المختارة لنفس المورد. لازم يكون فيه رصيد يسمح بالمطابقة.','PO-1001. في حالة أمر شراء سجل استلام قبل المطابقة.',conditional);
+  add('matchingMode','invoice','Matching Procedure','اختار مطابقة الفاتورة مع أمر الشراء أو الاستلام. التدريب بيحسب الكمية بالقيمة الصافية، وفي LN بتتحدد أسطر الاستلام/الكمية.','Match to Purchase Order — tfacp2541m000 أو Match to Purchase Goods Receipt — tfacp2544m000.',conditional);
+  add('poDescription','invoice','Order Description','وصف المشتريات من سجل المصدر نفسه عشان تتأكد إن ده الطلب الصحيح.','Office stationery and printer supplies',automatic);
+  add('poTotal','invoice','Order Net Amount','صافي قيمة المستند الأصلي كامل قبل الضريبة والمبالغ اللي اتفوترت.','PO بقيمة 5,000 ريال.',automatic);
+  add('poAvailable','invoice','Remaining Uninvoiced','الجزء من قيمة أمر الشراء/المصدر اللي لسه مفيش فاتورة متطابقة عليه.','أمر بـ5,000 اتفوتر منه 2,000، الباقي 3,000.',automatic);
+  add('poReceived','invoice','Goods Received Net','صافي قيمة البضاعة المستلمة فعلاً على أمر الشراء في نموذج التدريب.','من أمر 8,000 تم استلام 4,000.',automatic);
+  add('poReceivedRemaining','invoice','Received Not Invoiced','المستلم اللي لسه مسجلتش فاتورة متطابقة عليه، هو حد المطابقة الفعلي في التدريب.','استلام 4,000 اتفوتر منه 1,500، متاح 2,500.',automatic);
+  add('summaryDoc','invoice','Document (Summary)','رقم الفاتورة الداخلية المعروضة في ملخص التسجيل.','PI-100003',automatic);
+  add('summaryNet','invoice','Net Amount (Summary)','صافي مبلغ الفاتورة قبل الضريبة، وده أصل المقارنة مع التوزيع/المطابقة.','10,000.00 SAR',automatic);
+  add('summaryTax','invoice','Tax Amount','مبلغ الضريبة اللي البرنامج حسبه من الصافي وكود الضريبة.','10,000 × 15% = 1,500',automatic);
+  add('summaryEntered','invoice','Entered Transactions / Matched Amount','قيمة التوزيعات المحاسبية المسجلة أو مبلغ المصدر المتطابق، حسب Invoice Type.','لو وزعت 4,000 و6,000 يبقى 10,000.',automatic);
+  add('summaryUnassigned','invoice','Amount Unassigned','جزء صافي الفاتورة اللي لسه متوزعش أو متطابقش. لازم يبقى صفر عشان ترحل الفاتورة في التدريب.','صافي 10,000 وتوزيع 8,000 → متبقي 2,000 للتوزيع، مش للسداد.',automatic);
+  add('summaryTotal','invoice','Total Invoice','الإجمالي بصافي الفاتورة والضريبة. ده إجمالي الالتزام اللي بيتسجل للمورد.','11,500 ريال شامل 1,500 ضريبة.',automatic);
+  add('invoiceStatus','invoice','Invoice Entry Status','حالة المستند داخل نموذج التدريب من فاتورة جديدة إلى Posted. بعد الترحيل بيتسجل التزام المورد، والسداد خطوة منفصلة.','PI-100003 posted',automatic);
+  add('lineNumber','invoice','Line','رقم سطر التوزيع داخل نفس الفاتورة. البرنامج بيولد الأرقام تلقائياً.','10، 20، 30.',automatic);
+  add('lineAccount','invoice','Ledger Account','حساب المصروف في دليل الحسابات اللي هيتحمل مبلغ السطر المدين.','610100 — Electricity Expense.');
+  add('lineDimension','invoice','Cost Center','مركز التكلفة أو المشروع اللي استفاد من المصروف، لو الشركة بتتبع المصروفات بالأبعاد.','PRJ-A — Project A.',conditional);
+  add('lineReference','invoice','Transaction Reference','وصف السطر نفسه عشان تفرق بين توزيع على موقع A وموقع B أو أسباب المصروف المختلفة.','Electricity — Site A',optional);
+  add('lineAmount','invoice','Transaction Amount / Debit Amount','المبلغ الصافي المدين على حساب المصروف المحدد في السطر. مجموع السطور لازم يساوي صافي الفاتورة.','6,000 لموقع A و4,000 لموقع B من فاتورة صافيها 10,000.');
+  add('scenarioSelect','invoice','Training Scenario','مثال تدريب جاهز يملى الحقول بشكل مبدئي ويوضح الخطوة اللي بعدها. ممكن تبدأ من غير مثال وتدخل بياناتك.','فاتورة كهربا أو استلام جزئي أو دفعة مقدمة قبل الفاتورة.',optional);
+  // Supplier / Source / Receiving
+  add('supplierCode','invoice','Business Partner Code','كود فريد للمورد في سجل الأطراف التجارية. بيستخدم في الفواتير والسداد والتقارير.','BP-1004. اقترح التدريب رقم جديد لكن تقدر تغيره عند الإضافة.');
+  add('supplierName','invoice','Supplier Name','اسم المورد زي ما هو متفق عليه في العقد والفاتورة.','Al Noor Electrical Supplies');
+  add('supplierTax','invoice','VAT Registration No.','رقم التسجيل الضريبي الخاص بالمورد المسجل. لازم تطابقه مع الفاتورة والبيانات الرسمية عند الاستخدام الحقيقي.','رقم المورد الضريبي الموجود على الفاتورة.',conditional);
+  add('supplierTerms','invoice','Payment Terms','مدة السداد المتفق عليها مع المورد. التدريب بيضيف المدة لتاريخ الفاتورة عشان يطلع Due Date.','30 days أو Immediate أو 60 days.');
+  add('supplierSearch','invoice','Search Suppliers','بحث في سجل الموردين بالاسم أو الكود. اختار Choose لاستخدام المورد أو Edit لتعديل بياناته.','BP-1002 أو Al Noor',optional);
+  add('poType','invoice','Source Type','نوع مستند المطابقة اللي بتضيفه في التدريب. تقدر تختار شراء أو نقل أو تكلفة وصول.','Purchase Order لبضاعة من مورد.');
+  add('poCode','invoice','Source Number','رقم فريد للمستند المصدر زي أمر الشراء أو أمر النقل. تستخدمه في المطابقة بعد وصول الفاتورة.','PO-1003 أو FO-1003.');
+  add('poSupplier','invoice','Source Business Partner','المورد الموجود على المستند المصدر. الفاتورة لازم تتطابق مع نفس المورد.','Al Noor Office Supplies.');
+  add('poDesc','invoice','Source Description','وصف البضاعة أو الخدمة أو رسوم النقل/التخليص عشان تميز المستند.','Building materials — Site A.');
+  add('poAmount','invoice','Source Net Amount','صافي قيمة أمر الشراء أو المصدر بدون الضريبة. بيحدد الحد الأقصى لإجمالي المطابقات.','8,000 SAR صافي توريد.');
+  add('poDate','invoice','Order Date','تاريخ إنشاء أو إصدار أمر الشراء/المستند. تاريخ الاستلام لازم يكون بعده أو في نفس اليوم في التدريب.','2026-12-18.');
+  add('poInitialReceipt','invoice','Initial Goods Received','قيمة البضاعة المستلمة عند إنشاء أمر شراء تدريبي. اترك صفر لو البضاعة لسه موصلتش.','أمر 8,000 وتم استلام 4,000؛ اكتب 4000.',conditional);
+  add('orderSearch','invoice','Search Matching Sources','ابحث عن أمر أو مورد أو وصف مخزون أو خدمة. زر Choose يختار السجل، Receive يسجل استلام جديد.','PO-1001 أو Maintenance',optional);
+  add('receiptOrder','invoice','Purchase Order (Receipt)','الأمر المرتبط باستلام البضاعة. بيتحدد من الاختيار السابق.','PO-1002',automatic);
+  add('receiptAvailable','invoice','Still to Receive','الجزء من أمر الشراء اللي البضاعة لسه موصلتش عليه. الاستلام الجديد لازم ميعديهوش.','طلب 8,000 واستلام 4,000 → باقي 4,000.',automatic);
+  add('receiptAmount','invoice','New Receipt Net Amount','قيمة الشحنة اللي استلمتها دلوقتي قبل الضريبة. بتزود المستلم المتاح لمطابقة الفاتورة.','استلمت بضاعة صافيها 2,000 من باقي أمر 4,000.');
+  add('receiptDate','invoice','Receipt Date','تاريخ الاستلام الفعلي من المخازن أو الموقع، حسب سند الاستلام.','2026-12-18.');
+  add('receiptReference','invoice','Packing Slip / Receipt Number','رقم سند الاستلام أو إشعار التسليم من المورد/المخزن. بيميز كل دفعة استلام.','GRN-1002-A.');
+  // Bank
+  add('paymentType','bank','Type of Transaction','نوع حركة البنك. Payment لسداد فاتورة؛ Advance قبل الفاتورة؛ Unallocated بدون ربط؛ Journal لقيد مباشر.','Payment Transaction لسداد فاتورة كهرباء.');
+  add('paymentDocument','bank','Document (Bank)','رقم الحركة الداخلية في Cash Management. يربط سجل الدفع والتحويل بالمراجعة.','PAY-100003',automatic);
+  add('paymentDate','bank','Document Date','تاريخ حركة البنك من إيصال التحويل أو كشف الحساب. هو تاريخ تسجيل السداد الفعلي في التدريب.','2026-12-18.');
+  add('paymentSupplier','bank','Invoice-from/to Business Partner','المورد اللي خرج له التحويل. في حالة السداد لازم تختار نفس مورد الفاتورة، وفي Advance بتسجل الدفعة له بدون فاتورة.','BP-1001 — Saudi Electricity Company.',conditional);
+  add('bankAccount','bank','Bank / Bank Relation','علاقة أو حساب البنك داخل الشركة اللي خرج منه المبلغ. الكود الحقيقي حسب إعداد بنوك الشركة.','Al Rajhi Bank – SAR.');
+  add('paymentInvoice','bank','Invoice / Anticipated Document','مستند الفاتورة اللي بتسويها بالسداد الحالي. الدفع المقدم مش محتاج رقم فاتورة.','PI-100001 — الفاتورة المتبقي عليها 5,750 ريال.',conditional);
+  add('journalAccount','bank','Expense Ledger Account (Journal)','حساب المصروف المدين لو الحركة البنكية مصروف مباشر مسجل كـ Journal، من غير تسجيل فاتورة مورد في التدريب.','620100 — Transport Expense.',conditional);
+  add('paymentAmount','bank','Amount in Bank Currency','المبلغ الفعلي المحول من البنك. لسداد فاتورة اكتب جزء من الرصيد أو Full لسداد المتبقي بالكامل.','5,750 SAR سداد كامل أو 2,000 دفعة جزئية.');
+  add('paymentMethod','bank','Payment Method','طريقة تنفيذ الدفع اللي حصلت فعلاً، بتسهل مراجعة مستند البنك.','Bank transfer أو Cheque.');
+  add('paymentReference','bank','Reference / Bank Reference','رقم مرجع التحويل البنكي من الإيصال أو كشف الحساب لتسهيل المطابقة. التدريب يمنع تكرار المرجع لنفس البنك.','TRF-01852.');
+  add('paymentEvidence','bank','Bank transfer receipt / evidence','ملف إيصال التحويل أو صورة كشف الحساب اللي بتدعم الحركة. التدريب بيحفظ اسم الملف فقط.','Transfer-01852.pdf',optional);
+  add('bankSummaryDoc','bank','Invoice Document (Preview)','رقم الفاتورة المختارة للسداد أو رقم الحركة في حالة الدفعة المسبقة.','PI-100001',automatic);
+  add('bankTotal','bank','Original Invoice Amount','القيمة الإجمالية الأصلية للفاتورة المختارة، قبل خصم أي سداد سابق.','5,750 SAR',automatic);
+  add('bankPaid','bank','Previously Settled','المبالغ المباشرة والمخصصة من دفعات قديمة على نفس الفاتورة لحد دلوقتي.','تم سداد 2,000 قبل كده.',automatic);
+  add('bankBalance','bank','Outstanding Amount','جزء الفاتورة اللي لسه متسددش قبل الحركة الحالية.','5,750 − 2,000 = 3,750.',automatic);
+  add('bankCurrent','bank','Current Payment','المبلغ المقترح تسجله على البنك دلوقتي.','1,000 SAR من الباقي.',automatic);
+  add('bankRemaining','bank','New Balance / Credit Available','الرصيد المتوقع بعد تسجيل السداد أو الدفعة المقدمة المتاحة للتخصيص.','3,750 − 1,000 = 2,750. Advance جديد 20,000 يفضل متاح 20,000 قبل التخصيص.',automatic);
+  add('assignSupplier','bank','Business Partner (Assignment)','المورد اللي الدفعة القديمة رايحة له والفاتورة متسجلة عليه. لازم الطرف يكون واحد.','BP-1003 — Riyadh Maintenance Services.');
+  add('assignPayment','bank','Existing Advance / Unallocated Payment','مستند الدفع المسجل سابقاً اللي فيه جزء متاح لم تتم تسويته.','PAY-100002، رصيد دفعة مقدمة 20,000 ريال.');
+  add('assignInvoice','bank','Outstanding Invoice','الفاتورة المفتوحة لنفس المورد اللي عايز تسوي جزء منها أو كلها بالدفعة السابقة.','PI-100004 لمورد BP-1003.');
+  add('assignAmount','bank','Assignment Amount','قيمة تسوية من الرصيد المتاح على الدفعة السابقة للفاتورة. لا يتولد تحويل جديد للبنك.','دفعة متاحة 20,000، فاتورة مفتوحة 11,500 → Max = 11,500.');
+  add('assignDate','bank','Assignment Date','تاريخ التخصيص المحاسبي للدفعة القديمة للفاتورة. لازم يكون في نفس أو بعد تاريخ المستندين.','2026-12-18.');
+  add('assignSummary','bank','Assignment Preview','الحد المتاح على الدفعة ورصيد الفاتورة وأقل مبلغ بينهم. ده أقصى مبلغ تسمح تسويته، بدون حركة بنك جديدة.','20,000 رصيد الدفعة مع فاتورة 11,500 → أقصى تخصيص 11,500.',automatic);
+  add('bankHistoryPayment','bank','Payment Document','رقم حركة البنك المترحلة. اضغط رقم الفاتورة المرتبطة لفتح الاستعلام.','PAY-100001',automatic);
+  add('bankHistoryType','bank','Type / Invoice','نوع الحركة أو رقم الفاتورة المرتبطة بالسداد المسجل.','Payment Transaction أو Advance Payment.',automatic);
+  add('bankHistoryAmount','bank','Posted Amount','المبلغ اللي خرج فعلاً من البنك عند تسجيل الحركة. التخصيص المحاسبي اللاحق مش حركة بنك جديدة.','20,000 SAR في Advance Payment.',automatic);
+  add('advancePaid','bank','Paid (Advance)','المبلغ الأصلي للدفعة المقدمة أو الدفعة غير المخصصة اللي اتدفع للبنك سابقاً.','20,000 SAR.',automatic);
+  add('advanceAvailable','bank','Available Credit','جزء الدفعة القديمة اللي لسه مخصصتش لأي فاتورة ومتاح للتسوية.','دفعة 20,000 مخصص منها 11,500 → 8,500 متاح.',automatic);
+  // Customer receipts share Bank Transactions terminology and keep a dedicated AR ledger.
+  add('arReceiptDocument','bank','Receipt Document','رقم حركة التحصيل اللي النظام بيولده عند تسجيل المبلغ الداخل للبنك. هتلاقيه في سجل تحصيلات العملاء.','RCPT-100001.',automatic);
+  add('arReceiptType','bank','Type of Transaction — Receipt Transaction','اختيار Receipt Transaction يعني تسجيل مبلغ داخل لحساب البنك وتسوية فاتورة مبيعات موجودة لعميل.','العميل حول 2,000 ريال من فاتورة بـ10,000 ريال.',automatic);
+  add('arBank','bank','Bank / Bank Relation — Customer Receipt','حساب البنك اللي استقبل التحويل، زي الحساب اللي ظاهر في كشف البنك أو الإيصال.','Al Rajhi Bank – SAR.');
+  add('arReceiptDate','bank','Document Date — Customer Receipt','تاريخ التحويل الفعلي من العميل حسب كشف البنك. استخدم تاريخ في نفس يوم إصدار الفاتورة أو بعده، لحد تاريخ اليوم.','لو الفلوس ظهرت في البنك يوم 19 ديسمبر سجل 19 ديسمبر.');
+  add('arReceiptReference','bank','Bank Reference — Customer Receipt','اكتب رقم المرجع المسجل في كشف البنك عشان تقدر تطابق التحصيل وتمنع تسجيل نفس التحويل مرتين.','CR-01852.');
+  add('arCustomer','bank','Invoice-to Business Partner — Customer Receipt','اختار العميل المتسجل عليه حساب الفاتورة. كل عميل بتظهر له فواتيره المفتوحة.','CU-1001 — Al Noor Contracting.');
+  add('arInvoice','bank','Sales Invoice / Document','اختار مستند فاتورة المبيعات الصادرة اللي العميل بيحصلها. رصيد المستند هو أقصى مبلغ للتحصيل.','SI-100001 — SALES-1001 بمبلغ متبقي 10,000 ريال.');
+  add('arReceiptAmount','bank','Amount in Bank Currency — Customer Receipt','المبلغ اللي استلمته فعلاً من العميل. ينفع تحصيل جزء من الرصيد أو استخدام Full علشان تدخل المتبقي كله لو اتحول فعلاً.','2,000 ريال من فاتورة بـ10,000؛ الرصيد بعد التسجيل 8,000.');
+  add('arFilter','bank','Filter by Customer — Open Entries','اعرض فواتير وتحويلات عميل معين، أو All customers لكل بيانات التحصيل الموجودة في التدريب.','CU-1001 — Al Noor Contracting.',optional);
+  add('arCustomerCode','bank','Training Customer Code','كود فريد للعميل في بيانات التدريب. البرنامج يقترح رقم وتقدر تغيره قبل الحفظ.','CU-1002.');
+  add('arCustomerName','bank','Training Customer Name','اسم العميل اللي هتسجل باسمه فاتورة المبيعات التدريبية والتحصيلات.','Al Safa Trading.');
+  add('arInvoiceCustomer','bank','Invoice-to Business Partner — Training Invoice','العميل المستحق عليه مبلغ الفاتورة التدريبية اللي بتجهزها للتحصيل.','CU-1002 — Al Safa Trading.');
+  add('arSalesReference','bank','Sales Invoice Reference','رقم الفاتورة الصادرة اللي العميل يقدر يكتبه في مرجع الدفع. في التدريب لازم يكون مرجع مختلف لكل فاتورة.','SALES-1002.');
+  add('arSalesDate','bank','Sales Invoice Date','تاريخ إصدار فاتورة المبيعات. اختر تاريخ الإصدار الفعلي علشان يتراجع مع تاريخ التحويل.','2026-12-19.');
+  add('arSalesTotal','bank','Invoice Gross Amount','إجمالي فاتورة المبيعات المطلوب تحصيله، شامل الضريبة إذا كانت الفاتورة فيها ضريبة. اكتب الإجمالي جاهز.','10,000.00 SAR.');
+  add('arPreviewInvoice','bank','Sales Invoice — Receipt Preview','رقم فاتورة المبيعات اللي هتربط بيها التحصيل الحالي.','SI-100001.',automatic);
+  add('arPreviewTotal','bank','Original Sales Invoice Amount','القيمة الإجمالية الأصلية قبل أي تحصيل.','10,000.00 SAR.',automatic);
+  add('arPreviewCollected','bank','Previous Customer Receipts','مجموع التحصيلات المترحلة على نفس الفاتورة لحد دلوقتي.','2,000 ريال تم تحصيلها قبل التحويل الحالي.',automatic);
+  add('arPreviewBalance','bank','Open Sales Invoice Balance','المبلغ اللي لسه على العميل قبل إضافة التحصيل الجاري.','10,000 − 2,000 = 8,000 SAR.',automatic);
+  add('arPreviewCurrent','bank','Current Customer Receipt','المبلغ اللي انت كاتبه في سطر التحصيل الجاري.','1,000 ريال اتحولت المرة دي.',automatic);
+  add('arPreviewAfter','bank','Remaining after Customer Receipt','الرصيد اللي هيفضل على العميل بعد تسجيل التحصيل الحالي.','8,000 مفتوح − 1,000 تحصيل جاري = 7,000.',automatic);
+  add('arOpenStatus','bank','Customer Invoice Payment Status','Open قبل أول تحصيل، Partially paid لو جزء اتسدد والباقي مفتوح، وPaid لما الرصيد يوصل صفر.','تحصيل 2,000 من 10,000 → Partially paid.',automatic);
+  // Inquiry
+  add('inquirySearch','inquiry','Search','بحث حر في أرقام المستندات أو رقم فاتورة المورد أو الاسم والمرجع.','ELEC-1025 أو PI-100001',optional);
+  add('inquirySupplier','inquiry','Supplier Filter','اعرض فواتير مورد واحد، أو All suppliers للمراجعة الإجمالية.','Saudi Electricity Company.',optional);
+  add('inquiryStatus','inquiry','Payment Status Filter','فلتر الفواتير غير المسددة أو المسددة جزئياً أو بالكامل (أو الملغاة في التدريب).','Partially paid لرؤية الفواتير اللي باقي عليها مبلغ.',optional);
+  add('inquiryTotal','inquiry','Invoice Total (Filtered)','إجمالي الفواتير المعروضة حسب الفلتر الحالي، باستثناء الملغي في التدريب.','جمع إجماليات الفواتير 5,750 + 2,300 = 8,050.',automatic);
+  add('inquiryPaid','inquiry','Settled on Invoices','مجموع التسويات المباشرة والتخصيصات على الفواتير المعروضة.','دفعة 2,000 مباشرة + تخصيص 1,000 = 3,000.',automatic);
+  add('inquiryOutstanding','inquiry','Outstanding Balance','إجمالي الرصيد المفتوح للفواتير اللي ظاهرة بعد الفلترة.','8,050 إجمالي − 3,000 تسويات = 5,050.',automatic);
+  add('inquiryDocument','inquiry','Invoice Document','رقم المستند المسجل في النظام. اضغط السطر للتفاصيل والتوزيع وسجل المدفوعات.','PI-100001.',automatic);
+  add('inquiryPartner','inquiry','Business Partner','اسم المورد المرتبط بالمستند. ده الطرف اللي عليك له التزام.','Saudi Electricity Company.',automatic);
+  add('inquiryTypeCol','inquiry','Invoice Type (Inquiry)','نوع الفاتورة اللي اتسجلت في Purchase Invoice Entry.','Cost Invoice أو PO Invoice.',automatic);
+  add('inquiryGrossCol','inquiry','Total (SAR)','الإجمالي الأصلي للفاتورة شامل ضريبة القيمة المضافة.','5,750 SAR.',automatic);
+  add('inquiryPaidCol','inquiry','Paid / Settled (SAR)','المبالغ المسددة مباشرة أو المخصصة من دفعة قديمة للفاتورة.','2,000 SAR.',automatic);
+  add('inquiryBalanceCol','inquiry','Invoice Balance (SAR)','المبلغ اللي لسه مستحق للمورد على الفاتورة، بعد التخصيصات والمدفوعات.','5,750 − 2,000 = 3,750 SAR.',automatic);
+  add('inquiryStatusCol','inquiry','Payment Status','حالة السداد حسب الرصيد. Paid لما الرصيد صفر، Partially paid لو فيه دفعة وباقي، Unpaid لو لسه مفيش سداد.','Partially paid عند سداد 2,000 من 5,750.',automatic);
+  add('inquiryNet','inquiry','Net Invoice','مبلغ الفاتورة الصافي قبل الضريبة زي ما ترحل.','5,000 SAR.',automatic);
+  add('inquiryTax','inquiry','Invoice Tax','ضريبة الفاتورة المحسوبة بكودها وقت التسجيل.','750 SAR عند 15% من 5,000.',automatic);
+  add('inquiryExternal','inquiry','Supplier Invoice (Inquiry)','رقم الفاتورة الخارجي من المورد الموجود على مستنده.','ELEC-1025',automatic);
+  add('inquiryDate','inquiry','Invoice Date (Inquiry)','تاريخ إصدار فاتورة المورد المسجلة.','2026-12-18',automatic);
+  add('inquiryDue','inquiry','Due Date (Inquiry)','تاريخ استحقاق دفع الفاتورة. راجعه عند ترتيب دفعات الموردين.','2027-01-17',automatic);
+  add('inquiryReference','inquiry','Reference (Inquiry)','الوصف المسجل على فاتورة المورد.','Office electricity bill',automatic);
+  add('inquirySource','inquiry','Matching Source','المستند اللي اتطابقت عليه الفاتورة إذا كانت مرتبطة بأمر شراء أو نقل أو تكاليف.','PO-1001. فارغ في Cost Invoice.',automatic);
+  add('inquiryEvidence','inquiry','Evidence Filename','اسم الملف الذي تم اختياره لإثبات الفاتورة، وهو مرجع تدريبي فقط.','Electricity-Dec.pdf',automatic);
+  add('inquiryOpen','inquiry','Open Invoices','مجموع الرصيد المستحق لجميع فواتير المورد في جدول Supplier balances.','لو عليه فاتورتين باقي 750 و2,000 → 2,750 SAR.',automatic);
+  add('inquiryCredit','inquiry','Unassigned Credit','دفعات المورد المقدمة أو غير المخصصة اللي لسه ما اتربطتش بفاتورة.','دفعة 20,000 بعد تخصيص 11,500 → 8,500 SAR.',automatic);
+  add('inquiryPaymentLine','inquiry','Payment / Date','رقم وتاريخ حركة السداد المباشر أو تخصيص دفعة قديمة. بيساعدك تتبع التسويات.','PAY-100001 أو AS-100001',automatic);
+  add('inquiryPaymentAmount','inquiry','Payment Amount','المبلغ اللي خرج من الرصيد المفتوح للفاتورة في حركة السداد/التخصيص.','5,000 SAR، بدون خصم بنكي جديد لو Assigned.',automatic);
+  add('journalLedger','inquiry','Account (Journal Preview)','حساب الأستاذ في القيد التدريبي. القيد الحقيقي حسب دليل حسابات الشركة.','210100 — Accounts Payable.',automatic);
+  add('journalDebit','inquiry','Debit','قيمة الطرف المدين في القيد. عند تسجيل فاتورة مصروف، الحساب المدين هو المصروف وضريبة المدخلات إن كانت قابلة للخصم.','مدين مصروف 10,000 ومدين ضريبة 1,500.',automatic);
+  add('journalCredit','inquiry','Credit','قيمة الطرف الدائن في القيد، عند تسجيل الفاتورة الدائن هو حساب المورد؛ عند السداد بنك.','دائن المورد 11,500 أو دائن البنك عند التحويل.',automatic);
+  // Video fields not simulated: set expectations explicitly
+  const doc=(key,tab,name,purpose,example,requirement=conditional)=>add(key,tab,name,purpose,example,requirement,true);
+  doc('docInvoice','invoice','Invoice (Transaction Type / Document Number)','كود نوع المستند ورقم التسلسل المستخدم لتحديد فاتورة الشراء في الشركة المالية. بيتحدد حسب إعداد دفتر الأستاذ.','APP / 1000001');
+  doc('docOrder','invoice','Order','رقم أمر الشراء الخاص بالمواد أو الخدمة، يُستخدم عند المطابقة مع الشراء. في Cost Invoice غير مرتبط بأمر شراء.','PO-1001');
+  doc('docPacking','invoice','Packing Slip','رقم إشعار الشحن/التسليم اللي بيساعد في تحديد استلام معين للمطابقة.','GRN أو PS-8821');
+  doc('docLoad','invoice','Load','رقم مجموعة التحميل في الشحن. ممكن يستخدم في فواتير النقل حسب نوع المستند.','LOAD-1001');
+  doc('docShipment','invoice','Shipment','رقم الشحنة المستخدمة لتتبع حركة البضاعة وتكاليف النقل.','SHIP-2401');
+  doc('docFreightCluster','invoice','Freight Order Cluster','رقم مجموعة أوامر النقل المرتبطة عند المطابقة أو احتساب أتعاب الشحن.','FRC-00024');
+  doc('docCustoms','invoice','Customs Invoice','مؤشر فاتورة جمركية لما إعداد النظام والمستند يخصوا رسوم الجمارك.','فاتورة تخليص جمركي حسب الإجراء.');
+  doc('docOccurrences','invoice','Number of Occurrences','عدد مرات وجود رقم فاتورة المورد في النظام، للمراجعة قبل التسجيل.','0000 لو مفيش تكرار ظاهر.',automatic);
+  doc('docStatus','invoice','Invoice Status','حالة معالجة الفاتورة في دورة الحسابات الدائنة. الحالة بتتغير حسب التسجيل والموافقة والمطابقة.','Registered في الفيديو. الدفع الفعلي ليه رصيد مستقل.',automatic);
+  doc('docBudget','invoice','Budget Status','نتيجة التحقق من الميزانية لو مفعلة للشركة.','Not Applicable في مثال الفيديو.',automatic);
+  doc('docAmountHC','invoice','Amount in HC','قيمة مبلغ الفاتورة بالعملة المحلية/الأساسية للشركة بعد التحويل من عملة الفاتورة.','USD أو SAR حسب Home Currency.',automatic);
+  doc('docRateDeterminer','invoice','Rate Determiner','الاختيار اللي بيحدد تاريخ أو أساس سعر الصرف عند التحويل.','Document Date في مثال الفيديو.');
+  doc('docExchangeRateType','invoice','Exchange Rate Type','نوع سعر الصرف الذي تحدده الشركة لاختيار سعر من جداول العملات، مثل سعر شراء أو سعر محاسبي.','نوع سعر صرف الشركة.');
+  doc('docCurrencyRate','invoice','Currency Rate','معامل تحويل عملة الفاتورة لعملة الشركة عند الحاجة.','1.000000 لو نفس العملة.',automatic);
+  doc('docTaxLevel','invoice','Level of Tax Calculation','مستوى حساب الضريبة حسب إعدادات الفاتورة، على رأس الفاتورة أو الأسطر.','Invoice Header في الفيديو.');
+  doc('docTaxCountry','invoice','Tax Country / Code','الدولة وكود الضريبة حسب تسجيل الضريبة ونوع العملية وإعدادات الشركة.','SA / VAT15 مثال تدريبي.');
+  doc('docTaxHC','invoice','Tax Amount in HC','قيمة الضريبة محولة لعملة الشركة الأساسية وقت التسجيل.','1,500 SAR لو نفس العملة.',automatic);
+  doc('docOriginalInvoice','invoice','Original Invoice','مرجع الفاتورة الأصلية عند تسجيل مستند مرتبط بها زي Credit Note أو تصحيح حسب الحالة.','رقم مستند الفاتورة الأصلية.');
+  doc('docEnterpriseUnit','invoice','Enterprise Unit','وحدة أعمال أو تنظيم مالي لتحليل الحسابات حسب هيكل الشركة ودليل الحسابات.','وحدة Construction أو Site A.');
+  doc('docProductLine','invoice','Product Line','بعد تحليلي للمنتجات والخدمات لو مطلوب على حساب الأستاذ.','Materials أو Equipment.');
+  doc('docLineBusiness','invoice','Line of Business','قطاع النشاط اللي بيتحمل المصروف حسب التقسيم والتحليل المالي.','Contracting أو Maintenance.');
+  doc('docInvoiceLines','invoice','Invoice Lines','سطور الأصناف أو الخدمات المرتبطة بفاتورة شراء. التفاصيل والمطابقة تعتمد على نوع الفاتورة.','Item A — 10 units.');
+  doc('docTaxLines','invoice','Tax Lines','تفاصيل الضريبة لو معالجة الفاتورة بتتطلب حساب على أكثر من كود/سطر.','VAT code and base amount.');
+  doc('docAdditionalCosts','invoice','Additional Costs','تكاليف إضافية تتعلق بالعملية حسب النوع والإعداد.','رسوم شحن أو تخليص مرتبطة بالمشتريات.');
+  doc('docMatchedLines','invoice','Matched Lines','الأسطر المتطابقة بين الفاتورة وأمر الشراء أو استلام البضاعة.','سطر مشتريات مطابق باستلام محدد.',automatic);
+  doc('docPaymentSchedule','invoice','Payment Schedule','جدول مواعيد الأقساط والقيم لو شروط الدفع بتقسم الفاتورة إلى دفعات مستحقة.','دفعة 50% بعد 30 يوم و50% بعد 60 يوم.');
+  doc('docCompany','bank','Company Number','رقم الشركة المالية المسجل فيها المستند البنكي. بيتحدد حسب الشركة النشطة وسياق الحركة.','3201 في لقطة الفيديو.',automatic);
+  doc('docBankLine','bank','Line','تسلسل السطر داخل مستند البنك. ممكن المستند يحتوي على عدة أسطر دفع/قبض.','1، 2، 3.',automatic);
+  doc('docSchedule','bank','Schedule','رقم سطر جدول الأقساط لو الفاتورة متقسمة لمواعيد دفع.','القسط رقم 1.');
+  doc('docSeriesNo','bank','Series No.','رقم السلسلة عند استخدام مستندات أو تسويات مرتبطة بسلسلة محددة.','السلسلة طبقاً لإعداد LN.');
+  doc('docPaymentStatus','bank','Payment Document Status','حالة مستند الدفع المتوقع في إجراءات التسوية المتوقعة، حسب نوع الحركة.','حالة Anticipated Payment/Reconciliation، مش رصيد تسوية فاتورة المورد.',automatic);
+  doc('docCurrencyRateBank','bank','Currency / Rate','عملة الحركة البنكية وسعر الصرف لو عملة البنك أو المستند مختلفة.','SAR / 1.000000.');
+  doc('docPayTo','bank','Pay-to / Pay-by Business Partner','الطرف اللي بيتلقى الدفع أو يدفع فعلياً لو مختلف عن جهة الفاتورة وفق بيانات المورد أو العميل.','Pay-to supplier في الصرف.');
+  doc('docBankTax','bank','Tax Country / Code (Bank)','الدولة وكود الضريبة لو نوع الحركة وإعدادات الشركة محتاجين حساب ضريبة على دفعة مقدمة أو قبض.','كود الضريبة الصحيح عند إجراء Advance لو معمول له إعداد.');
+  doc('docBankDebitCredit','bank','Debit / Credit','تحديد طرف القيد في الحركة البنكية حسب الإجراء، ويظهر حسب نوع الحركة ولا سيما Journal.','في مصروف مباشر مدين حساب المصروف ودائن البنك.');
+  doc('docCashReason','bank','Cash Flow Reason','سبب/تصنيف التدفق النقدي المستخدم لتقارير التدفقات لو مطلوب حسب إعداد الشركة.','Operating — Suppliers.');
+  doc('docDeductions','bank','Deductions','خصومات أو فروق دفع مسموحة في إجراءات التسوية لو مستند أو إعداد الشركة يتيحها. لازم تعالجها بالحسابات والسياسة المناسبة.','خصم دفع مبكر وفق شروط المورد.');
+  doc('docOpeningBalance','bank','Opening / Closing Bank Balance','رصيد البنك في بداية ونهاية المستند أو الفترة حسب نوع دفتر البنك وحركة المطابقة.','مطابقة كشف الحساب البنكي.');
+  doc('docInquiryOpen','inquiry','Open Entries','استعراض المستندات المفتوحة بالرصيد المتبقي حسب نوع الحساب، للمورد في AP وللعميل في AR.','رصيد فاتورة مورد لم تسدد بالكامل.');
+  doc('docInquiryCurrency','inquiry','Invoice / Home Currency','عرض المبلغ بعملة الفاتورة وبالعملة المحلية للشركة حسب إعداد العملات.','SAR Amount وAmount in HC.');
+
+  // Conceptual ERP groups. Reposition the existing controls without changing their IDs or accounting logic.
+  function group(title,ids,className=''){
+    const container=el('div','erp-group '+className);
+    container.append(el('h3','',title));
+    const grid=el('div','form-grid');
+    for(const id of ids){const field=q(id)?.closest('.field');if(field)grid.append(field);}
+    container.append(grid);return container;
+  }
+  const invoiceSection=q('invoiceType').closest('.section');
+  const invoiceGroups=el('div','erp-groups');
+  const invoiceSideStack=el('div','group-stack');
+  const apTabs=invoiceSection.querySelector('.ws-view-tabs');
+  const apPanes=Array.from(invoiceSection.querySelectorAll('[data-ap-pane]'));
+  invoiceSideStack.append(group('Amounts',['currency','netAmount','grossAmount','apAmountHC']),group('Tax Details',['taxCode','apTaxAmount','apTaxAmountHC','apUnassigned']));
+  invoiceGroups.append(
+    group('General / Invoice Data',['invoiceDocument','invoiceType','invoiceSupplier','supplierInvoice','invoiceReference','apHoldReason','invoiceDate','dueDate','apInvoiceStatus','apBudgetStatus','apInvoiceOccurrences','invoiceEvidence'],'general-group'),
+    invoiceSideStack
+  );
+  const orderInfo=el('div','compact-note');
+  orderInfo.id='orderHelpNote';orderInfo.innerHTML='Order / Matching: Cost Invoice — not applicable. <button class="help-btn" type="button" data-help-key="docOrder" aria-label="Explain Order">?</button>';
+  invoiceSideStack.append(group('Order',['apPackingSlip','apLoad','apShipment','apFreightCluster','apOriginalInvoice']),orderInfo);
+  invoiceSection.replaceChildren(invoiceGroups,apTabs,...apPanes);
+  invoiceSection.closest('.panel').querySelector('.panel-title').firstChild.nodeValue='Invoice Data / General & Amounts';
+  function orderNote(){orderInfo.hidden=q('invoiceType').value!=='cost';}
+  q('invoiceType').addEventListener('change',orderNote);new MutationObserver(orderNote).observe(q('poPanel'),{attributes:true,attributeFilter:['hidden']});orderNote();
+  const bankSection=q('paymentType').closest('.section');
+  const bankGroups=el('div','erp-groups');
+  bankGroups.append(group('Bank Details / Document',['paymentDocument','bankAccount','paymentDate']),
+                    group('Lines / Payment Data',['paymentType','paymentSupplier','paymentInvoice','journalAccount','paymentAmount','paymentMethod','paymentReference','paymentEvidence'],'general-group'));
+  bankSection.replaceChildren(bankGroups);
+  bankSection.closest('.panel').querySelector('.panel-title').textContent='Bank Details & Lines';
+  const fieldLabel=(id,text)=>{const label=document.querySelector('label[for="'+id+'"]');if(label)label.textContent=text;};
+  fieldLabel('invoiceDocument','Invoice / Document');fieldLabel('paymentDate','Document Date');
+  fieldLabel('paymentSupplier','Invoice-from/to Business Partner');fieldLabel('paymentInvoice','Invoice / Anticipated Document');
+  fieldLabel('bankAccount','Bank / Bank Relation');fieldLabel('paymentAmount','Amount in Bank Currency (SAR)');
+  q('summaryDoc').closest('.panel').querySelector('.panel-title').textContent='Miscellaneous / Invoice Summary';
+  q('lineBody').closest('.panel').querySelector('.panel-title').firstChild.nodeValue='Transactions / Accounting Distribution';
+  // Two distinct educational tools on each tab: contextual help and original reference extracts.
+  const dockFields={invoice:'invoiceType',bank:'paymentType',inquiry:'inquirySearch'};
+  const fieldButtons={};
+  const activeTab=()=>document.querySelector('.tab[aria-selected="true"]')?.dataset.tab||'invoice';
+  function button(text,className='btn small'){const node=el('button',className,text);node.type='button';return node;}
+  function addHelpDock(tab,guide){
+    const dock=el('div','help-dock');
+    dock.id='helpDock-'+tab;
+    const dockTitle=el('strong','','Field help');const description=el('p','','');description.dir='rtl';
+    const more=button('Explain field','btn small');more.addEventListener('click',()=>showHelp(dockFields[tab]));
+    dock.append(dockTitle,description,more);guide.after(dock);
+    fieldButtons[tab]={dockTitle,description};
+  }
+  for(const tab of ['invoice','bank','inquiry']){
+    const page=q('page-'+tab),toolbar=page.querySelector('.toolbar');
+    const references=button('Video references','btn reference-trigger');references.dataset.referenceTab=tab;
+    const dictionary=button('Field dictionary','btn');dictionary.dataset.dictionaryTab=tab;
+    toolbar.insertBefore(references,toolbar.firstChild);toolbar.insertBefore(dictionary,references.nextSibling);
+    addHelpDock(tab,page.querySelector('.guide'));
+  }
+  dockFields.receipts='arReceiptType';
+  addHelpDock('receipts',q('bankReceiptView').querySelector('.guide'));
+  const receiptsOpen=()=>q('page-bank').dataset.bankMode==='receipts';
+  function updateDock(key){
+    const item=help[key];if(!item)return;
+    // Assign dialog fields may also be used while viewing invoice inquiry.
+    const current=activeTab();
+    const tab=current==='bank'&&receiptsOpen()?'receipts':current;
+    dockFields[tab]=key;
+    fieldButtons[tab].dockTitle.textContent=item.name;
+    fieldButtons[tab].description.textContent=item.purpose;
+  }
+  for(const tab of ['invoice','bank','inquiry','receipts']){
+    const item=help[dockFields[tab]];
+    fieldButtons[tab].dockTitle.textContent=item.name;fieldButtons[tab].description.textContent=item.purpose;
+  }
+  function makeDialog(id,extra){
+    const dialog=el('dialog','dialog '+extra);dialog.id=id;document.body.append(dialog);return dialog;
+  }
+  const detailDialog=makeDialog('fieldHelpDialog','help-dialog');
+  detailDialog.innerHTML='<header class="dialog-header"><div><h2 id="fieldHelpTitle"></h2><span id="fieldHelpTag" class="field-tag"></span></div><button type="button" id="closeFieldHelp" class="btn small">Close</button></header><div class="dialog-body"><p dir="rtl" class="field-detail" id="fieldPurpose"></p><div class="field-meta"><div dir="rtl"><strong>مثال عملي</strong><span id="fieldExample"></span></div><div dir="rtl"><strong>طريقة الإدخال</strong><span id="fieldRequirement"></span></div></div><p id="fieldSourceNote" class="hint" dir="rtl"></p><div class="help-reference-action"><button class="btn reference-trigger" type="button" id="fieldReferenceLink">شوف المرجع المرتبط بالحقل</button></div></div>';
+  q('closeFieldHelp').addEventListener('click',()=>detailDialog.close());
+  let currentHelpKey='invoiceType';
+  function showHelp(key){
+    const item=help[key];if(!item)return;
+    currentHelpKey=key;
+    updateDock(key);
+    q('fieldHelpTitle').textContent=item.name;
+    q('fieldHelpTag').textContent=item.docs?'Video reference / Documentation only':'Practice field';
+    q('fieldHelpTag').classList.toggle('reference-only',item.docs);
+    q('fieldPurpose').textContent=item.purpose;q('fieldExample').textContent=item.example;
+    q('fieldRequirement').textContent=item.requirement;
+    q('fieldSourceNote').textContent=item.docs?'الخانة موجودة في إجراءات Infor LN الفعلية أو لقطات المرجع. الشرح تعليمي، والمحاكي لا يدخل بياناتها.':'الحقل مرتبط بالبيانات أو نتيجة الحساب داخل المحاكي.';
+    if(!detailDialog.open)detailDialog.showModal();
+  }
+  function createHelpButton(key){
+    const item=help[key],trigger=button('?','help-btn');
+    trigger.dataset.helpKey=key;trigger.setAttribute('aria-label','Explain '+item.name);trigger.title='شرح '+item.name;
+    return trigger;
+  }
+  // Place a keyboard-focusable affordance immediately adjacent to every current form label.
+  document.querySelectorAll('label[for]').forEach(label=>{
+    const key=label.htmlFor;
+    if(!help[key])return;
+    const linked=q(key);if(linked)linked.dataset.fieldHelp=key;
+    if(label.classList.contains('required')||label.closest('.field')){
+      const wrap=el('div','label-heading');
+      label.before(wrap);wrap.append(label,createHelpButton(key));
+    }else label.after(createHelpButton(key));
+  });
+  // Summary values use the direct ID; put the question beside the visible caption.
+  const summaryKeys=['summaryDoc','summaryNet','summaryTax','summaryEntered','summaryUnassigned','summaryTotal','poDescription','poTotal','poAvailable','poReceived','poReceivedRemaining','invoiceStatus','bankSummaryDoc','bankTotal','bankPaid','bankBalance','bankCurrent','bankRemaining','assignSummary','inquiryTotal','inquiryPaid','inquiryOutstanding','arPreviewInvoice','arPreviewTotal','arPreviewCollected','arPreviewBalance','arPreviewCurrent','arPreviewAfter'];
+  for(const key of summaryKeys){
+    const field=q(key);if(!field)continue;
+    field.dataset.fieldHelp=key;
+    if(field.previousElementSibling&&field.previousElementSibling.tagName==='SPAN'&&key!=='summaryEntered')field.previousElementSibling.append(createHelpButton(key));
+    else field.after(createHelpButton(key));
+  }
+  const dynamicFieldKeys={'.line-account':'lineAccount','.line-dimension':'lineDimension','.line-reference':'lineReference','.line-amount':'lineAmount'};
+  function getFieldKey(target){
+    if(target.dataset?.fieldHelp)return target.dataset.fieldHelp;
+    for(const [selector,key] of Object.entries(dynamicFieldKeys))if(target.matches?.(selector))return key;
+    return null;
+  }
+  document.addEventListener('focusin',event=>{const key=getFieldKey(event.target);if(key)updateDock(key);});
+  document.addEventListener('click',event=>{
+    const trigger=event.target.closest('[data-help-key]');
+    if(!trigger)return;
+    event.preventDefault();event.stopPropagation();showHelp(trigger.dataset.helpKey);
+  },true);
+  const headKeys={
+    lineBody:['lineNumber','lineAccount','lineDimension','lineReference','lineAmount',null],
+    recentInvoiceBody:['inquiryDocument','inquiryPartner','inquiryTypeCol','inquiryGrossCol','inquiryBalanceCol','inquiryStatusCol'],
+    paymentHistory:['bankHistoryPayment','bankHistoryType','bankAccount','paymentDate','bankHistoryAmount'],
+    advanceBody:['bankHistoryPayment','paymentSupplier','advancePaid','advanceAvailable','assignPayment'],
+    inquiryBody:['inquiryDocument','inquiryPartner','inquiryTypeCol','inquiryGrossCol','inquiryPaidCol','inquiryBalanceCol','inquiryStatusCol'],
+    supplierBalances:['inquiryPartner','inquiryOpen','inquiryCredit','assignSupplier'],
+    supplierManagerBody:['supplierCode','supplierName','supplierTerms','supplierSearch'],
+    orderManagerBody:['poCode','poSupplier','poAmount','poReceived','poAvailable','purchaseOrder'],
+    arInvoiceBalances:['arInvoice','arCustomer','arSalesDate','arPreviewTotal','arPreviewCollected','arPreviewBalance','arOpenStatus',null],
+    arReceiptHistory:['arReceiptReference','arCustomer','arInvoice','arBank','arReceiptDate','arReceiptAmount']
+  };
+  function addHeadHelp(header,key){
+    if(!key||!header||header.dataset.helpApplied)return;
+    header.dataset.helpApplied='true';header.append(createHelpButton(key));
+  }
+  for(const [id,keys] of Object.entries(headKeys)){
+    const tbody=q(id);if(!tbody)continue;
+    tbody.closest('table').querySelectorAll('thead th').forEach((header,index)=>addHeadHelp(header,keys[index]));
+  }
+  const inquiryHelpLabels={
+    'Net invoice':'inquiryNet','Invoice total':'inquiryGrossCol','Total settled':'inquiryPaidCol',
+    'Supplier invoice':'inquiryExternal','Invoice type':'inquiryTypeCol','Invoice date':'inquiryDate',
+    'Due date':'inquiryDue','Reference':'inquiryReference','Matching source':'inquirySource','Evidence filename':'inquiryEvidence',
+    'Balance':'inquiryBalanceCol','Document':'inquiryDocument'
+  };
+  function decorateInquiry(){
+    const container=q('inquiryDetail');
+    container.querySelectorAll('.summary-caption,.summary-list .item>span,.details-grid>div>span').forEach(label=>{
+      const name=label.textContent.trim(),key=inquiryHelpLabels[name]||(name.startsWith('Tax (')?'inquiryTax':null);
+      if(key&&!label.dataset.helpApplied){label.dataset.helpApplied='true';label.append(createHelpButton(key));}
+    });
+    const balanceHeading=container.querySelector('.summary-total');
+    if(balanceHeading&&!balanceHeading.dataset.helpApplied){balanceHeading.dataset.helpApplied='true';balanceHeading.append(createHelpButton('inquiryBalanceCol'));}
+    container.querySelectorAll('table thead th').forEach(header=>{
+      const text=header.textContent.trim();
+      const key={'Ledger account':'lineAccount','Matching source':'purchaseOrder','Net (SAR)':'inquiryNet','Payment / date':'inquiryPaymentLine','SAR':'inquiryPaymentAmount','Account':'journalLedger','Debit':'journalDebit','Credit':'journalCredit'}[text];
+      addHeadHelp(header,key);
+    });
+  }
+  decorateInquiry();
+  new MutationObserver(decorateInquiry).observe(q('inquiryDetail'),{childList:true,subtree:true});
+  // Searchable glossary, filtered by active page. Assignment and invoice inquiry fields are cross-referenced.
+  let dictionaryTab='invoice';
+  const dictionary=makeDialog('fieldDictionaryDialog','dictionary-dialog');
+  dictionary.innerHTML='<header class="dialog-header"><h2 id="dictTitle">Field dictionary</h2><p class="hint">كل خانة ليها مثال وبيان إذا كانت موجودة في المحاكي أو في مرجع الفيديو فقط.</p></header><div class="dialog-body"><div class="dictionary-top"><div class="field"><label for="dictionarySearch">Search fields / ابحث باسم الحقل</label><input id="dictionarySearch" type="search" placeholder="e.g. Amount, Packing Slip, ضريبة"></div><label class="dict-filter"><input type="checkbox" id="docsOnly"> Video/reference fields only</label></div><div class="dictionary-list" id="dictionaryList"></div></div><div class="dialog-actions"><span id="dictCount" class="ref-caption" style="margin-right:auto"></span><button type="button" class="btn" id="closeDictionary">Close</button></div>';
+  const tabNames={invoice:'Purchase Invoice Entry',bank:'Bank Transactions',inquiry:'Invoice Inquiry'};
+  function renderDictionary(){
+    const search=q('dictionarySearch').value.toLowerCase().trim();
+    const docsOnly=q('docsOnly').checked;
+    const entries=Object.values(help).filter(item=>(item.tab===dictionaryTab||(dictionaryTab==='inquiry'&&item.key.startsWith('assign')))&&(!docsOnly||item.docs)&&(!search||[item.name,item.purpose,item.example].some(value=>value.toLowerCase().includes(search))));
+    q('dictionaryList').replaceChildren();
+    for(const item of entries){
+      const row=button('','dictionary-entry');row.dataset.helpKey=item.key;
+      const title=el('strong','',item.name),preview=el('span','',item.purpose);preview.dir='rtl';
+      const status=el('span','field-tag'+(item.docs?' reference-only':''),item.docs?'Reference only':'Practice');
+      row.append(title,preview,status);q('dictionaryList').append(row);
+    }
+    if(!entries.length)q('dictionaryList').append(el('div','empty','No matching fields'));
+    q('dictCount').textContent=entries.length+' fields';
+  }
+  function openDictionary(tab){
+    dictionaryTab=tab;q('dictTitle').textContent=tabNames[tab]+' — Field Dictionary';q('dictionarySearch').value='';q('docsOnly').checked=false;renderDictionary();dictionary.showModal();
+  }
+  q('dictionarySearch').addEventListener('input',renderDictionary);
+  q('docsOnly').addEventListener('change',renderDictionary);
+  q('closeDictionary').addEventListener('click',()=>dictionary.close());
+  const sourceLink={invoice:'https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/acp/tfacp2600m000.html',bank:'https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/cmg/tfcmg2500m000.html',inquiry:'https://docs.infor.com/ln/2026.x/en-us/lnolh/tfolh/help/tf/acp/tfacp2560m000.html'};
+  // Existing video's annotated educational extracts, separate from the interactive training form.
+  const root='assets/references/';
+  const galleryItems={
+    invoice:[
+      ['cost-invoice/02-full-cost-invoice-screen.png','Cost Invoice — full frame','لقطة فيديو مشروحة لشاشة Purchase Invoice Entry (tfacp2600m000) من عرض PCG.'],
+      ['cost-invoice/03-cost-invoice-header.png','Invoice Header / General','حقول نوع الفاتورة والمورد ورقم المورد والتاريخ من عرض PCG.'],
+      ['cost-invoice/04-cost-amount-and-tax.png','Amounts & Tax Details','لقطة مرجعية لمبلغ الفاتورة والضريبة في Infor LN.'],
+      ['cost-invoice/05-transactions-cost-distribution.png','Transactions / Ledger Account','صورة مرجعية للأسطر المحاسبية وحساب الأستاذ ومراكز التكلفة.'],
+      ['cost-invoice/07-check-summary-finalize.png','Summary & Finalize','مرجع مراجعة Amount Unassigned والترحيل.'],
+      ['purchase-order-matching/11-purchase-invoice-full.png','Purchase Order Invoice','لقطة شاشة تسجيل فاتورة مرتبطة بأمر شراء.'],
+      ['purchase-order-matching/13-matching-full-screen.png','Order / Receipt Matching','لقطة مرجعية لمطابقة الفاتورة مع الاستلام أو أمر الشراء.'],
+      ['purchase-order-matching/02-purchase-order-full-screen.png','Purchase Order — related session','لقطة مرجعية مستقلة لشاشة أمر الشراء، مرتبطة بالخطوة قبل الفاتورة.'],
+      ['supplier-advance/01-supplier.png','Supplier / Business Partner','مرجع إعداد المورد قبل تسجيل الفاتورة أو الدفعة.']
+    ],
+    bank:[
+      ['bank-transactions/01-open-bank-transactions.png','Bank Transactions — opening screen','لقطة مرجعية لفتح Bank Transactions (tfcmg2500m000) من Transactions.'],
+      ['bank-transactions/02-main-toolbar-buttons.png','Bank toolbar & actions','لقطة فيديو مشروحة للأوامر الأساسية.'],
+      ['bank-transactions/05-lines-tab-and-columns.png','Lines and field columns','لقطات الفيديو للحقول داخل أسطر البنك، بما يشمل نوع الحركة والعملة والمرجع.'],
+      ['bank-transactions/07-transaction-types-in-and-out.png','Receipt and Payment Transaction types','أمثلة الفيديو لأنواع الحركات البنكية في القبض والصرف.'],
+      ['bank-transactions/08-invoice-picker-dialog.png','Open Entries — AR receipt example','مثال فيديو لاختيار مستند عميل في الحسابات المدينة (AR). يفيد في فهم شكل البحث، ومرجع شاشة المورد AP مختلف.'],
+      ['bank-transactions/10-save-finalize-and-check.png','Save & Finalize','مرجع لتسجيل الحركة والترحيل والمراجعة.'],
+      ['supplier-advance/03-advance-payment.png','Advance Payment','مرجع الدفعة المقدمة للمورد قبل الفاتورة.']
+    ],
+    inquiry:[
+      ['bank-transactions/08-invoice-picker-dialog.png','Related reference — Open Entries (AR)','لقطة فعلية من اختيار مستند عميل في Accounts Receivable. دي مش شاشة Purchase Invoice Inquiry (AP) tfacp2600m100.'],
+      ['cost-invoice/07-check-summary-finalize.png','Related reference — invoice summary','لقطة مرجعية لملخص تسجيل Cost Invoice والـAmount Unassigned قبل الترحيل. الرصيد المستحق بعد الترحيل شيء منفصل.'],
+      ['supplier-advance/06-apply-invoice.png','Illustrated scenario — applying advance','رسم/سيناريو توضيحي لتسوية دفعة المورد مع الفاتورة. مش لقطة فيديو لشاشة Inquiry الأصلية.']
+    ]
+  };
+  let galleryTab='invoice',galleryIndex=0;
+  const gallery=makeDialog('videoReferenceDialog','gallery-dialog');
+  gallery.innerHTML='<header class="dialog-header"><div><h2 id="galleryHeading">Video references</h2><p class="hint" dir="rtl" id="galleryMessage"></p></div><button type="button" class="btn" id="closeGallery">Close</button></header><div class="dialog-body"><div class="gallery-controls"><button type="button" class="btn small" id="galleryPrev">← Previous</button><div class="gallery-title"><strong id="galleryTitle"></strong><span id="galleryDescription" dir="rtl"></span></div><button type="button" class="btn small" id="galleryZoom">Actual size</button><a id="galleryOpen" class="btn small" target="_blank" rel="noopener">Open image ↗</a><button type="button" class="btn small" id="galleryNext">Next →</button></div><div class="gallery-stage" id="galleryStage"><img id="galleryImage" class="gallery-image" alt="Video reference screenshot"></div><div id="galleryThumbs" class="gallery-thumbs"></div><p class="gallery-note">Reference extracts supplied in the local accounting training materials. Credits and explanatory annotations are within the image.</p><p class="gallery-note"><a id="galleryDocLink" target="_blank" rel="noopener" href="#">Infor LN documentation</a></p></div>';
+  function renderGallery(){
+    const records=galleryItems[galleryTab],item=records[galleryIndex];
+    q('galleryHeading').textContent=tabNames[galleryTab]+' — Video References';
+    q('galleryMessage').textContent=galleryTab==='inquiry'?'مراجع فيديو مرتبطة بالمراجعة والتسوية. لا توجد لقطة أصلية مؤكدة لشاشة tfacp2600m100 في الملفات الحالية.':'لقطات مشروحة من المواد التدريبية الموجودة. اختار الصورة اللي عايز تقارن بيها الحقول.';
+    q('galleryTitle').textContent=String(galleryIndex+1)+' / '+records.length+' — '+item[1];
+    q('galleryDescription').textContent=item[2];
+    q('galleryImage').src=root+item[0];q('galleryImage').alt=item[1];q('galleryOpen').href=root+item[0];
+    q('galleryPrev').disabled=galleryIndex===0;q('galleryNext').disabled=galleryIndex===records.length-1;
+    q('galleryStage').classList.remove('zoomed');q('galleryZoom').textContent='Actual size';q('galleryStage').scrollTop=0;q('galleryStage').scrollLeft=0;
+    q('galleryDocLink').href=sourceLink[galleryTab];
+    q('galleryThumbs').replaceChildren();
+    records.forEach((record,index)=>{
+      const thumb=button('','gallery-thumb'+(index===galleryIndex?' active':''));thumb.dataset.galleryIndex=String(index);
+      thumb.setAttribute('aria-label','Open reference '+record[1]);thumb.setAttribute('aria-current',String(index===galleryIndex));
+      const image=el('img');image.src=root+record[0];image.alt='';const caption=el('span','',record[1]);thumb.append(image,caption);q('galleryThumbs').append(thumb);
+    });
+  }
+  function openGallery(tab,index=0){galleryTab=tab;galleryIndex=index;renderGallery();gallery.showModal();}
+  function fieldReference(key){
+    const item=help[key],tab=item.tab;
+    if(key.startsWith('ar'))return ['bank',['arCustomer','arInvoice','arInvoiceCustomer','arPreviewInvoice','arFilter','arOpenStatus'].includes(key)?4:2];
+    if(tab==='bank')return [tab,key.startsWith('assign')||key.startsWith('advance')?6:key==='paymentInvoice'?4:2];
+    if(tab==='inquiry')return [tab,key.startsWith('inquiryCredit')||key.startsWith('inquiryPayment')?2:key.startsWith('inquiryOpen')||key==='docInquiryOpen'?0:1];
+    if(key.startsWith('line')||['docEnterpriseUnit','docLineBusiness','docProductLine'].includes(key))return [tab,3];
+    if(key.startsWith('po')||key.startsWith('receipt')||key==='matchingMode'||key==='purchaseOrder')return [tab,key.startsWith('receipt')||key==='matchingMode'||key==='purchaseOrder'?6:7];
+    if(key.startsWith('supplier')&&!['supplierInvoice'].includes(key))return [tab,8];
+    if(key.startsWith('summary')||key==='invoiceStatus')return [tab,4];
+    if(['netAmount','grossAmount','currency','taxCode','docTaxCountry','docTaxHC','docAmountHC','docTaxLevel','docRateDeterminer','docCurrencyRate','docExchangeRateType'].includes(key))return [tab,2];
+    return [tab,1];
+  }
+  q('fieldReferenceLink').addEventListener('click',()=>{const [tab,index]=fieldReference(currentHelpKey);detailDialog.close();openGallery(tab,index);});
+  q('galleryPrev').addEventListener('click',()=>{if(galleryIndex>0){galleryIndex--;renderGallery();}});
+  q('galleryNext').addEventListener('click',()=>{if(galleryIndex<galleryItems[galleryTab].length-1){galleryIndex++;renderGallery();}});
+  q('galleryZoom').addEventListener('click',()=>{const zoomed=q('galleryStage').classList.toggle('zoomed');q('galleryZoom').textContent=zoomed?'Fit width':'Actual size';});
+  q('galleryThumbs').addEventListener('click',event=>{const thumb=event.target.closest('[data-gallery-index]');if(thumb){galleryIndex=Number(thumb.dataset.galleryIndex);renderGallery();}});
+  q('closeGallery').addEventListener('click',()=>gallery.close());
+  document.querySelectorAll('[data-reference-tab]').forEach(trigger=>trigger.addEventListener('click',()=>openGallery(trigger.dataset.referenceTab,trigger.dataset.referenceTab==='bank'&&receiptsOpen()?4:0)));
+  document.querySelectorAll('[data-dictionary-tab]').forEach(trigger=>trigger.addEventListener('click',()=>openDictionary(trigger.dataset.dictionaryTab)));
+})();
+
+</script>
+<script src="workspace.js"></script>
+<script src="financials.js"></script>
+<script src="warehouse.js"></script>
+<script src="tutorial.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+# Invoice, bank entry and review workflow
+
+This local practice application models ordinary debit invoices, direct bank receipts/payments and advance/unallocated assignments. It uses company 2000 and SAR. It does not reproduce an organization's entire configured LN installation or connect to banks.
+
+## Sales invoicing
+
+Save a manual header and lines, confirm selected lines, then select eligible lines through an invoicing batch. Compose produces `Ready to Print` with a temporary invoice number. Draft output displays that temporary number. Original output reserves a final invoice number and sets `Printed`. Post uses the same final number and creates the Accounts Receivable open entry. Printing alone creates no receivable. Separate batches can invoice separate confirmed lines of a manual header. The current training composing rule groups by manual header, not the full configurable LN composing criteria.
+
+## Purchase registration
+
+A balanced Cost Invoice is registered as `Transactions Entered`; matched purchase-related invoices are registered as `Approved` by the no-additional-approval training profile. Registration has its own Purchase Invoice batch. Finalizing that batch records registration finalization without moving cash. A balanced, unheld eligible cost invoice can be paid before its registration batch is finalized. Hold Reason and configured payment approval block payment independently.
+
+## Bank documents and finalization
+
+Transactions contains financial batches. Select Cash and enter Bank Transactions. Each bank document has a separate BD number, one bank relation, and stable identified lines. New Document adds another document within the same batch. Save Line reserves the invoice allocation without creating a finalized receipt/payment. All open batches contribute to reserved amounts. References are optional and can repeat; source identities prevent duplicate posting.
+
+Finalize validates every line, then Select Device offers Display or a local HTML File. Close before Continue changes no balances. Continue validates again, posts all lines once and allocates an independent FR run number. The audit report lists bank documents, lines, bank amounts and settlement amounts. Finalized records cannot be edited. File output downloads a local report; it does not send email or print on a production server.
+
+The selected profile is **Batch Processing**. Ledger and finalized settlement views update on finalization. This deliberately does not claim to implement LN's alternative Real Time Processing history mode.
+
+## Defaults and tolerances
+
+`state.workspace.finance.profile` holds training parameters. Checksums Required defaults false, so Control Amount is disabled. When enabled it must match the entered total, including an explicit zero. Dates must be real calendar dates; closed monthly periods and Block Backdating apply only when configured. Future dates are not banned globally.
+
+Payment Difference defaults to zero permitted amount and percentage. Discount and surcharge allowance default to zero, overridable on the invoice, partner or profile. Factoring commission additionally requires a factored customer and an authorized limit. These simplified absolute allowances are training parameters, not a complete LN payment-terms and authorization engine. Overdraft is disabled by default for the sample cash/bank balances.
+
+## Review and allocation
+
+Use Invoice-to Business Partner Open Entries for customers and Invoice-from Business Partner Open Entries for suppliers. Finalized settlement, pending allocations and remaining invoice balance are shown separately. Receipt/Payment Details link to batch, bank document, source line, finalization run and payer/payee. Advances and unallocated funds become available after their bank batch is finalized. Their assignment creates a staged non-cash transaction; assignment finalization reduces credit and invoice balances without moving bank cash again.
+
+## Compatibility and boundaries
+
+The existing `invoicePaymentPractice.v1` browser storage key is retained. Schema version 2 adds document and source identities. Historical receipts/payments are considered finalized and keep their amounts and IDs. Old Composed billing batches become Ready to Print. Already posted invoices are never renumbered or reposted.
+
+Not implemented: actual bank statement imports/reconciliation, anticipated payment generation, automated payment advice, foreign currencies, full tax localization, e-invoicing, credit note correction flows, real role authorization or actual General Ledger integration. Reference-derived codes and bank accounts are examples only.
+
+## Source references
+
+- [Invoice status and final numbering](https://docs.infor.com/ln/2026.12/en-us/lnolh/ciolh/help/ci/sli/cisli2505m100.html)
+- [Compose/Print/Post](https://docs.infor.com/ln/2026.12/en-us/lnolh/ciolh/help/ci/sli/cisli2200m000.html)
+- [Bank Transactions](https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/cmg/tfcmg2500m000.html)
+- [Conditional control amount](https://docs.infor.com/ln/2022.x/en-us/lnolh/tfolh/help/tf/gld/tfgld1101m100.html)
+- [Transaction types and update mode](https://docs.infor.com/ln/2026.10/en-us/lnolh/tfgldug/tfom000123.html)
+- [Payment of a non-finalized cost document](https://docs.infor.com/ln/2026.10/en-us/lnloca/lpbrasfrug/peo1595349521572.html)
