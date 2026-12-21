@@ -12,6 +12,7 @@
           ${flowRow('customer-receipt','03','فاتورة عميل ثم تسجيل القبض','إنشاء فاتورة مبيعات يدوية، تأكيدها، إصدارها من Invoicing، ثم تسجيل القبض.')}
           ${flowRow('warehouse-project','04','صرف مواد لمشروع من المخزن','إنشاء أمر صرف للمشروع، تفعيله، إنشاء Outbound Advice ثم إطلاقه وإكمال الالتقاط والشحنة.')}
           ${flowRow('project-create','05','إنشاء مشروع جديد وتفعيله','تعريف المشروع والعميل ومخزن التوريد، ثم ضبط التخطيط وحفظ Free والتفعيل.')}
+          ${flowRow('print-documents','06','طباعة الفواتير والمستندات','اختيار المستند، مراجعة المعاينة، ثم طلب الطباعة أو حفظ PDF بدون تكرار القيد.')}
         </div>
         <p class="ln-start-note">تدريب أمر الشراء يبدأ من أمر موجود في بيانات المحاكي؛ إنشاء أمر شراء جديد غير جزء من هذا المسار. تقدر ترجع للقائمة من <bdi>Guided Practice</bdi> في القائمة الجانبية.</p>
       </section>`;
@@ -111,6 +112,11 @@
     {route:'projects',target:'.project-list',title:'راجع المشروع الجديد',text:'راجع ظهور مشروعك بحالة Active في قائمة Projects. تقدر تفتحه لاحقًا من Project Definition، أو تختاره في Ship-to Code عند إنشاء أمر صرف لمشروع.',gate:'project-active'}
   ];
   const flows = {
+    'print-documents':{title:'طباعة الفواتير والمستندات',steps:[
+      {route:'printing',target:'#ln-print-kind',title:'اختار نوع التقرير والمستند',text:'اختار تقرير فواتير الموردين أو فواتير العملاء أو تقرير الترحيل أو مستند الشحنة. اختار مستنداً محفوظاً من القائمة. لو القائمة فارغة أكمل العملية من Open Source Session أولاً.',gate:'report-selection'},
+      {route:'printing',target:'#ln-print-preview',title:'افتح المعاينة وراجع البيانات',text:'اضغط Preview. المسودة لا تصدر رقماً نهائياً. إعادة الطباعة تحتفظ برقم الفاتورة. راجع المبالغ والحالة قبل طلب الطباعة.',gate:'report-preview'},
+      {route:'printing',target:()=>document.querySelector('[data-report-print]')||document.querySelector('#ln-print-preview'),title:'افتح الطباعة أو حفظ PDF',text:'افتح المعاينة مجدداً لو أغلقتها، ثم اضغط Print / Save as PDF. اختار الطابعة أو PDF في المتصفح، ثم Close للرجوع للمرشد. التدريب يتحقق من الطلب فقط، وليس خروج الورق.',gate:'report-request'}
+    ]},
     'purchase-po':{title:'فاتورة مورد مرتبطة بأمر شراء ثم سدادها',steps:purchaseSteps(false)},
     'purchase-cost':{title:'فاتورة مصروف عادية ثم سدادها',steps:purchaseSteps(true)},
     'customer-receipt':{title:'فاتورة عميل ثم تسجيل القبض',steps:customerSteps},
@@ -120,6 +126,7 @@
   let projectBaseline=new Set(),projectStartBaseline=0;
   const createdProject=()=>window.lnProjects.all().find(p=>!projectBaseline.has(p.id));
   let current = null;
+  let printBaseline={previews:0,requests:0};
   let coach = null;
   let pointer = null;
   let invoiceBaseline = new Set();
@@ -152,6 +159,9 @@
   function warehouseShipment(){return (warehouseStore().shipments||[]).find(shipment=>shipment.order===warehouseOrderId&&!warehouseShipmentBaseline.has(shipment.id));}
   function finalizedPayment() { return !!state.workspace?.finance?.batches?.some(batch=>batch.status==='Finalized'&&!!paymentBatchId&&batch.id===paymentBatchId); }
   function canAdvance(step) {
+    if(step.gate==='report-selection')return !!window.lnPrinting.inspect().selected;
+    if(step.gate==='report-preview')return window.lnPrinting.inspect().previews>printBaseline.previews;
+    if(step.gate==='report-request')return window.lnPrinting.inspect().requests>printBaseline.requests;
     const pi=window.lnProjects.inspect(),pd=pi.draft;
     if(step.gate==='project-new')return pi.started>projectStartBaseline&&!pi.selected;
     if(step.gate==='project-identity')return !!pd.id&&!!pd.name.trim()&&!window.lnProjects.all().some(p=>p.id===pd.id);
@@ -254,6 +264,7 @@
   function placePointer(target){if(!pointer||!current||!target.isConnected)return;const rect=target.getBoundingClientRect();const width=pointer.offsetWidth||110;const left=Math.max(8,Math.min(window.innerWidth-width-8,rect.left+Math.max(0,(rect.width-width)/2)));const above=rect.top>34;pointer.style.left=left+'px';pointer.style.top=(above?rect.top-30:rect.bottom+8)+'px';pointer.classList.toggle('ln-pointer-below',!above);pointer.hidden=false;}
   function placeCoach(target){if(!coach||coach.hidden)return;const r=target.getBoundingClientRect(),h=coach.offsetHeight,w=coach.offsetWidth;const overlaps=()=>{const b=coach.getBoundingClientRect();return !(r.right<b.left||r.left>b.right||r.bottom<b.top||r.top>b.bottom);};if(overlaps()){if(r.top>window.innerHeight/2){coach.style.top='12px';coach.style.bottom='auto';}else{coach.style.top='auto';coach.style.bottom='18px';}}if(w+18>window.innerWidth)coach.style.right='8px';if(h+24>window.innerHeight){coach.style.top='auto';coach.style.bottom='8px';}}
   function start(flowId) {
+    printBaseline=window.lnPrinting.inspect();
     if(!flows[flowId])return;
     invoiceBaseline=new Set((state.invoices||[]).map(invoice=>invoice.id));receivableBaseline=new Set((state.receivables?.invoices||[]).map(invoice=>invoice.id));salesBaseline=new Set((state.workspace?.finance?.sales||[]).map(record=>record.id));billingBaseline=new Set((state.workspace?.finance?.billing||[]).map(record=>record.id));warehouseOrderBaseline=new Set((state.workspace?.warehouse?.orders||[]).map(record=>record.id));warehouseAdviceBaseline=new Set((state.workspace?.warehouse?.advice||[]).map(record=>record.id));warehouseShipmentBaseline=new Set((state.workspace?.warehouse?.shipments||[]).map(record=>record.id));invoiceCreatedId='';salesDocumentId='';billingBatchId='';warehouseOrderId='';paymentBatchId='';invoiceStarted=false;salesStarted=false;warehouseStarted=false;announcedCompletion=false;
     projectBaseline=new Set(window.lnProjects.all().map(p=>p.id));projectStartBaseline=window.lnProjects.inspect().started;

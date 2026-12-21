@@ -638,10 +638,11 @@
       return `<tr><td><button class="btn link" type="button" data-select-shipment="${esc(entry.id)}">${esc(entry.id)}</button></td><td>${esc(entry.order)}</td><td>${esc(endpoint(linked, 'from'))}</td><td>${esc(endpoint(linked, 'to'))}</td><td>${esc(entry.date)}</td><td>${badge(entry.status)}</td></tr>`;
     });
     const detail = selected ? panel('Shipment',group('Shipment',field('Shipment',readonly(selected.id))+field('Status',readonly(selected.status))+field('Ship-from Code',readonly(order.from))+field('Ship-to Code',readonly(order.to))+field('Planned Delivery Date',textField('shipment','date',selected.date,'date',selected.status!=='Open'))+field('Shipment Reference',textField('shipment','reference',selected.reference||'','text',selected.status!=='Open'))+field('Carrier/LSP',textField('shipment','carrier',selected.carrier||'','text',selected.status!=='Open'))+field('Allow Changes',flag(selected.status==='Open','Editable'))))+
-      panel('Shipment Lines',readOnlyLines(order)+`<p class="section ws-help" dir="rtl">بعد التجهيز الفعلي راجع الصنف والكميات والسيريال ثم Confirm. التأكيد يُنقص المخزن مرة واحدة.</p>`,workspace.btn('Confirm Shipment','confirm-shipment',true,selected.status!=='Open')+workspace.btn('Open Order','open-order')):'';
+      panel('Shipment Lines',readOnlyLines(order)+`<p class="section ws-help" dir="rtl">بعد التجهيز الفعلي راجع الصنف والكميات والسيريال ثم Confirm. التأكيد يُنقص المخزن مرة واحدة.</p>`,workspace.btn('Confirm Shipment','confirm-shipment',true,selected.status!=='Open')+workspace.btn('Open Order','open-order')+`<button class="btn" type="button" data-packing-slip ${selected.status==='Confirmed'?'':'disabled'}>Print Packing Slip</button>`):'';
     container.innerHTML = workspace.head('Shipments', 'whinh4130m000 · whinh4131m000', 'Warehousing / Outbound', '') + errorHtml() + panel('Linked Shipments', table(['Shipment', 'Order', 'Ship-from', 'Ship-to', 'Date', 'Status'], rows, 'No shipments. Release and pick a warehouse order that requires shipment.')) + detail;
     attachCurrentStage(container,order,'shipment');
     container.onclick = event => {
+      if(event.target.closest('[data-packing-slip]'))return window.lnPrinting.show('packing',selected?.id||'');
       const selection = event.target.closest('[data-select-shipment]');
       if (selection) { selectedShipment = selection.dataset.selectShipment; error = ''; return workspace.refresh(); }
       const action = event.target.closest('[data-ws-action]')?.dataset.wsAction;
@@ -651,6 +652,7 @@
       const failure = completeIssue(order);
       if (failure) return reportError(failure);
       selected.status = 'Confirmed';
+      selected.printSnapshot=JSON.parse(JSON.stringify({from:order.from,to:order.to,lines:order.lines}));
       commit(`${selected.id} confirmed · ${order.id} shipped`);
     };
     container.onchange = event=>{

@@ -32,7 +32,7 @@ async function main() {
   async function evaluate(expression){const result=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;}
   await cdp('Runtime.enable');await cdp('Page.enable');await sleep(250);
   assert.equal(await evaluate('workspace.active()'),'start','startup opens Guided Practice');
-  assert.equal(await evaluate("document.querySelectorAll('[data-ln-tutorial-flow]').length"),5,'five process choices are shown');
+  assert.equal(await evaluate("document.querySelectorAll('[data-ln-tutorial-flow]').length"),6,'five process choices are shown');
   assert.equal(await evaluate("document.querySelector('.ln-start-page')?.lang"),'ar','start page declares Arabic content');
 
   async function assertFocusedTarget(flow, route, selector) {
