@@ -13,6 +13,9 @@
           ${flowRow('warehouse-project','04','صرف مواد لمشروع من المخزن','إنشاء أمر صرف للمشروع، تفعيله، إنشاء Outbound Advice ثم إطلاقه وإكمال الالتقاط والشحنة.')}
           ${flowRow('project-create','05','إنشاء مشروع جديد وتفعيله','تعريف المشروع والعميل ومخزن التوريد، ثم ضبط التخطيط وحفظ Free والتفعيل.')}
           ${flowRow('print-documents','06','طباعة الفواتير والمستندات','اختيار المستند، مراجعة المعاينة، ثم طلب الطباعة أو حفظ PDF بدون تكرار القيد.')}
+          ${flowRow('finance-types','07','إعداد أنواع الحركات وترقيمها','تحديد التصنيف والشاشات والترقيم والسماح للمستخدم بالكود.')}
+          ${flowRow('credit-note','08','إشعار دائن للمورد أو العميل','ربط الإشعار بفاتورة ثم تسجيله وترحيله دون حركة بنك.')}
+          ${flowRow('integration','09','توجيه حركة المخزن للأستاذ','مراجعة التسجيل ثم Mapping وPosting وFinalization.')}
         </div>
         <p class="ln-start-note">تدريب أمر الشراء يبدأ من أمر موجود في بيانات المحاكي؛ إنشاء أمر شراء جديد غير جزء من هذا المسار. تقدر ترجع للقائمة من <bdi>Guided Practice</bdi> في القائمة الجانبية.</p>
       </section>`;
@@ -111,7 +114,28 @@
     {route:'projects',target:'#prj-activate',title:'فعّل المشروع للاستخدام',text:'بعد مراجعة البيانات اضغط Activate. يتحول المشروع من Free إلى Active ويظهر في اختيار وجهة صرف المشروع بالمخزن.',gate:'project-active'},
     {route:'projects',target:'.project-list',title:'راجع المشروع الجديد',text:'راجع ظهور مشروعك بحالة Active في قائمة Projects. تقدر تفتحه لاحقًا من Project Definition، أو تختاره في Ship-to Code عند إنشاء أمر صرف لمشروع.',gate:'project-active'}
   ];
+  let financeBaseline={};
   const flows = {
+    'finance-types':{title:'إعداد نوع الحركة',steps:[
+      {route:'finance-types',target:'#finCategory',title:'راجع التصنيف والشاشات',text:'اختار نوعًا من الجدول أو New وحدد التصنيف. كود الحركة مختلف عن نوع الفاتورة Cost أو PO.'},
+      {route:'finance-types',target:'[data-fin-action="save-type"]',title:'احفظ إعداد النوع',text:'راجع الشاشات والترقيم ثم Save Type. الأكواد الحالية أمثلة لشركة التدريب.',gate:'finance-typeSaved'},
+      {route:'finance-defaults',target:'[data-fin-action="save-defaults"]',title:'اسمح للمستخدم بالأكواد',text:'حدد الأكواد المتاحة للمستخدم والشركة ثم Save Defaults.',gate:'finance-defaultsSaved'},
+      {route:'invoice',target:'#apTransactionType',title:'استخدم الكود في الفاتورة',text:'اختار الكود. عند تسجيل الفاتورة يصدر Accounting Document حسب إعداد الترقيم.'}
+    ]},
+    'credit-note':{title:'تسجيل إشعار دائن وترحيله',steps:[
+      {route:'finance-credits',target:'#finCreditSide',title:'حدد الطرف والفاتورة',text:'اختار AP أو AR ثم فاتورة لها رصيد متاح. المبالغ المحجوزة لا تستخدم مرتين.'},
+      {route:'finance-credits',target:'[data-fin-action="register-credit"]',title:'سجل الإشعار',text:'اكتب الصافي والضريبة والسبب والحساب ثم Register. الإشعار لا يحرك البنك.',gate:'finance-creditRegistered'},
+      {route:'finance-credits',target:'[data-fin-action="post-credit"]',title:'أنشئ القيد غير النهائي',text:'اضغط Post. الحالة Posted ليست الترحيل النهائي.',gate:'finance-creditPosted'},
+      {route:'finance-credits',target:'[data-fin-action="finalize-credit"]',title:'اعتمد التخفيض النهائي',text:'اضغط Finalize لتخفيض الرصيد مرة واحدة.',gate:'finance-creditFinalized'},
+      {route:'finance-ledger',target:'.ws-panel',title:'راجع القيد',text:'راجع المدين والدائن وحالة Finalized. رجوع البضاعة يحتاج إجراء مخزنيًا منفصلًا.'}
+    ]},
+    'integration':{title:'من حركة المخزن إلى الأستاذ',steps:[
+      {route:'finance-integrations',target:'.finance-guide',title:'راجع الحركة المسجلة',text:'لو القائمة فارغة أكمل صرفًا أو استلامًا فعليًا من Warehousing. التكاليف التدريبية معلنة في الإعدادات.'},
+      {route:'finance-integrations',target:'[data-fin-action="map"]',title:'حدد الحسابات',text:'اختار الحركة ثم Map. أصلح Mapping Error من Mapping Scheme ثم حاول مجددًا.',gate:'finance-mapped'},
+      {route:'finance-integrations',target:'[data-fin-action="post"]',title:'أنشئ قيد الأستاذ',text:'اضغط Post لإنشاء القيد المتوازن غير النهائي.',gate:'finance-posted'},
+      {route:'finance-integrations',target:'[data-fin-action="finalize"]',title:'رحّل نهائيًا',text:'راجع القيد ثم Finalize. الفترة Finally Closed تمنع الترحيل إليها.',gate:'finance-finalized'},
+      {route:'finance-ledger',target:'.ws-panel',title:'راجع المصدر والحسابات',text:'راجع المستند المحاسبي ومصدر الحركة والأبعاد والمدين والدائن وحالة Finalized.'}
+    ]},
     'print-documents':{title:'طباعة الفواتير والمستندات',steps:[
       {route:'printing',target:'#ln-print-kind',title:'اختار نوع التقرير والمستند',text:'اختار تقرير فواتير الموردين أو فواتير العملاء أو تقرير الترحيل أو مستند الشحنة. اختار مستنداً محفوظاً من القائمة. لو القائمة فارغة أكمل العملية من Open Source Session أولاً.',gate:'report-selection'},
       {route:'printing',target:'#ln-print-preview',title:'افتح المعاينة وراجع البيانات',text:'اضغط Preview. المسودة لا تصدر رقماً نهائياً. إعادة الطباعة تحتفظ برقم الفاتورة. راجع المبالغ والحالة قبل طلب الطباعة.',gate:'report-preview'},
@@ -159,6 +183,7 @@
   function warehouseShipment(){return (warehouseStore().shipments||[]).find(shipment=>shipment.order===warehouseOrderId&&!warehouseShipmentBaseline.has(shipment.id));}
   function finalizedPayment() { return !!state.workspace?.finance?.batches?.some(batch=>batch.status==='Finalized'&&!!paymentBatchId&&batch.id===paymentBatchId); }
   function canAdvance(step) {
+    if(step.gate?.startsWith('finance-')){const key=step.gate.slice(8);return (window.lnFinanceUI?.progress[key]||0)>(financeBaseline[key]||0);}
     if(step.gate==='report-selection')return !!window.lnPrinting.inspect().selected;
     if(step.gate==='report-preview')return window.lnPrinting.inspect().previews>printBaseline.previews;
     if(step.gate==='report-request')return window.lnPrinting.inspect().requests>printBaseline.requests;
@@ -264,6 +289,7 @@
   function placePointer(target){if(!pointer||!current||!target.isConnected)return;const rect=target.getBoundingClientRect();const width=pointer.offsetWidth||110;const left=Math.max(8,Math.min(window.innerWidth-width-8,rect.left+Math.max(0,(rect.width-width)/2)));const above=rect.top>34;pointer.style.left=left+'px';pointer.style.top=(above?rect.top-30:rect.bottom+8)+'px';pointer.classList.toggle('ln-pointer-below',!above);pointer.hidden=false;}
   function placeCoach(target){if(!coach||coach.hidden)return;const r=target.getBoundingClientRect(),h=coach.offsetHeight,w=coach.offsetWidth;const overlaps=()=>{const b=coach.getBoundingClientRect();return !(r.right<b.left||r.left>b.right||r.bottom<b.top||r.top>b.bottom);};if(overlaps()){if(r.top>window.innerHeight/2){coach.style.top='12px';coach.style.bottom='auto';}else{coach.style.top='auto';coach.style.bottom='18px';}}if(w+18>window.innerWidth)coach.style.right='8px';if(h+24>window.innerHeight){coach.style.top='auto';coach.style.bottom='8px';}}
   function start(flowId) {
+    financeBaseline={...window.lnFinanceUI?.progress};
     printBaseline=window.lnPrinting.inspect();
     if(!flows[flowId])return;
     invoiceBaseline=new Set((state.invoices||[]).map(invoice=>invoice.id));receivableBaseline=new Set((state.receivables?.invoices||[]).map(invoice=>invoice.id));salesBaseline=new Set((state.workspace?.finance?.sales||[]).map(record=>record.id));billingBaseline=new Set((state.workspace?.finance?.billing||[]).map(record=>record.id));warehouseOrderBaseline=new Set((state.workspace?.warehouse?.orders||[]).map(record=>record.id));warehouseAdviceBaseline=new Set((state.workspace?.warehouse?.advice||[]).map(record=>record.id));warehouseShipmentBaseline=new Set((state.workspace?.warehouse?.shipments||[]).map(record=>record.id));invoiceCreatedId='';salesDocumentId='';billingBatchId='';warehouseOrderId='';paymentBatchId='';invoiceStarted=false;salesStarted=false;warehouseStarted=false;announcedCompletion=false;

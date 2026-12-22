@@ -16,7 +16,7 @@ Transactions contains financial batches. Select Cash and enter Bank Transactions
 
 Finalize validates every line, then Select Device offers Display or a local HTML File. Close before Continue changes no balances. Continue validates again, posts all lines once and allocates an independent FR run number. The audit report lists bank documents, lines, bank amounts and settlement amounts. Finalized records cannot be edited. File output downloads a local report; it does not send email or print on a production server.
 
-The selected profile is **Batch Processing**. Ledger and finalized settlement views update on finalization. This deliberately does not claim to implement LN's alternative Real Time Processing history mode.
+Types start in **Batch Processing**. Newly posted purchase/credit/integration journals enter ledger history at finalization; **Real Time Processing** exposes their Posted journals immediately. The mode is saved on each journal. Saved bank lines are drafts/reservations; this profile records and finalizes their GL journals at Continue. Sales Invoicing Post creates and finalizes its GL journal together. Seeded historical balances are not reconstructed in the new journal view.
 
 ## Defaults and tolerances
 
@@ -32,7 +32,9 @@ Use Invoice-to Business Partner Open Entries for customers and Invoice-from Busi
 
 The existing `invoicePaymentPractice.v1` browser storage key is retained. Schema version 2 adds document and source identities. Historical receipts/payments are considered finalized and keep their amounts and IDs. Old Composed billing batches become Ready to Print. Already posted invoices are never renumbered or reposted.
 
-Not implemented: actual bank statement imports/reconciliation, anticipated payment generation, automated payment advice, foreign currencies, full tax localization, e-invoicing, credit note correction flows, real role authorization or actual General Ledger integration. Reference-derived codes and bank accounts are examples only.
+The finance extension now supplies local transaction-type configuration, user/company type defaults, linked supplier/customer credit notes, and a bounded financial integration journal. Credit notes reserve their gross amount while Registered/Posted and reduce invoice balances only after Finalized. They never create bank receipts/payments or restore physical stock. The supported credit profile requires an original invoice with an available outstanding balance; it does not model every LN credit/refund procedure.
+
+Not implemented: actual bank statement imports/reconciliation, anticipated payment generation, automated payment advice, foreign currencies, full tax localization, e-invoicing, production role authorization, or connection to a live General Ledger. Reference-derived codes and bank accounts are examples only. New local financial journals are a training implementation, not postings to an Infor server.
 
 ## Source references
 

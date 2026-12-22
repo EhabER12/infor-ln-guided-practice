@@ -108,7 +108,7 @@
   function updateBatchHeader(batch) {
     const date = $('wsBatchDate').value;
     if(dateIssue(date)){error(dateIssue(date));return false;}
-    batch.date = date; batch.reference = $('wsBatchReference').value.trim(); batch.access=$('wsBatchAccess').value; if($('wsControlAmount'))batch.controlAmount=cents($('wsControlAmount').value); return true;
+    batch.typeCode=$('wsTypeCode')?.value||batch.typeCode;batch.manualNumber=$('wsManualDocumentNumber')?.value||batch.manualNumber;batch.date = date; batch.reference = $('wsBatchReference').value.trim(); batch.access=$('wsBatchAccess').value; if($('wsControlAmount'))batch.controlAmount=cents($('wsControlAmount').value); return true;
   }
   const periodPair=(id,date)=>`<div class="ws-period-pair">${input(id+'Year',date.slice(0,4),'readonly aria-label="Period year"')}<span>/</span>${input(id,date.slice(5,7),'readonly aria-label="Period"')}</div>`;
   function renderTransactions(container) {
@@ -120,7 +120,8 @@
     const headerFields = field('Transaction Entry Date',input('wsBatchDate',batch.date,'type="date" '+lock),'تاريخ تسجيل الحركة')
       +field('Fiscal Year',input('wsBatchYear',batch.date.slice(0,4),'readonly'))
       +field('Batch',input('wsBatchNumber',batch.id,'readonly'))
-      +field('Batch Reference',input('wsBatchReference',batch.reference,lock),'مثال: تحصيل عميل أو إيداع')
+      +field('Transaction Type Code',select('wsTypeCode',(window.lnFinanceUI?.allowedTypes(batch.type==='PurchaseInvoice'?'Purchase Invoices':'Cash')||[]).map(t=>[t.code,t.code+' · '+t.description]),batch.typeCode||'',lock),'الكود من إعدادات أنواع الحركات والمستخدم')
+      +field('Manual Document Number',input('wsManualDocumentNumber',batch.manualNumber||'','maxlength="8"'),'Only for a type without fixed sequence')+field('Batch Reference',input('wsBatchReference',batch.reference,lock),'مثال: تحصيل عميل أو إيداع')
       +field('Fiscal Period',periodPair('wsBatchPeriod',batch.date))
       +field('Reporting Period',periodPair('wsReportingPeriod',batch.date))
       +field('Tax Period',periodPair('wsTaxPeriod',batch.date),'التقويم الشهري المستخدم في شركة التدريب');
@@ -526,19 +527,31 @@
   function renderBilling(container){
     const db=finance();const candidates=db.sales.filter(d=>eligibleLines(d).length);const batch=db.billing.find(b=>b.id===selectedBilling)||db.billing.at(-1);const done=batch?.status==='Posted';if(batch)billingDocuments(db,batch);
     const selected=batch?(batch.entries||[]).map(e=>({doc:db.sales.find(d=>d.id===e.manualId),line:e.line})).map(e=>({...e,record:e.doc?.lines.find(l=>l.number===e.line)})).filter(e=>e.record):[];
-    container.innerHTML=head('Invoicing Batches','cisli2100m000 · cisli2200m000','Invoicing',btn('Print / Reprint','print-documents')+btn('Manual Sales Invoices','sales')+btn('Process','process',true,!batch||done))+errorBox+panel('Confirmed Billable Lines',table(['Select','Manual Sales ID','Eligible Lines','Amount'],candidates.map(d=>`<tr><td><input type="checkbox" data-ws-bill-select value="${esc(d.id)}" aria-label="Select ${esc(d.id)}"></td><td>${esc(d.id)}</td><td>${eligibleLines(d).map(l=>l.number).join(', ')}</td><td>${money(salesTotals({lines:eligibleLines(d)}).total)}</td></tr>`).join('')),btn('Create Batch','new',false,!candidates.length))+panel('Invoicing Batches',table(['Batch','Date','Status',''],db.billing.map(b=>`<tr><td>${esc(b.id)}</td><td>${esc(b.date)}</td><td>${status(b.status)}</td><td>${btn('Open','open:'+b.id)}</td></tr>`).join('')))+(batch?panel('Compose / Print / Post',`<div class="ws-panel-body ws-billing-process"><div class="ws-checks"><label><input type="checkbox" id="wsCompose" ${batch.status==='Ready'?'checked':'disabled'}>Compose</label><label><input type="checkbox" id="wsPrint" ${['Ready','Ready to Print'].includes(batch.status)?'checked':'disabled'}>Print</label><label><input type="checkbox" id="wsPost" ${!done?'checked':'disabled'}>Post</label></div>${form(field('Invoicing Batch',input('wsBillingID',batch.id,'readonly'))+field('Print Type',select('wsPrintType',[['Original','Original'],['Draft','Draft']],'Original',done?'disabled':'')))}</div>`+table(['Manual Sales ID','Line','Amount','Status','Invoice'],selected.map(e=>`<tr><td>${esc(e.doc.id)}</td><td>${e.line}</td><td>${money(salesTotals({lines:[e.record]}).total)}</td><td>${status(e.record.status)}</td><td>${esc(e.record.finalInvoice||'')}</td></tr>`).join(''))+btn('Open Entries','ar',false,!done)):'');
+    container.innerHTML=head('Invoicing Batches','cisli2100m000 · cisli2200m000','Invoicing',btn('Print / Reprint','print-documents')+btn('Manual Sales Invoices','sales')+btn('Process','process',true,!batch||done))+errorBox+panel('Confirmed Billable Lines',table(['Select','Manual Sales ID','Eligible Lines','Amount'],candidates.map(d=>`<tr><td><input type="checkbox" data-ws-bill-select value="${esc(d.id)}" aria-label="Select ${esc(d.id)}"></td><td>${esc(d.id)}</td><td>${eligibleLines(d).map(l=>l.number).join(', ')}</td><td>${money(salesTotals({lines:eligibleLines(d)}).total)}</td></tr>`).join('')),btn('Create Batch','new',false,!candidates.length))+panel('Invoicing Batches',table(['Batch','Date','Status',''],db.billing.map(b=>`<tr><td>${esc(b.id)}</td><td>${esc(b.date)}</td><td>${status(b.status)}</td><td>${btn('Open','open:'+b.id)}</td></tr>`).join('')))+(batch?panel('Compose / Print / Post',`<div class="ws-panel-body ws-billing-process"><div class="ws-checks"><label><input type="checkbox" id="wsCompose" ${batch.status==='Ready'?'checked':'disabled'}>Compose</label><label><input type="checkbox" id="wsPrint" ${['Ready','Ready to Print'].includes(batch.status)?'checked':'disabled'}>Print</label><label><input type="checkbox" id="wsPost" ${!done?'checked':'disabled'}>Post</label></div>${form(field('Transaction Type',select('wsSalesTypeCode',(window.lnFinanceUI?.allowedTypes('Sales Invoices')||[]).map(t=>[t.code,t.code+' · '+t.description]),batch.typeCode||''))+field('Manual Document Number',input('wsSalesManualNumber',batch.manualNumber||'','maxlength="8"'))+field('Invoicing Batch',input('wsBillingID',batch.id,'readonly'))+field('Print Type',select('wsPrintType',[['Original','Original'],['Draft','Draft']],'Original',done?'disabled':'')))}</div>`+table(['Manual Sales ID','Line','Amount','Status','Invoice'],selected.map(e=>`<tr><td>${esc(e.doc.id)}</td><td>${e.line}</td><td>${money(salesTotals({lines:[e.record]}).total)}</td><td>${status(e.record.status)}</td><td>${esc(e.record.finalInvoice||'')}</td></tr>`).join(''))+btn('Open Entries','ar',false,!done)):'');
     action(container,c=>{if(c==='print-documents'){window.lnPrinting.show('sales',batch?.id||'');}else if(c==='sales'){salesDraft=null;go('sales');}else if(c==='ar')go('ar-inquiry');else if(c==='new'){const ids=Array.from(container.querySelectorAll('[data-ws-bill-select]:checked')).map(e=>e.value);if(!ids.length)return error('Select confirmed lines.');selectedBilling=createBilling(ids).id;refresh();}else if(c.startsWith('open:')){selectedBilling=c.slice(5);refresh();}else if(c==='process'){
-      if(!batch||done)return;const invalid=dateIssue(batch.date);if(invalid)return error(invalid);
+      if(!batch||done)return;batch.typeCode=$('wsSalesTypeCode')?.value||batch.typeCode;batch.manualNumber=$('wsSalesManualNumber')?.value||'';const invalid=dateIssue(batch.date);if(invalid)return error(invalid);
       const compose=$('wsCompose').checked,print=$('wsPrint').checked,post=$('wsPost').checked,original=$('wsPrintType').value==='Original';let target=batch.status;
       if(compose&&target==='Ready')target='Ready to Print';
       if(print){if(target!=='Ready to Print')return error('Compose before printing.');if(original)target='Printed';}
       if(post&&target!=='Printed')return error('Print the Original invoice before posting.');if(post)target='Posted';
       if(target===batch.status&&!print)return error('Choose the next processing action.');
+      try{
+        if(window.lnFinancialJournals&&target==='Posted'){
+          const rows=billingDocuments(db,batch).map(document=>{
+            const manual=db.sales.find(d=>d.id===document.manualId);
+            return window.lnFinancialJournals.sales({...document,number:document.number||`pending:${document.manualId}`,typeCode:document.typeCode||batch.typeCode,manualNumber:batch.manualNumber},manual.lines.filter(l=>document.lineNumbers.includes(l.number)));
+          });
+          window.lnFinancialJournals.validateAll(rows);
+        }
+      }catch(e){return error(e.message);}
       for(const document of billingDocuments(db,batch)){
         const doc=db.sales.find(d=>d.id===document.manualId),lines=doc.lines.filter(l=>document.lineNumbers.includes(l.number));
-        if(['Printed','Posted'].includes(target)&&!document.number)document.number=allocateInvoiceNumber(db);
+        if(['Printed','Posted'].includes(target)&&!document.number){try{if(window.lnFinanceEngine)Object.assign(document,window.lnFinanceEngine.allocateDocument(batch.typeCode||window.lnFinanceEngine.types('Sales Invoices')[0]?.code,{category:'Sales Invoices',date:batch.date,manualNumber:batch.manualNumber}));document.number=allocateInvoiceNumber(db);}catch(e){return error(e.message);}}
         if(document.number){doc.finalInvoice ||= document.number;for(const l of lines)l.finalInvoice=document.number;}
-        if(target==='Posted'&&!state.receivables.invoices.some(i=>i.id===document.number))state.receivables.invoices.push({id:document.number,customer:doc.customer,soldTo:doc.soldTo,payBy:doc.payBy||doc.customer,date:document.date,due:dueDate(document.date,doc.paymentTerms),reference:doc.reference||'',total:salesTotals({lines}).total,manualId:doc.id,lineNumbers:document.lineNumbers,billingId:batch.id,paymentTerms:doc.paymentTerms,method:doc.method,department:doc.department});
+        if(target==='Posted'&&!state.receivables.invoices.some(i=>i.id===document.number)){
+          try{window.lnFinancialJournals?.postAll([window.lnFinancialJournals.sales(document,lines)],true);}catch(e){return error(e.message);}
+          state.receivables.invoices.push({id:document.number,accountingDocument:document.accountingDocument,typeCode:document.typeCode,customer:doc.customer,soldTo:doc.soldTo,payBy:doc.payBy||doc.customer,date:document.date,due:dueDate(document.date,doc.paymentTerms),reference:doc.reference||'',total:salesTotals({lines}).total,manualId:doc.id,lineNumbers:document.lineNumbers,billingId:batch.id,paymentTerms:doc.paymentTerms,method:doc.method,department:doc.department});
+        }
         for(const l of lines)l.status=target;updateManualStatus(doc);
       }
       batch.status=target;salesDraft=null;save();renderAR();refresh();showToast(batch.id+' '+target);if(print){const details=finance().billing.find(b=>b.id===batch.id);showBillingOutput(details,original);}
@@ -625,7 +638,7 @@
         const t=manual?salesTotals({lines:previewLines}):{net:invoice.total,tax:0,total:invoice.total};
         $('wsPreviewTitle').textContent=posted?'Invoice '+invoice.id:'Preview Invoice · '+invoice.id;
         const batch=finance().billing.find(b=>posted&&invoice.billingId?b.id===invoice.billingId:b.invoiceIds.includes(manual?.id));
-        $('wsPreviewBody').innerHTML=`<div class="ws-preview-groups">${groupFields('Invoice',field('Financial Company',input('wsPreviewCompany','2000','readonly'))+field('Invoice Number',input('wsPreviewNumber',posted?invoice.id:'Draft · '+invoice.id,'readonly'))+field('Invoice Date',input('wsPreviewDate',invoice.date,'readonly'))+field('Due Date',input('wsPreviewDue',invoice.due||dueDate(invoice.date,manual?.paymentTerms||30),'readonly'))+field('Invoicing Batch',input('wsPreviewBatch',batch?.id||'','readonly'))+field('Invoice-to BP',input('wsPreviewParty',invoice.customer+' · '+arCustomerName(invoice.customer),'readonly')))}${groupFields('Summary',field('Net Amount',input('wsPreviewNet',money(t.net)+' SAR','readonly'))+field('Tax Amount',input('wsPreviewTax',manual?money(t.tax)+' SAR':'Not available','readonly'))+field('Invoice Amount',input('wsPreviewTotal',money(t.total)+' SAR','readonly'))+field('Open Balance',input('wsPreviewBalance',posted?money(arBalance(invoice))+' SAR':'Not posted','readonly')))}</div>`+table(['Source Document','Line','Description','Net Amount','Tax','Gross Amount'],previewLines.map((line,index)=>`<tr><td>${esc(manual.id)}</td><td>${line.number}</td><td>${esc(line.description)}</td><td>${money(cents(line.net))}</td><td>${line.tax}%</td><td>${money(cents(line.net)+Math.round(cents(line.net)*line.tax/100))}</td></tr>`).join(''));
+        $('wsPreviewBody').innerHTML=`<div class="ws-preview-groups">${groupFields('Invoice',field('Financial Company',input('wsPreviewCompany','2000','readonly'))+field('Accounting Document',input('wsPreviewAccountingDocument',invoice.accountingDocument||'Legacy document','readonly'))+field('Invoice Number',input('wsPreviewNumber',posted?invoice.id:'Draft · '+invoice.id,'readonly'))+field('Invoice Date',input('wsPreviewDate',invoice.date,'readonly'))+field('Due Date',input('wsPreviewDue',invoice.due||dueDate(invoice.date,manual?.paymentTerms||30),'readonly'))+field('Invoicing Batch',input('wsPreviewBatch',batch?.id||'','readonly'))+field('Invoice-to BP',input('wsPreviewParty',invoice.customer+' · '+arCustomerName(invoice.customer),'readonly')))}${groupFields('Summary',field('Net Amount',input('wsPreviewNet',money(t.net)+' SAR','readonly'))+field('Tax Amount',input('wsPreviewTax',manual?money(t.tax)+' SAR':'Not available','readonly'))+field('Invoice Amount',input('wsPreviewTotal',money(t.total)+' SAR','readonly'))+field('Open Balance',input('wsPreviewBalance',posted?money(arBalance(invoice))+' SAR':'Not posted','readonly')))}</div>`+table(['Source Document','Line','Description','Net Amount','Tax','Gross Amount'],previewLines.map((line,index)=>`<tr><td>${esc(manual.id)}</td><td>${line.number}</td><td>${esc(line.description)}</td><td>${money(cents(line.net))}</td><td>${line.tax}%</td><td>${money(cents(line.net)+Math.round(cents(line.net)*line.tax/100))}</td></tr>`).join(''));
         $('wsInvoicePreview').showModal();
       }
     });
@@ -662,7 +675,7 @@
   }
   function newCashDocument(batch,bank){const doc={id:'BD-'+String(finance().nextBankDocument++).padStart(6,'0'),bank:bank||banks[0]||'',date:batch.date,kind:'bank'};batch.documents.push(doc);selectedBankDocument=doc.id;bankDraft=null;save();return doc;}
   function pendingForInvoice(side,id,excludeKey=''){
-    return finance().batches.filter(b=>b.status!=='Finalized').flatMap(b=>b.lines).filter(l=>l.sourceKey!==excludeKey&&l.invoice===id&&((side==='ar'&&l.type==='receipt')||(side==='ap'&&l.type==='payment')||(l.type==='assignment'&&l.side===side))).reduce((sum,l)=>sum+(l.type==='assignment'?l.amount:settlementAmount(l)),0);
+    return finance().batches.filter(b=>b.status!=='Finalized').flatMap(b=>b.lines).filter(l=>l.sourceKey!==excludeKey&&l.invoice===id&&((side==='ar'&&l.type==='receipt')||(side==='ap'&&l.type==='payment')||(l.type==='assignment'&&l.side===side))).reduce((sum,l)=>sum+(l.type==='assignment'?l.amount:settlementAmount(l)),0)+(window.lnFinanceEngine?.pendingCredits(side,id)||0);
   }
   function pendingCredit(side,id,excludeKey=''){return finance().batches.filter(b=>b.status!=='Finalized').flatMap(b=>b.lines).filter(l=>l.sourceKey!==excludeKey&&l.type==='assignment'&&l.side===side&&l.creditId===id).reduce((sum,l)=>sum+l.amount,0);}
   function invoicePaymentEligibility(value){const invoice=typeof value==='string'?state.invoices.find(i=>i.id===value):value;if(!invoice)return{allowed:false,reason:'Choose a registered purchase invoice.'};if(invoice.voided)return{allowed:false,reason:'The invoice is voided.'};if(invoice.holdReason)return{allowed:false,reason:'Payment blocked by Hold Reason: '+invoice.holdReason};if(profile().paymentApprovalRequired&&!invoice.approvedForPayment)return{allowed:false,reason:'Payment approval is required.'};if(invoice.type==='cost'&&invoice.registrationStatus!=='Transactions Entered'&&invoice.registrationStatus!=='Approved')return{allowed:false,reason:'Enter balanced accounting distribution before payment.'};if(invoice.type!=='cost'&&invoice.registrationStatus!=='Approved')return{allowed:false,reason:'Match and approve this purchase invoice before payment.'};return{allowed:true,reason:''};}
@@ -723,11 +736,30 @@
   function finalizeBatch(batch){const invalid=batchIssue(batch);if(invalid)return error(invalid);$('wsFinalizeDevice').dataset.batch=batch.id;$('wsFinalizeDevice').showModal();}
   function commitBatch(batch,output='Display'){
     const invalid=batchIssue(batch);if(invalid){$('wsFinalizeDevice')?.close();return error(invalid);}
+    const financialRows=[],registrationSources=[];
+    try {
+      if(window.lnFinanceEngine&&window.lnFinancialJournals){
+        for(const entry of batch.lines){
+          if(entry.type==='registration'){
+            const invoice=state.invoices.find(i=>i.id===entry.invoice);
+            for(const key of [`purchase-registration:${invoice.id}`,`purchase-approval:${invoice.id}`]){
+              const journal=window.lnFinanceEngine.data().journals.find(j=>j.sourceKey===key);
+              if(journal)registrationSources.push(key);
+            }
+          }else if(!finalizedSource(entry.sourceKey))financialRows.push(window.lnFinancialJournals.bank(entry,batch));
+        }
+        window.lnFinanceEngine.validateFinancialFinalizations(registrationSources);
+        window.lnFinancialJournals.validateAll(financialRows);
+        if(batch.type==='Cash')for(const doc of batch.documents)if(['bank','assignment'].includes(doc.kind)&&!doc.accountingDocument)Object.assign(doc,window.lnFinanceEngine.allocateDocument(batch.typeCode||window.lnFinanceEngine.types('Cash')[0]?.code,{category:'Cash',date:batch.date,manualNumber:batch.manualNumber}));
+        for(const payload of financialRows){const doc=batch.documents.find(d=>d.id===payload.sourceId);payload.accountingDocument=doc?.accountingDocument||'';}
+        window.lnFinancialJournals.postAll(financialRows,true);
+      }
+    }catch(e){$('wsFinalizeDevice')?.close();return error(e.message);}
     const run='FR-'+String(finance().nextFinalizationRun++).padStart(6,'0');
     for(const line of batch.lines){
       if(finalizedSource(line.sourceKey))continue;
       const common={bank:line.bank||'',date:line.date,reference:line.reference||'',amount:line.amount,batch:batch.id,documentId:line.documentId,lineId:line.id,sourceKey:line.sourceKey,finalizationRun:run,cashFlowReason:line.cashFlowReason||'OPERAT',payBy:line.payBy,payTo:line.payTo};
-      if(line.type==='registration'){const invoice=state.invoices.find(i=>i.id===line.invoice);invoice.registrationFinalized=true;invoice.registrationRun=run;}
+      if(line.type==='registration'){const invoice=state.invoices.find(i=>i.id===line.invoice);window.lnFinancialJournals?.finalizePurchase(invoice);invoice.registrationFinalized=true;invoice.registrationRun=run;if(invoice.registrationStatus==='Approved')invoice.approvalFinalized=true;}
       else if(line.type==='assignment'){
         if(line.side==='ar'){const credit=finance().credits.find(c=>c.id===line.creditId);credit.assigned=(credit.assigned||0)+line.amount;state.receivables.receipts.push({...common,id:nextARCode('receipt'),invoice:line.invoice,customer:line.party,amount:line.amount,bankAmount:0,sourceCredit:line.creditId});}
         else{const assignment={...common,id:nextPrefixed('AS-','nextAssignment',state.assignments),payment:line.creditId,invoice:line.invoice,supplier:line.party};state.nextAssignment++;state.assignments.push(assignment);}
@@ -745,7 +777,7 @@
     const kind=options.kind||'payment';const invoice=(kind==='receipt'?state.receivables.invoices:state.invoices).find(i=>i.id===options.invoiceId);
     if(options.invoiceId&&!invoice)throw Error('Choose a registered invoice.');
     if(kind==='payment'&&invoice){const valid=invoicePaymentEligibility(invoice);if(!valid.allowed){go('ap-inquiry');return error(valid.reason);}}
-    const batch=newBatch();batch.type='Cash';const doc=newCashDocument(batch,options.bank);
+    const batch=newBatch();batch.type='Cash';batch.typeCode=window.lnFinanceUI?.allowedTypes('Cash')[0]?.code||window.lnFinanceEngine?.types('Cash')[0]?.code;const doc=newCashDocument(batch,options.bank);
     bankDraft={...bankFormDraft(batch),type:kind,invoice:invoice?.id||'',party:invoice?.[kind==='receipt'?'customer':'supplier']||options.party||'',amount:options.amount||'',reference:options.reference||'',bank:doc.bank,date:options.date||today()};bankDraftKey=batch.id+'/'+doc.id;bankDocumentDrafts.set(bankDraftKey,clone(bankDraft));save();go('batch-bank');
   }
   function openPurchaseEntry(batchId){
@@ -757,16 +789,28 @@
     if(state.invoices.some(i=>!i.voided&&i.supplier===payload.supplier&&i.external===payload.external))throw Error('Supplier invoice already registered.');
     if(payload.type==='cost'&&(!Array.isArray(payload.lines)||!payload.lines.length||payload.lines.some(l=>!l.account||!Number.isSafeInteger(l.amount)||l.amount<=0)||payload.lines.reduce((s,l)=>s+l.amount,0)!==payload.net))throw Error('Amount Unassigned must be zero and each distribution needs a valid account and amount.');
     if(payload.type!=='cost'){const order=state.orders.find(o=>o.id===payload.poId);if(!order||order.supplier!==payload.supplier||order.type!==payload.type||payload.net>matchable(order))throw Error('Match an available source order for this supplier.');}
-    let batch=currentBatch();if(!batch||batch.type!=='PurchaseInvoice'||batch.status==='Finalized'){batch=newBatch();batch.type='PurchaseInvoice';}
-    const invoice={...payload,id:nextPrefixed('PI-','nextInvoice',state.invoices),registrationStatus:payload.type==='cost'?'Transactions Entered':'Approved',registrationFinalized:false,registrationBatchId:batch.id,holdReason:payload.holdReason||''};state.nextInvoice++;state.invoices.push(invoice);
-    const doc={id:'PD-'+invoice.id,kind:'registration',date:payload.date};batch.documents.push(doc);const number=batch.nextLine++;const line={id:batch.id+'-L'+number,number,type:'registration',documentId:doc.id,invoice:invoice.id,date:invoice.date,amount:invoice.total};line.sourceKey=[batch.id,doc.id,line.id].join('/');batch.lines.push(line);batch.status='Ready';save();return invoice;
+    const typeCode=payload.typeCode||window.lnFinanceEngine?.types('Purchase Invoices')[0]?.code;
+    const invoice={...payload,typeCode,id:nextPrefixed('PI-','nextInvoice',state.invoices),registrationStatus:payload.type==='cost'?'Transactions Entered':window.lnFinanceEngine?.data().profile.requirePurchaseApproval?'Matched':'Approved',registrationFinalized:false,holdReason:payload.holdReason||''};
+    let journalRows=[];
+    if(window.lnFinanceEngine&&window.lnFinancialJournals){
+      window.lnFinanceEngine.periodCheck(invoice.date,'ACP');
+      journalRows=[window.lnFinancialJournals.purchase(invoice),...(invoice.type!=='cost'&&invoice.registrationStatus==='Approved'?[window.lnFinancialJournals.approval(invoice)]:[])];
+      for(const row of journalRows)window.lnFinanceEngine.validateFinancialDocument(row);
+    }
+    const configured=window.lnFinanceEngine?.allocateDocument(typeCode,{category:'Purchase Invoices',date:payload.date,manualNumber:payload.manualNumber});
+    Object.assign(invoice,configured);
+    let batch=currentBatch();if(!batch||batch.type!=='PurchaseInvoice'||batch.status==='Finalized'||(batch.lines.length&&batch.typeCode&&batch.typeCode!==typeCode)){batch=newBatch();batch.type='PurchaseInvoice';}
+    batch.typeCode=invoice.typeCode;invoice.registrationBatchId=batch.id;state.nextInvoice++;state.invoices.push(invoice);
+    const doc={id:'PD-'+invoice.id,kind:'registration',date:payload.date,accountingDocument:invoice.accountingDocument};batch.documents.push(doc);const number=batch.nextLine++;const line={id:batch.id+'-L'+number,number,type:'registration',documentId:doc.id,invoice:invoice.id,date:invoice.date,amount:invoice.total};line.sourceKey=[batch.id,doc.id,line.id].join('/');batch.lines.push(line);batch.status='Ready';
+    for(const row of journalRows)row.accountingDocument=invoice.accountingDocument;
+    window.lnFinancialJournals?.postAll(journalRows);save();return invoice;
   }
   function stageAssignment({side,creditId,invoiceId,amountCents,date}){
     if(!['ar','ap'].includes(side))throw Error('Choose an Accounts Receivable or Accounts Payable assignment.');
     finance();const invoice=(side==='ar'?state.receivables.invoices:state.invoices).find(i=>i.id===invoiceId);
     const line={number:1,type:'assignment',side,creditId,invoice:invoiceId,party:invoice?.[side==='ar'?'customer':'supplier'],amount:amountCents,date:date||today(),reference:''};
     const invalid=assignmentIssue(line);if(invalid)throw Error(invalid);
-    const batch=newBatch();batch.type='Cash';const doc={id:'AD-'+batch.id,kind:'assignment',date:line.date};batch.documents.push(doc);line.id=batch.id+'-L1';line.documentId=doc.id;line.sourceKey=[batch.id,doc.id,line.id].join('/');
+    const batch=newBatch();batch.type='Cash';batch.typeCode=window.lnFinanceUI?.allowedTypes('Cash')[0]?.code||window.lnFinanceEngine?.types('Cash')[0]?.code;const doc={id:'AD-'+batch.id,kind:'assignment',date:line.date};batch.documents.push(doc);line.id=batch.id+'-L1';line.documentId=doc.id;line.sourceKey=[batch.id,doc.id,line.id].join('/');
     batch.lines.push(line);batch.nextLine=2;batch.status='Ready';save();go('transactions');return{batchId:batch.id,documentId:doc.id};
   }
   function relatedMarkup(side,id){const records=side==='ar'?state.receivables.receipts.filter(r=>r.invoice===id):[...state.payments.filter(r=>r.invoice===id),...state.assignments.filter(r=>r.invoice===id)];return table(['Document','Batch','Bank Document','Line','Finalization Run','Date','Bank Amount','Settlement','Pay-by/to'],records.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.batch||'Legacy')}</td><td>${esc(r.documentId||'')}</td><td>${esc(r.lineId||'')}</td><td>${esc(r.finalizationRun||'Legacy')}</td><td>${esc(r.date)}</td><td>${money(r.sourceCredit||r.payment?0:r.bankAmount??r.amount)}</td><td>${money(r.amount)}</td><td>${esc(r.payBy||r.payTo||'')}</td></tr>`).join(''));}
@@ -775,10 +819,24 @@
   function reviewSelection(side){const f=reviewFilters[side],prefix=side==='ar'?'wsARReview':'wsAPReview',parties=side==='ar'?state.receivables.customers:state.suppliers;return form(field('Business Partner',select(prefix+'Party',[['','All partners'],...parties.map(p=>[p.code,p.code+' · '+p.name])],f.party))+field('Document Number',input(prefix+'Invoice',f.invoice))+field('Include Fully Paid Invoices',`<input type="checkbox" id="${prefix}Paid" ${f.includePaid?'checked':''}>`));}
   function bindReview(container,side){const prefix=side==='ar'?'wsARReview':'wsAPReview';container.onchange=event=>{if(![prefix+'Party',prefix+'Invoice',prefix+'Paid'].includes(event.target.id))return;reviewFilters[side]={party:container.querySelector('#'+prefix+'Party').value,invoice:container.querySelector('#'+prefix+'Invoice').value,includePaid:container.querySelector('#'+prefix+'Paid').checked};refresh();};}
   function openReview(side,invoiceId){const f=reviewFilters[side];if(invoiceId){f.party='';f.invoice=invoiceId;f.includePaid=true;}go(side==='ar'?'ar-inquiry':'ap-inquiry');}
+  function approvePurchaseInvoice(invoice){
+    if(invoice?.registrationStatus!=='Matched')return;
+    try{
+      const payload=window.lnFinancialJournals?.approval(invoice);
+      if(payload)window.lnFinancialJournals.postAll([payload]);
+      invoice.registrationStatus='Approved';invoice.approvalFinalized=false;
+      if(invoice.registrationFinalized){
+        const batch=newBatch();batch.type='PurchaseInvoice';batch.typeCode=invoice.typeCode||'PIN';
+        const doc={id:'PA-'+invoice.id,kind:'registration',date:invoice.date,accountingDocument:invoice.accountingDocument};batch.documents.push(doc);
+        const number=batch.nextLine++,line={id:batch.id+'-L'+number,number,type:'registration',approvalOnly:true,documentId:doc.id,invoice:invoice.id,date:invoice.date,amount:invoice.total};line.sourceKey=[batch.id,doc.id,line.id].join('/');batch.lines.push(line);batch.status='Ready';invoice.approvalBatchId=batch.id;
+      }
+      save();refresh();showToast('Invoice approved. Finalize its financial batch to finalize the approval journal.');
+    }catch(e){error(e.message);}
+  }
   function renderPayableEntries(container){
-    const invoices=filterReview('ap',state.invoices.filter(i=>!i.voided));container.innerHTML=head('Invoice-from Business Partner Open Entries','tfacp2520m000','Financials / Accounts Payable',btn('Purchase Invoice Entry','purchase'))+errorBox+reviewSelection('ap')+panel('Open Entries',table(['Invoice','Supplier','Registration','Invoice Amount','Paid','Pending','Balance','Hold Reason',''],invoices.map(i=>`<tr><td>${esc(i.id)}</td><td>${esc(supplierName(i.supplier))}</td><td>${esc(i.registrationStatus)}</td><td>${money(i.total)}</td><td>${money(paymentSum(i.id))}</td><td>${money(pendingForInvoice('ap',i.id))}</td><td>${money(balance(i))}</td><td>${esc(i.holdReason||'')}</td><td>${btn('Record Payment','pay:'+i.id,false,balance(i)<=0||!invoicePaymentEligibility(i).allowed)}${btn('Payment Details','details:'+i.id)}</td></tr>`).join('')))+panel('Available Supplier Credits',table(['Credit','Supplier','Available','Invoice','Amount',''],state.payments.filter(isCredit).filter(c=>creditBalance(c)>0).map(c=>`<tr><td>${esc(c.id)}</td><td>${esc(supplierName(c.supplier))}</td><td>${money(creditBalance(c))}</td><td>${select('wsAPCreditInvoice-'+c.id,[['','Choose invoice'],...invoices.filter(i=>i.supplier===c.supplier&&balance(i)>0).map(i=>[i.id,i.id])])}</td><td>${input('wsAPCreditAmount-'+c.id,'','type="number" step=".01" aria-label="Assignment amount"')}</td><td>${btn('Assign','assign:'+c.id)}</td></tr>`).join('')))+`<dialog class="dialog ws-related-documents" id="wsRelatedDocuments"><header class="dialog-header"><h2>Payment-related Documents</h2></header><div class="dialog-body" id="wsRelatedBody"></div><div class="dialog-actions">${btn('Close','close-details')}</div></dialog>`;
+    const invoices=filterReview('ap',state.invoices.filter(i=>!i.voided));container.innerHTML=head('Invoice-from Business Partner Open Entries','tfacp2520m000','Financials / Accounts Payable',btn('Purchase Invoice Entry','purchase'))+errorBox+reviewSelection('ap')+panel('Open Entries',table(['Invoice / Accounting Document','Supplier','Registration','Invoice Amount','Paid','Pending','Balance','Hold Reason',''],invoices.map(i=>`<tr><td>${esc(i.id)}<br><small>${esc(i.accountingDocument||'Legacy document')}</small></td><td>${esc(supplierName(i.supplier))}</td><td>${esc(i.registrationStatus)}</td><td>${money(i.total)}</td><td>${money(paymentSum(i.id))}</td><td>${money(pendingForInvoice('ap',i.id))}</td><td>${money(balance(i))}</td><td>${esc(i.holdReason||'')}</td><td>${i.registrationStatus==='Matched'?btn('Approve Invoice','approve:'+i.id):''}${btn('Record Payment','pay:'+i.id,false,balance(i)<=0||!invoicePaymentEligibility(i).allowed)}${btn('Payment Details','details:'+i.id)}</td></tr>`).join('')))+panel('Available Supplier Credits',table(['Credit','Supplier','Available','Invoice','Amount',''],state.payments.filter(isCredit).filter(c=>creditBalance(c)>0).map(c=>`<tr><td>${esc(c.id)}</td><td>${esc(supplierName(c.supplier))}</td><td>${money(creditBalance(c))}</td><td>${select('wsAPCreditInvoice-'+c.id,[['','Choose invoice'],...invoices.filter(i=>i.supplier===c.supplier&&balance(i)>0).map(i=>[i.id,i.id])])}</td><td>${input('wsAPCreditAmount-'+c.id,'','type="number" step=".01" aria-label="Assignment amount"')}</td><td>${btn('Assign','assign:'+c.id)}</td></tr>`).join('')))+`<dialog class="dialog ws-related-documents" id="wsRelatedDocuments"><header class="dialog-header"><h2>Payment-related Documents</h2></header><div class="dialog-body" id="wsRelatedBody"></div><div class="dialog-actions">${btn('Close','close-details')}</div></dialog>`;
     bindReview(container,'ap');
-    action(container,c=>{if(c==='purchase')openPurchaseEntry();else if(c.startsWith('pay:'))openBankEntry({invoiceId:c.slice(4)});else if(c==='close-details')$('wsRelatedDocuments').close();else if(c.startsWith('details:')){$('wsRelatedBody').innerHTML=relatedMarkup('ap',c.slice(8));$('wsRelatedDocuments').showModal();}else if(c.startsWith('assign:')){const id=c.slice(7);try{stageAssignment({side:'ap',creditId:id,invoiceId:$('wsAPCreditInvoice-'+id).value,amountCents:cents($('wsAPCreditAmount-'+id).value),date:today()});}catch(e){error(e.message);}}});
+    action(container,c=>{if(c==='purchase')openPurchaseEntry();else if(c.startsWith('approve:'))approvePurchaseInvoice(state.invoices.find(i=>i.id===c.slice(8)));else if(c.startsWith('pay:'))openBankEntry({invoiceId:c.slice(4)});else if(c==='close-details')$('wsRelatedDocuments').close();else if(c.startsWith('details:')){$('wsRelatedBody').innerHTML=relatedMarkup('ap',c.slice(8));$('wsRelatedDocuments').showModal();}else if(c.startsWith('assign:')){const id=c.slice(7);try{stageAssignment({side:'ap',creditId:id,invoiceId:$('wsAPCreditInvoice-'+id).value,amountCents:cents($('wsAPCreditAmount-'+id).value),date:today()});}catch(e){error(e.message);}}});
   }
   function showBillingOutput(batch,original){
     const contents=batch.documents.map(document=>{const manual=finance().sales.find(i=>i.id===document.manualId),lines=manual.lines.filter(l=>document.lineNumbers.includes(l.number)),totals=salesTotals({lines});return `<section><h3>${original?'Invoice':'Draft'} ${esc(original?document.number:document.temporaryNumber)}</h3><p>Company ${companyNumber} · Invoice-to ${esc(manual.customer)} · ${esc(arCustomerName(manual.customer))}</p><p>Invoice Date ${esc(document.date)} · Due Date ${esc(dueDate(document.date,manual.paymentTerms))} · Manual Sales ${esc(manual.id)}</p>`+table(['Line','Description','Quantity','Price','Net Amount','Tax','Gross Amount'],lines.map(l=>`<tr><td>${l.number}</td><td>${esc(l.description||l.detailText||l.item||'')}</td><td>${esc(l.quantity||'')}</td><td>${esc(l.price||'')}</td><td>${money(cents(l.net))}</td><td>${money(Math.round(cents(l.net)*l.tax/100))}</td><td>${money(cents(l.net)+Math.round(cents(l.net)*l.tax/100))}</td></tr>`).join(''))+`<p><strong>Net ${money(totals.net)} SAR · Tax ${money(totals.tax)} SAR · Total ${money(totals.total)} SAR</strong></p></section>`;}).join('');

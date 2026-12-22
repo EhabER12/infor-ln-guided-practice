@@ -2,7 +2,7 @@
 
 A standalone browser training workspace for invoices, payments, customer billing, and project warehouse issues.
 
-The guided practice menu walks through six processes:
+The guided practice menu walks through nine processes:
 
 - Supplier purchase order invoice and payment
 - Expense invoice and payment
@@ -10,6 +10,9 @@ The guided practice menu walks through six processes:
 - Project material issue and shipment
 - Create and activate a project
 - Preview and print invoices and related documents
+- Configure financial transaction types and user defaults
+- Register, post and finalize supplier/customer credit notes
+- Map, post and finalize warehouse integration transactions
 
 Open `index.html` locally or use the published GitHub Pages site. No build step or backend is required. Practice records are saved in your browser's local storage.
 
@@ -18,6 +21,9 @@ Open `index.html` locally or use the published GitHub Pages site. No build step 
 With Node.js 22+ and Google Chrome installed:
 
 ```sh
+node tests/finance-engine-qa.cjs
+node tests/finance-extension-qa.cjs
+node tests/finance-ui-qa.cjs
 node tests/print-qa.cjs
 node tests/project-qa.cjs
 node tests/tutorial-qa.cjs
@@ -37,3 +43,5 @@ Purchase invoice layout and workflow sources are recorded in [PURCHASE-INVOICE-R
 Project creation sources and the supported training profile are recorded in [PROJECT-REFERENCES.md](PROJECT-REFERENCES.md).
 
 Invoice/report preview and print workflows are documented in [PRINT-REFERENCES.md](PRINT-REFERENCES.md).
+
+Finance configuration, balanced journals, period controls, credit notes, mapping versions and supported boundaries are documented in [FINANCE-ENGINE-REFERENCES.md](FINANCE-ENGINE-REFERENCES.md). Company 2000, SAR, account codes and training standard costs are explicit exercise examples. Historical seeded balances are retained without reconstructing opening GL journals.

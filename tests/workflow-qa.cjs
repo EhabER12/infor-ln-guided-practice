@@ -150,6 +150,9 @@ async function main() {
   const invoiceId=await evaluate('state.receivables.invoices.at(-1).id');
   assert.equal(invoiceId,printedNumber,'Post retains printed number');
   assert.equal(await evaluate('state.receivables.invoices.at(-1).total'),500000);
+  const salesJournal=await evaluate('lnFinanceEngine.data().journals.find(j=>j.sourceKey==='+JSON.stringify('sales-invoice:'+invoiceId)+')');
+  assert.equal(salesJournal.status,'Finalized','sales Post finalizes its balanced GL document in this profile');
+  assert.deepEqual(salesJournal.lines.map(l=>[l.account,l.debit,l.credit]),[['110200',500000,0],['400100',0,500000]],'sales posts customer control against sales revenue');
   await shot('44-posted-invoice');
 
   // Saved bank rows reserve, but do not settle, an invoice. References can repeat.
@@ -160,6 +163,7 @@ async function main() {
   const firstBankBatch=await evaluate('state.workspace.finance.batches.at(-1).id');
   assert.equal(await evaluate('arBalance(state.receivables.invoices.at(-1))'),500000,'saved receipt is pending');
   assert.equal(await evaluate('window.lnWorkflow.pendingForInvoice("ar",'+JSON.stringify(invoiceId)+')'),300000);
+  assert.equal(await evaluate('lnFinanceEngine.data().journals.filter(j=>j.sourceKind==="Bank Transaction").length'),0,'bank draft reserves without GL posting');
   await shot('45-saved-bank-lines');
   await bankEntry({kind:'receipt',invoiceId,amount:'2500'});await ui("()=>action('add')");
   assert.match(await financeError(),/balance|reserved|exceed/i,'cross-batch reservation prevents over-allocation');
@@ -170,6 +174,9 @@ async function main() {
   await finalize({cancelFirst:true});
   assert.equal(await evaluate('arBalance(state.receivables.invoices.at(-1))'),200000,'3000 receipt settles5000 invoice to2000');
   const postedReceipt=await evaluate('state.receivables.receipts.at(-1)');
+  const receiptJournal=await evaluate('lnFinanceEngine.data().journals.find(j=>j.sourceKey==='+JSON.stringify('bank:'+postedReceipt.sourceKey)+')');
+  assert.equal(receiptJournal.status,'Finalized');
+  assert.deepEqual(receiptJournal.lines.map(l=>[l.account,l.debit,l.credit]),[['111000',300000,0],['110200',0,300000]],'receipt debits bank and clears customer control');
   assert(postedReceipt.documentId&&postedReceipt.lineId&&postedReceipt.finalizationRun&&postedReceipt.sourceKey,'receipt trace identifiers');
   await ui('()=>action('+JSON.stringify('batch:'+secondBankBatch)+')');await finalize();
   assert.equal(await evaluate('arBalance(state.receivables.invoices.at(-1))'),0,'second receipt completes settlement');
@@ -183,6 +190,12 @@ async function main() {
   const purchaseId=await evaluate('state.invoices.at(-1).id');
   assert.equal(await evaluate('state.invoices.at(-1).registrationStatus'),'Transactions Entered');
   assert.equal(await evaluate('state.payments.length'),supplierPaymentCount,'registration is not payment');
+  const costJournal=await evaluate('lnFinanceEngine.data().journals.find(j=>j.sourceKey==='+JSON.stringify('purchase-registration:'+purchaseId)+')');
+  assert.equal(costJournal.status,'Posted','cost registration creates nonfinalized GL');
+  assert.deepEqual(costJournal.lines.map(l=>[l.account,l.debit,l.credit]),[['610100',500000,0],['210100',0,500000]],'cost invoice debits expense and credits supplier control');
+  const purchaseRegistrationBatch=await evaluate('state.invoices.at(-1).registrationBatchId');
+  await ui('()=>{workspace.go("transactions");action('+JSON.stringify('batch:'+purchaseRegistrationBatch)+');}');await finalize();
+  assert.equal(await evaluate('lnFinanceEngine.data().journals.find(j=>j.sourceKey==='+JSON.stringify('purchase-registration:'+purchaseId)+').status'),'Finalized','financial batch finalizes the registration journal');
   await evaluate('state.invoices.at(-1).holdReason="QA HOLD"');
   assert.equal(await evaluate('window.lnWorkflow.invoicePaymentEligibility('+JSON.stringify(purchaseId)+').allowed'),false);
   await evaluate('state.invoices.at(-1).holdReason=""');
@@ -209,6 +222,8 @@ async function main() {
   await finalize();
   assert.equal(await evaluate('state.assignments.length'),assignedBefore+1);
   assert.equal(await evaluate('state.payments.length'),paymentsBefore,'assignment creates no new bank payment');
+  const assignmentJournal=await evaluate('lnFinanceEngine.data().journals.filter(j=>j.sourceKind==="Advance Assignment").at(-1)');
+  assert.deepEqual(assignmentJournal.lines.map(l=>[l.account,l.debit,l.credit]),[['210100',50000,0],['130100',0,50000]],'supplier advance assignment clears AP and advance without bank GL');
   const assignmentBatches=await evaluate('state.workspace.finance.batches.length');
   const invalidAssignment=await evaluate("(()=>{try{window.lnWorkflow.stageAssignment({side:'invalid',creditId:'missing',invoiceId:'missing',amountCents:100,date:today()});return false;}catch{return true;}})()");
   assert.equal(invalidAssignment,true,'unknown assignment side rejected');
@@ -247,7 +262,17 @@ async function main() {
   await evaluate('state.invoices.find(i=>i.id==='+JSON.stringify(purchaseId)+').holdReason=""');
   await evaluate('state.workspace.finance.profile.closedPeriods=[today().slice(0,7)]');
   await ui("()=>action('finalize')");assert.match(await financeError(),/period|closed/i);
-  await evaluate('state.workspace.finance.profile.closedPeriods=[]');await finalize();
+  await evaluate('state.workspace.finance.profile.closedPeriods=[]');
+  const pendingBankBatch=await evaluate('state.workspace.finance.batches.at(-1).id');
+  const pendingRegistrations=await evaluate('state.workspace.finance.batches.filter(b=>b.type==="PurchaseInvoice"&&b.lines.length&&b.status!=="Finalized").map(b=>b.id)');
+  for(const id of pendingRegistrations){await ui('()=>action('+JSON.stringify('batch:'+id)+')');await finalize();}
+  await ui('()=>action('+JSON.stringify('batch:'+pendingBankBatch)+')');
+  await evaluate('lnFinanceEngine.savePeriod({period:today().slice(0,7),module:"GLD",status:"Closed"})');
+  const journalsBeforeClosed=await evaluate('lnFinanceEngine.data().journals.length');
+  await ui("()=>{action('finalize');action('continue-finalize');}");
+  assert.equal(await evaluate('state.payments.length'),paymentBeforeHold,'GLD closure also prevents subledger settlement');
+  assert.equal(await evaluate('lnFinanceEngine.data().journals.length'),journalsBeforeClosed,'failed financial preflight creates no partial journal');
+  await evaluate('lnFinanceEngine.savePeriod({period:today().slice(0,7),module:"GLD",status:"Open"})');await finalize();
   assert.equal(await evaluate('balance(state.invoices.find(i=>i.id==='+JSON.stringify(purchaseId)+'))'),0);
 
   // Default tolerance is zero; a user cannot turn a payment difference into arbitrary settlement.
@@ -256,6 +281,14 @@ async function main() {
   assert.match(await financeError(),/difference|tolerance/i);
   await ui("()=>set('#wsDeduction-difference','0')");
   await ui("()=>action('add')");assert.equal(await financeError(),'');await finalize();
+
+  // Each authorized settlement adjustment uses its configured GL account.
+  await evaluate('Object.assign(state.workspace.finance.profile,{paymentDifferenceLimit:10000,paymentDifferencePercent:100,discountLimit:10000,surchargeLimit:10000,commissionLimit:10000});state.receivables.customers.find(c=>c.code==="CU-1001").factored=true');
+  await bankEntry({kind:'receipt',invoiceId:legacyInvoiceId,amount:'10'});
+  await ui("()=>{action('bank-deductions');set('#wsDeduction-discount','2');set('#wsDeduction-difference','1');set('#wsDeduction-commission','3');set('#wsDeduction-surcharge','4');action('add');}");
+  assert.equal(await financeError(),'');await finalize();
+  const adjustedJournal=await evaluate('lnFinanceEngine.data().journals.filter(j=>j.sourceKind==="Bank Transaction").at(-1)');
+  assert.deepEqual(adjustedJournal.lines.map(l=>[l.account,l.debit,l.credit]),[['111000',1000,0],['110200',0,1200],['710100',200,0],['710300',100,0],['710400',300,0],['710200',0,400]],'discount, difference, commission and surcharge have separate balanced ledger lines');
 
   // Old entry points delegate without directly creating settlement records.
   const oldPaymentCount=await evaluate('state.payments.length');

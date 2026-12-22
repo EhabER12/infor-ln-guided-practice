@@ -32,7 +32,7 @@ async function main() {
   async function evaluate(expression){const result=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;}
   await cdp('Runtime.enable');await cdp('Page.enable');await sleep(250);
   assert.equal(await evaluate('workspace.active()'),'start','startup opens Guided Practice');
-  assert.equal(await evaluate("document.querySelectorAll('[data-ln-tutorial-flow]').length"),6,'five process choices are shown');
+  assert.equal(await evaluate("document.querySelectorAll('[data-ln-tutorial-flow]').length"),9,'six existing workflows and three finance workflows are shown');
   assert.equal(await evaluate("document.querySelector('.ln-start-page')?.lang"),'ar','start page declares Arabic content');
 
   async function assertFocusedTarget(flow, route, selector) {
@@ -131,6 +131,31 @@ async function main() {
   await step('dynamic');
   assert.equal(await evaluate('lnTutorial.inspect().completed'),true,'warehouse flow finishes after shipment confirmation');
   assert.equal(await evaluate('state.workspace.warehouse.orders.find(o=>o.reference==="TUTORIAL-PROJECT").status'),'Shipped');
+  await evaluate('lnTutorial.start("finance-types")');await sleep(100);
+  await step('#finCategory');
+  await step('[data-fin-action="save-type"]',`click('[data-fin-action="save-type"]');`);
+  await step('[data-fin-action="save-defaults"]',`click('[data-fin-action="save-defaults"]');`);
+  await step('#apTransactionType');
+  assert.equal(await evaluate('lnTutorial.inspect().completed'),true,'type setup guide reaches the live invoice selector');
+  await evaluate('lnTutorial.start("credit-note")');await sleep(100);
+  await step('#finCreditSide');
+  await step('[data-fin-action="register-credit"]',`set('#finCreditReason','Tutorial allowance');set('#finCreditNet','10');click('[data-fin-action="register-credit"]');`);
+  await step('[data-fin-action="post-credit"]',`click('[data-fin-action="post-credit"]');`);
+  await step('[data-fin-action="finalize-credit"]',`click('[data-fin-action="finalize-credit"]');`);
+  await step('.ws-panel');
+  assert.equal(await evaluate('lnTutorial.inspect().completed'),true,'credit guide requires real register, post and finalize actions');
+  assert.equal(await evaluate('lnFinanceEngine.data().creditNotes.at(-1).status'),'Finalized');
+  await evaluate('lnTutorial.start("integration")');await sleep(100);
+  await step('.finance-guide');
+  await step('[data-fin-action="map"]',`click('[data-fin-action="map"]');`);
+  await step('[data-fin-action="post"]',`click('[data-fin-action="post"]');`);
+  await step('[data-fin-action="finalize"]',`click('[data-fin-action="finalize"]');`);
+  await step('.ws-panel');
+  assert.equal(await evaluate('lnTutorial.inspect().completed'),true,'integration guide requires actual mapped, posted and finalized warehouse source');
+  assert.equal(await evaluate('lnFinanceEngine.data().integrations.at(-1).status'),'Finalized');
+  await evaluate('lnTutorial.start("finance-types");lnTutorial.next()');await sleep(80);
+  assert.equal(await evaluate('lnTutorial.inspect().canAdvance'),false,'restarting setup requires a new save action');
+  await evaluate('lnTutorial.exit()');
   await evaluate('lnTutorial.start("purchase-cost");document.querySelector("#newInvoice").click();lnTutorial.next();lnTutorial.back()');
   assert.equal(await evaluate('lnTutorial.inspect().target'),'#newInvoice','back returns to the previous instruction');
   await evaluate('lnTutorial.next()');
@@ -143,7 +168,7 @@ async function main() {
   assert.equal(await evaluate('lnTutorial.inspect().canAdvance'),false,'restarting requires a new sales invoice');
   await evaluate('lnTutorial.exit()');
   assert.equal(errors.length,0,JSON.stringify(errors));
-  console.log('PASS four complete guided flows, action gates, partial supplier payments, posted customer receipt, confirmed project shipment and exit');
+  console.log('PASS seven complete guided flows, action gates and restart baselines, supplier/customer settlements, project shipment, finance configuration, credit and integration lifecycles');
 }
 
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{socket?.close();browser.kill();await sleep(250);const resolved=path.resolve(profile);const tempRoot=path.resolve(os.tmpdir())+path.sep;if(resolved.startsWith(tempRoot)&&path.basename(resolved).startsWith('ln-tutorial-qa-')){try{fs.rmSync(resolved,{recursive:true,force:true,maxRetries:3,retryDelay:100});}catch{}}});

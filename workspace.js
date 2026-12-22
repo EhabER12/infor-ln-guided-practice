@@ -56,6 +56,13 @@ const workspace = (() => {
       <details open><summary><span class="ws-nav-icon">▧</span>Financials</summary>
         <div class="ws-nav-items">
           <details class="ws-nav-branch" open><summary>General Ledger</summary>
+<button type="button" data-ws-nav="finance-types">Transaction Types</button>
+<button type="button" data-ws-nav="finance-defaults">Transaction Entry Defaults</button>
+<button type="button" data-ws-nav="finance-accounts">Chart of Accounts / Profile</button>
+<button type="button" data-ws-nav="finance-mapping">Mapping Scheme</button>
+<button type="button" data-ws-nav="finance-integrations">Integration Transactions</button>
+<button type="button" data-ws-nav="finance-ledger">General Ledger / Audit</button>
+<button type="button" data-ws-nav="finance-credits">Credit Notes</button>
             <details class="ws-nav-branch" open><summary>Journal Voucher Entry</summary>
               <button type="button" data-ws-nav="transactions">Transactions</button>
               <button type="button" data-ws-nav="batch-bank">Bank Transactions</button>

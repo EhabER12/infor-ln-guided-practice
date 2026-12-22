@@ -295,10 +295,46 @@
     data().movements.unshift({ order: order.id, warehouse, item: line.item, qty: direction * line.qty, serial: line.serial, reason, date: order.date });
   }
 
+  function financePayloads(order, phase, warehouse) {
+    const engine = window.lnFinanceEngine;
+    // Employee custody is a separately labelled training extension. Its asset
+    // accounting policy is not inferred from ordinary project stock issues.
+    if (!engine || order.type === 'custody') return [];
+    const costs = engine.data().itemCosts;
+    return order.lines.map((line, index) => {
+      const cost = Array.isArray(costs) ? costs.find(entry => entry.item === line.item)?.unitCost : costs?.[line.item]?.unitCost ?? costs?.[line.item];
+      if (!Number.isSafeInteger(cost) || cost <= 0) throw Error(`Configure a positive training standard cost for ${line.item} in Financial Setup before confirming this movement.`);
+      const value = Math.round(line.qty * cost);
+      if (!Number.isSafeInteger(value) || value <= 0) throw Error(`The training valuation for ${line.item} must round to a positive SAR amount.`);
+      return {
+        sourceKey: `warehouse:${order.id}:${phase}:${index + 1}`,
+        documentType: order.type === 'transfer' ? (phase === 'issue' ? 'Warehouse Transfer Issue' : 'Warehouse Transfer Receipt') : phase === 'issue' ? 'Warehouse Issue' : 'Warehouse Receipt',
+        businessObjectId: order.id, date: order.date, amount: value,
+        warehouse, item: line.item, project: order.type === 'issue' ? order.to : '',
+        dimension: order.type === 'issue' ? order.to : warehouse,
+        quantity: line.qty, unitCost: cost, valuationSource: 'Training standard cost'
+      };
+    });
+  }
+
+  function logWarehouseFinance(order, phase, warehouse) {
+    try {
+      const payloads = financePayloads(order, phase, warehouse);
+      for (const payload of payloads) {
+        const issue = window.lnFinanceEngine.validateIntegration(payload);
+        if (issue) throw Error(typeof issue === 'string' ? issue : issue.message || 'The financial period does not allow logging this movement.');
+      }
+      for (const payload of payloads) window.lnFinanceEngine.logIntegration(payload);
+      return '';
+    } catch (failure) { return failure.message; }
+  }
+
   function completeIssue(order) {
     const invalid = validateOrder(order);
     if (invalid) return invalid;
     if (order.issued) return 'This order is already issued.';
+    const financeIssue = logWarehouseFinance(order, 'issue', order.from);
+    if (financeIssue) return financeIssue;
     for (const [index, line] of order.lines.entries()) {
       changeStock(order, line, order.from, -1, orderLabel(order));
       if (order.type === 'custody') {
@@ -686,6 +722,8 @@
         if (invalid) return reportError(invalid);
       }
       for (const line of order.lines) if (line.serial && occupiedSerial(line.serial, order.id)) return reportError(`Serial ${line.serial} is already recorded in another location.`);
+      const financeIssue = logWarehouseFinance(order, 'receipt', order.to);
+      if (financeIssue) return reportError(financeIssue);
       order.lines.forEach(line => changeStock(order, line, order.to, 1, order.type === 'transfer' ? 'Transfer receipt' : 'Manual receipt'));
       order.received = true;
       order.status = 'Received';
@@ -719,11 +757,13 @@
     const rows = warehouses.flatMap(warehouse => items.map(item => {
       const balance = readStock(warehouse.id, item.id);
       const reserved = reservedQty(warehouse.id, item.id);
-      return { warehouse, item, balance, reserved };
+      const costs = window.lnFinanceEngine?.data().itemCosts;
+      const unitCost = Array.isArray(costs) ? costs.find(entry => entry.item === item.id)?.unitCost : costs?.[item.id]?.unitCost ?? costs?.[item.id];
+      return { warehouse, item, balance, reserved, unitCost };
     })).filter(entry => (!inventoryWarehouse || entry.warehouse.id === inventoryWarehouse) && (!inventoryItem || entry.item.id === inventoryItem));
     const history = data().movements.filter(movement => (!inventoryWarehouse || movement.warehouse === inventoryWarehouse) && (!inventoryItem || movement.item === inventoryItem));
     const filters = `<div class="section"><div class="ws-form form-grid">${field('Warehouse', `<select id="inventory-warehouse">${renderOptions(warehouses, inventoryWarehouse, 'All warehouses')}</select>`)}${field('Item', `<select id="inventory-item">${renderOptions(items, inventoryItem, 'All items')}</select>`)}</div></div>`;
-    container.innerHTML = workspace.head('Inventory 360', 'whwmd4300m000', 'Warehousing / Inventory', '') + panel('Inventory by Warehouse', filters + table(['Warehouse', 'Item', 'Unit', 'On Hand', 'Reserved', 'Available', 'Serial Numbers'], rows.map(({ warehouse, item, balance, reserved }) => `<tr><td>${esc(warehouse.id)}</td><td><strong>${esc(item.id)}</strong><div class="hint">${esc(item.name)}</div></td><td>${esc(item.unit)}</td><td>${amount(balance.qty)}</td><td>${amount(reserved)}</td><td><strong>${amount(round(balance.qty - reserved))}</strong></td><td>${esc(balance.serials.join(', ') || '—')}</td></tr>`))) + panel('Inventory Movement History', table(['Order', 'Date', 'Warehouse', 'Item', 'Movement', 'Serial', 'Reason'], history.map(movement => `<tr><td>${esc(movement.order)}</td><td>${esc(movement.date)}</td><td>${esc(movement.warehouse)}</td><td>${esc(movement.item)}</td><td><span class="ws-status ${movement.qty > 0 ? 'success' : 'warning'}">${movement.qty > 0 ? '+' : ''}${amount(movement.qty)}</span></td><td>${esc(movement.serial || '—')}</td><td>${esc(movement.reason)}</td></tr>`), 'No posted movements yet.'));
+    container.innerHTML = workspace.head('Inventory 360', 'whwmd4300m000', 'Warehousing / Inventory', '') + panel('Inventory by Warehouse', filters + '<p class="section ws-help" dir="rtl">التكلفة الظاهرة قيم تدريبية قابلة للتعديل من إعدادات المالية؛ ليست تكلفة فعلية محسوبة بطريقة تقييم LN. الحركات الجديدة تسجّل Integration بحالة Logged، ثم تُوجّه وتُرحّل وتُعتمد نهائياً من المالية. الأرصدة الافتتاحية القديمة لا يُعاد ترحيلها تلقائياً.</p>' + table(['Warehouse', 'Item', 'Unit', 'On Hand', 'Reserved', 'Available', 'Training Cost / Unit (SAR)', 'Serial Numbers'], rows.map(({ warehouse, item, balance, reserved, unitCost }) => `<tr><td>${esc(warehouse.id)}</td><td><strong>${esc(item.id)}</strong><div class="hint">${esc(item.name)}</div></td><td>${esc(item.unit)}</td><td>${amount(balance.qty)}</td><td>${amount(reserved)}</td><td><strong>${amount(round(balance.qty - reserved))}</strong></td><td>${Number.isSafeInteger(unitCost) ? money(unitCost) : 'Configure cost'}</td><td>${esc(balance.serials.join(', ') || '—')}</td></tr>`))) + panel('Inventory Movement History', table(['Order', 'Date', 'Warehouse', 'Item', 'Movement', 'Serial', 'Reason'], history.map(movement => `<tr><td>${esc(movement.order)}</td><td>${esc(movement.date)}</td><td>${esc(movement.warehouse)}</td><td>${esc(movement.item)}</td><td><span class="ws-status ${movement.qty > 0 ? 'success' : 'warning'}">${movement.qty > 0 ? '+' : ''}${amount(movement.qty)}</span></td><td>${esc(movement.serial || '—')}</td><td>${esc(movement.reason)}</td></tr>`), 'No posted movements yet.'));
     container.onclick = null;
     container.onchange = event => {
       if (event.target.id === 'inventory-warehouse') inventoryWarehouse = event.target.value;

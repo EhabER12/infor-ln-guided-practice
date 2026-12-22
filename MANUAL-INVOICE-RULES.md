@@ -23,7 +23,7 @@ The example profile uses company 2000, department AO2000, SAR, Saudi tax country
 
 ## Explicit scope limits
 
-Credit notes, tax-only/correction scenarios, fixed asset disposal, multiple currencies, multiple company calendars, withholding, legal tax registrations, localization/e-invoicing integrations, intrastat, actual GL integration mapping and approval workflows are not implemented. The ordinary debit profile requires a positive net amount. GL Code remains disabled because Use General Ledger Code is off. Direct Processing is not offered without its configured batch template and invoicing options. This simulator therefore must not be described as an exact copy of all LN logic.
+This manual sales screen retains its ordinary positive debit-invoice profile. Linked AP/AR credit notes are supplied in the separate Credit Notes session; they do not turn negative manual-sales grid lines into a universal correction flow. The finance extension supplies a bounded local integration mapping/journal model and configurable purchase-approval profile. Tax-only/correction scenarios, fixed asset disposal, multiple currencies, multiple company calendars, withholding, legal tax registrations, localization/e-invoicing integrations and intrastat remain outside this exercise. GL Code remains disabled because Use General Ledger Code is off. Direct Processing is not offered without its configured batch template and invoicing options. This simulator must not be described as an exact copy of all LN logic.
 
 ## References
 
