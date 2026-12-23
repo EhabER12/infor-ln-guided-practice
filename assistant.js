@@ -206,7 +206,7 @@
     aside.append(list);
     const notes = make('section', 'ln-assistant-scope-note'); notes.append(make('h3', '', 'ملاحظات المحاكي'), make('p', '', 'تشمل شروحات التدريب داخل الموقع. Employee Custody توسعة تدريبية في المحاكي وليست وظيفة موثّقة في هذه الأدلة.'));
     const use = make('section', 'ln-assistant-scope-note'); use.append(make('h3', '', 'للفهم والمراجعة'), make('p', '', 'المساعد يشرح الخطوات فقط. لا ينشئ مستندات ولا ينفّذ إجراءات في جلسات التدريب.'));
-    const model = make('p', 'ln-assistant-model'); model.append(make('span', '', 'نموذج المنصة'), make('bdi', '', 'OpenRouter · اختيار مجاني تلقائي'));
+    const model = make('p', 'ln-assistant-model'); model.append(make('span', '', 'نموذج المنصة'), make('bdi', '', 'Nemotron 3.5 Super VL · OpenRouter (مجاني)'));
     aside.append(notes, use, model); root.append(chat, aside); container.append(root);
     update();
   }
