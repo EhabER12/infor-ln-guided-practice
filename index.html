@@ -368,6 +368,7 @@ function invoiceGuide(){
     ['اضغط <bdi>Save Invoice</bdi> لحفظ الفاتورة. الاعتماد حسب إعداد Require Purchase Approval؛ التسجيل والسداد والترحيل النهائي خطوات منفصلة.',false]
   ]);
   $('invoiceGuideNotes').innerHTML='الـ <bdi>Amount Unassigned</bdi> هو الجزء اللي لسه ما اتوزعش محاسبياً أو ما اتطابقش. بعد الترحيل، <bdi>Invoice Balance</bdi> هو اللي لسه ما اتدفعش للمورد. سجل الفاتورة اللي وصلتك من المورد هنا، وإثبات التحويل في صفحة البنك.';
+  window.refreshInvoiceTypeHelp?.();
 }
 function bankGuide(){
   const type=$('paymentType').value,direct=type==='payment',journal=type==='journal';
@@ -1383,6 +1384,7 @@ resetReceivablesView();
 <script src="financial-journals.js"></script>
 <script src="financials.js"></script>
 <script src="finance-setup.js"></script>
+<script src="invoice-type-help.js"></script>
 <script src="projects.js"></script>
 <script src="warehouse.js"></script>
 <script src="printing.js"></script>
