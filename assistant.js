@@ -35,7 +35,6 @@
     ['الفواتير', 'ما الفرق بين Cost Invoice و Invoice Related to Purchase Orders؟'],
     ['المخازن', 'متى أحتاج إلى Shipment بعد Release Outbound Advice؟'],
     ['المالية', 'ما الفرق بين Mapping و Posting في Integration Transactions؟'],
-    ['توسعة تدريبية', 'كيف تعمل Employee Custody في هذا المحاكي؟']
   ];
   const errorMessages = {
     CONFIG_MISSING: 'خدمة المساعد لم تُجهّز بعد. حاول لاحقًا.',
@@ -49,21 +48,20 @@
     UNAVAILABLE: 'خدمة المساعد غير متاحة حاليًا. حاول لاحقًا.'
   };
 
-  function citationCard(citation, index) {
-    const details = make('details', 'ln-assistant-source');
-    const summary = make('summary');
-    const kind = citation.kind === 'training' ? 'ملاحظات المحاكي' : 'دليل PDF';
-    summary.append(make('span', 'ln-assistant-source-kind', kind));
-    const title = make('bdi', 'ln-assistant-source-title', '[' + (index + 1) + '] ' + (citation.title || 'مرجع'));
-    title.dir = 'auto';
-    summary.append(title);
-    const metadata = make('span', 'ln-assistant-source-meta');
-    if (citation.version) metadata.append(make('bdi', '', 'الإصدار ' + citation.version));
-    if (citation.kind === 'pdf') metadata.append(make('span', '', Number.isInteger(citation.page) ? 'صفحة PDF ' + citation.page : 'صفحة PDF غير محددة'));
-    if (citation.kind === 'training' && citation.section) metadata.append(make('bdi', '', citation.section));
-    summary.append(metadata, make('span', 'ln-assistant-source-expand', 'عرض المقتطف'));
-    details.append(summary, make('p', 'ln-assistant-excerpt', citation.excerpt || 'لا يتوفر مقتطف لهذا المرجع.'));
-    return details;
+  function readAnswer(payload) {
+    const validText = (value, max) => typeof value === 'string' && !!value.trim() && value.length <= max;
+    const steps = payload?.steps === undefined ? [] : payload.steps;
+    const notes = payload?.notes === undefined ? [] : payload.notes;
+    if (!validText(payload?.answer, 1800) || !Array.isArray(steps) || steps.length > 8 ||
+        !steps.every(step => step && validText(step.title, 120) && validText(step.detail, 900)) ||
+        !Array.isArray(notes) || notes.length > 3 || !notes.every(note => validText(note, 450))) {
+      throw new Error('وصلت إجابة غير مكتملة من المساعد. جرّب تاني.');
+    }
+    return {role: 'assistant', content: payload.answer, steps: steps.map(({title, detail}) => ({title, detail})), notes: [...notes]};
+  }
+
+  function historyText(message) {
+    return [message.content, ...(message.steps || []).map((step, i) => `${i + 1}. ${step.title}\n${step.detail}`), ...(message.notes || [])].join('\n\n').slice(0, 2000);
   }
 
   function messageRow(message) {
@@ -73,9 +71,21 @@
     content.dir = 'rtl';
     article.append(content);
     if (message.role === 'assistant') {
-      const citations = message.citations || [];
-      article.append(make('div', 'ln-assistant-grounding' + (message.grounded && citations.length ? '' : ' unsupported'), message.grounded && citations.length ? 'المراجع المستخدمة في الإجابة' : 'لا يوجد مصدر موثّق كافٍ لهذه الإجابة في المراجع الحالية.'));
-      citations.forEach((citation, index) => article.append(citationCard(citation, index)));
+      if (message.steps?.length) {
+        const steps = make('ol', 'ln-assistant-steps'); steps.setAttribute('aria-label', 'خطوات العمل');
+        message.steps.forEach(step => {
+          const item = make('li');
+          item.append(appendText(make('h3'), step.title), appendText(make('p'), step.detail));
+          steps.append(item);
+        });
+        article.append(steps);
+      }
+      if (message.notes?.length) {
+        const notes = make('section', 'ln-assistant-notes'); notes.append(make('h3', '', 'خلي بالك'));
+        const list = make('ul');
+        message.notes.forEach(note => list.append(appendText(make('li'), note)));
+        notes.append(list); article.append(notes);
+      }
     }
     return article;
   }
@@ -85,13 +95,13 @@
     transcript.replaceChildren(...messages.map(messageRow));
     if (pendingQuestion) transcript.append(messageRow({role: 'user', content: pendingQuestion}));
     if (controller) {
-      const progress = make('div', 'ln-assistant-progress', 'جارٍ مراجعة المراجع وإعداد الإجابة…');
+      const progress = make('div', 'ln-assistant-progress', 'بجهّز لك الإجابة…');
       transcript.append(progress);
     }
     empty.hidden = messages.length > 0 || !!pendingQuestion;
     transcript.hidden = !messages.length && !pendingQuestion;
     transcript.setAttribute('aria-busy', String(!!controller));
-    status.textContent = controller ? 'جارٍ إعداد الإجابة…' : failure ? 'لم يكتمل الطلب' : messages.length ? 'المحادثة محفوظة لهذه الجلسة فقط' : 'ابدأ بسؤال عن خطوات العمل';
+    status.textContent = controller ? 'بجهّز لك الإجابة…' : failure ? 'الطلب ما اكتملش' : messages.length ? 'تقدر تسأل عن أي خطوة في الإجابة' : 'ابدأ بسؤال عن خطوات العمل';
     errorBox.replaceChildren();
     errorBox.hidden = !failure;
     if (failure) errorBox.append(make('span', '', failure + ' سؤالك ما زال قابلًا للتعديل أدناه.'), button('إعادة المحاولة', 'btn', submit));
@@ -105,7 +115,7 @@
     const question = input.value.trim();
     if (controller || !question) return;
     if (question.length > 2000) { failure = 'الحد الأقصى للسؤال 2000 حرف.'; update(); return; }
-    const history = messages.slice(-6).map(({role, content}) => ({role, content: content.slice(0, 2000)}));
+    const history = messages.slice(-6).map(message => ({role: message.role, content: historyText(message)}));
     const serial = ++requestSerial;
     const currentController = new AbortController();
     controller = currentController;
@@ -123,15 +133,9 @@
       try { payload = await response.json(); }
       catch (_) { throw new Error('تعذّر قراءة استجابة الخدمة. قد لا تكون الخدمة متاحة بعد. أعد المحاولة لاحقًا.'); }
       if (!response.ok) throw new Error(errorMessages[payload?.error?.code] || 'تعذّر الاتصال بخدمة المساعد. أعد المحاولة لاحقًا.');
-      if (!payload || typeof payload.answer !== 'string' || !payload.answer.trim() || typeof payload.grounded !== 'boolean' || !Array.isArray(payload.citations)) throw new Error('وصلت استجابة غير مكتملة من المساعد. أعد المحاولة.');
+      const answer = readAnswer(payload);
       if (serial !== requestSerial) return;
-      const citations = payload.citations.filter(item => item && typeof item === 'object').map(item => ({
-        title: typeof item.title === 'string' ? item.title : '', version: typeof item.version === 'string' ? item.version : '',
-        page: Number.isInteger(item.page) && item.page > 0 ? item.page : null,
-        section: typeof item.section === 'string' ? item.section : '', kind: item.kind === 'training' ? 'training' : 'pdf',
-        excerpt: typeof item.excerpt === 'string' ? item.excerpt : ''
-      }));
-      messages.push({role: 'user', content: question}, {role: 'assistant', content: payload.answer, grounded: payload.grounded, citations});
+      messages.push({role: 'user', content: question}, answer);
       if (input.value.trim() === question) input.value = '';
     } catch (error) {
       if (serial !== requestSerial) return;
@@ -162,15 +166,15 @@
   function mount(container) {
     if (root) return;
     container.lang = 'ar';
-    container.innerHTML = workspace.head('مساعد Infor', 'Training assistant · LN 10.4.1', 'Learning / Infor assistant');
+    container.innerHTML = workspace.head('مساعد Infor', '', '');
     container.querySelector('h1').dir = 'rtl';
     root = make('div', 'ln-assistant-layout'); root.dir = 'rtl';
     const chat = make('section', 'ln-assistant-chat'); chat.setAttribute('aria-label', 'محادثة المساعد');
     const top = make('header', 'ln-assistant-chat-head');
-    const heading = make('div'); heading.append(make('h2', '', 'اسأل عن خطوات العمل وراجع المصدر'), make('p', '', 'إجابات تدريبية تستند إلى الأدلة المتاحة وملاحظات المحاكي.'));
+    const heading = make('div'); heading.append(appendText(make('h2'), 'مساعد Infor'), make('p', '', 'نفهم الفواتير والمخازن والمالية خطوة بخطوة.'));
     top.append(heading, button('مسح المحادثة', 'btn', clear));
     empty = make('div', 'ln-assistant-empty');
-    empty.append(make('span', 'ln-assistant-eyebrow', 'ابدأ من الخطوة التي تحتاج فهمها'), make('h3', '', 'ماذا تريد أن تتعلّم اليوم؟'), make('p', '', 'اسأل سؤالًا محددًا. ستظهر المراجع وصفحات PDF أسفل الإجابة لتراجع التفاصيل بنفسك.'));
+    empty.append(make('span', 'ln-assistant-eyebrow', 'معاك في كل خطوة'), make('h3', '', 'حابب تفهم إيه النهارده؟'), make('p', '', 'قول لي أنت في أنهي شاشة وإيه اللي محتاج تفهمه، أو ابدأ بسؤال من دول.'));
     const choices = make('div', 'ln-assistant-starters');
     starters.forEach(([label, text]) => {
       const item = button('', 'ln-assistant-starter', () => { input.value = text; update(); input.focus(); });
@@ -195,23 +199,11 @@
     composer.append(errorBox, label, input, controls, privacy); composer.addEventListener('submit', event => {event.preventDefault(); submit();});
     status = make('p', 'ln-assistant-status'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
     chat.append(top, empty, transcript, status, composer);
-    const aside = make('aside', 'ln-assistant-sidebar');
-    aside.append(make('div', 'ln-assistant-sidebar-kicker', 'نطاق المعرفة'), make('h2', '', 'المراجع الحالية'), make('p', 'ln-assistant-sidebar-intro', 'ليست كل وظائف Infor موثّقة ضمن هذه المجموعة.'));
-    const list = make('ol', 'ln-assistant-library');
-    [['Warehouse', 'Outbound / Shipment'], ['Financials', 'General Ledger'], ['Financials', 'Integration Mapping']].forEach(([label, title], index) => {
-      const item = make('li'); const number = make('span', 'ln-assistant-book-number', String(index + 1).padStart(2, '0'));
-      const text = make('div'); text.append(make('span', 'ln-assistant-library-label', label), make('bdi', '', title), make('small', '', 'Infor LN · 10.4.1'));
-      item.append(number, text); list.append(item);
-    });
-    aside.append(list);
-    const notes = make('section', 'ln-assistant-scope-note'); notes.append(make('h3', '', 'ملاحظات المحاكي'), make('p', '', 'تشمل شروحات التدريب داخل الموقع. Employee Custody توسعة تدريبية في المحاكي وليست وظيفة موثّقة في هذه الأدلة.'));
-    const use = make('section', 'ln-assistant-scope-note'); use.append(make('h3', '', 'للفهم والمراجعة'), make('p', '', 'المساعد يشرح الخطوات فقط. لا ينشئ مستندات ولا ينفّذ إجراءات في جلسات التدريب.'));
-    const model = make('p', 'ln-assistant-model'); model.append(make('span', '', 'نموذج المنصة'), make('bdi', '', 'Nemotron 3.5 Super VL · OpenRouter (مجاني)'));
-    aside.append(notes, use, model); root.append(chat, aside); container.append(root);
+    root.append(chat); container.append(root);
     update();
   }
 
-  workspace.register('assistant', 'مساعد Infor', 'Training assistant', mount);
+  workspace.register('assistant', 'مساعد Infor', '', mount);
   const launcher = button('مساعد Infor', 'ln-assistant-launcher', () => workspace.go('assistant'));
   launcher.setAttribute('aria-label', 'فتح مساعد Infor التدريبي');
   document.body.append(launcher);

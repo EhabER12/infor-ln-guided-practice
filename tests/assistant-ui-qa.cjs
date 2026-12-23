@@ -37,39 +37,95 @@ async function main() {
   async function shot(name){if(!output)return;const image=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(image.data,'base64'));}
   await shot('assistant-empty-desktop');
   const before=await evaluate('JSON.stringify(state)');
-  const question='ما الفرق بين Mapping و Posting؟';
-  await evaluate(`window.testRequests=[];window.fetch=async(url,options)=>{window.testRequests.push(JSON.parse(options.body));return {ok:true,json:async()=>({answer:'Mapping يحدد حسابات الأستاذ العام المناسبة لحركات التكامل.\\n\\nPosting يرحّل حركات التكامل إلى General Ledger بعد ربطها بالحسابات ومراجعتها.\\n\\nفي التدريب: راجع Mapping Scheme أولًا، ثم Integration Transactions قبل الترحيل.',grounded:true,citations:[{id:'opaque-id',title:'Infor LN Financials — Integration Mapping',version:'10.4.1',page:42,kind:'pdf',excerpt:'Use the mapping scheme to define how integration transactions are mapped to ledger accounts and dimensions.'},{id:'notes',title:'شروحات المحاكي',version:'Training',page:null,kind:'training',section:'Integration Transactions',excerpt:'راجع الحسابات والأبعاد قبل تنفيذ الترحيل في المحاكي.'}]})};};document.querySelector('#lnAssistantInput').value=${JSON.stringify(question)};document.querySelector('.ln-assistant-composer').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));`);
-  await sleep(100);
-  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-source").length'),2);
-  assert.deepEqual(await evaluate('testRequests[0].history'),[]);
-  assert.deepEqual(await evaluate('Object.keys(testRequests[0]).sort()'),['history','message','page']);
-  assert.equal(await evaluate('document.querySelector(".ln-assistant-source-title").textContent.startsWith("[1]")'),true);
-  assert.equal(await evaluate('testRequests[0].page'),'start');
-  assert.equal(await evaluate('JSON.stringify(state)'),before,'no accounting data mutation');
-  await shot('assistant-success-desktop');
-  await evaluate('document.querySelector(".ln-assistant-source").open=true');await shot('assistant-source-expanded-desktop');
-  await evaluate(`window.fetch=async()=>({ok:false,json:async()=>({error:{code:'UNAVAILABLE'}})});document.querySelector('#lnAssistantInput').value='هل أحتاج إلى Shipment؟';document.querySelector('.ln-assistant-composer').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));`);
-  await sleep(100);
-  assert(await evaluate('!document.querySelector(".ln-assistant-error").hidden'));
-  assert.equal(await evaluate('document.querySelector("#lnAssistantInput").value'),'هل أحتاج إلى Shipment؟');await shot('assistant-error-desktop');
-  await evaluate(`window.fetch=async()=>new Promise(()=>{});document.querySelector('.ln-assistant-error .btn').click();`);await sleep(100);
+  const question='إزاي أراجع Mapping قبل Posting؟';
+  const reply={answer:'راجع ربط الحسابات الأول، وبعدها راجع الحركات قبل الترحيل.',steps:[
+    {title:'افتح Mapping Scheme',detail:'راجع حساب الأستاذ العام والأبعاد المرتبطة بكل نوع حركة.'},
+    {title:'راجع Integration Transactions',detail:'اتأكد إن الحركات متربطة بالحسابات الصح، وراجع أي أخطاء ظاهرة.'},
+    {title:'راجع النتيجة قبل Posting',detail:'قارن الحسابات والمبالغ المتوقعة، وبعد التأكد تقدر تكمل خطوة الترحيل بنفسك.'}
+  ],notes:['Mapping بيحدد الربط، وPosting بيرحّل الحركة للأستاذ العام.'],grounded:true,citations:[{title:'SECRET_GUIDE.pdf',page:42,version:'SECRET_VERSION',excerpt:'SECRET_EXCERPT'}]};
+  async function mock(payload){await evaluate(`window.fetch=async(url,options)=>{window.testRequests.push({url,body:JSON.parse(options.body)});return {ok:true,json:async()=>(${JSON.stringify(payload)})};};`);}
+  async function submit(text=question){await evaluate(`document.querySelector('#lnAssistantInput').value=${JSON.stringify(text)};document.querySelector('.ln-assistant-composer').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));`);await sleep(50);}
+  async function reset(){await evaluate('document.querySelector(".ln-assistant-chat-head .btn").click()');}
+  async function absentMetadata(){
+    assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-layout aside,.ln-assistant-source,.ln-assistant-grounding,.ln-assistant-library,.ln-assistant-model").length'),0);
+    assert.equal(await evaluate('/SECRET_|PDF|OpenRouter|Nemotron|10\\.4\\.1|Training assistant/.test(document.querySelector(".ln-assistant-layout").parentElement.textContent)'),false);
+    assert.equal(await evaluate('document.querySelector(".ln-assistant-layout").outerHTML.includes("SECRET_")'),false);
+  }
+  await evaluate('window.testRequests=[]');await mock(reply);await submit();
+  assert.equal(await evaluate('document.querySelectorAll("ol.ln-assistant-steps>li").length'),3);
+  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-notes li").length'),1);
+  assert.equal(await evaluate('document.querySelector(".ln-assistant-steps h3 bdi").dir'),'ltr');
+  assert.equal(await evaluate('document.querySelector(".ln-assistant-steps li:last-child p").textContent'),reply.steps[2].detail);
+  assert.deepEqual(await evaluate('testRequests[0].body.history'),[]);
+  assert.deepEqual(await evaluate('Object.keys(testRequests[0].body).sort()'),['history','message','page']);
+  assert.equal(await evaluate('testRequests[0].url'),'https://infor-assistant-api.ehabrashedmassoud.workers.dev/chat');
+  assert.equal(await evaluate('testRequests[0].body.page'),'start');
+  await absentMetadata();await shot('assistant-success-desktop');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});
+  await shot('assistant-success-wide');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+  await submit('والخطوة التانية معناها إيه؟');
+  const history=await evaluate('testRequests.at(-1).body.history');
+  assert.equal(history.length,2);
+  for(const step of reply.steps){assert(history[1].content.includes(step.title));assert(history[1].content.includes(step.detail));}
+  assert(history[1].content.includes(reply.notes[0]));assert(!JSON.stringify(history).includes('SECRET_'));
+  await reset();
+  // A clarification and a legacy answer need no empty step or note sections.
+  for(const payload of [{answer:'أنت في أنهي شاشة؟ وقفت عند أنهي خطوة؟',steps:[],notes:[],grounded:false,citations:[]},{answer:'Mapping بيربط الحركة بالحساب المناسب.',grounded:true,citations:reply.citations}]){
+    await mock(payload);await submit();assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-steps,.ln-assistant-notes").length'),0);await absentMetadata();await reset();
+  }
+  // Every model-controlled text field remains inert, including step headings.
+  const hostile='<img src=x onerror="window.assistantUnsafe=true"><script>unsafe()</script>';
+  await mock({answer:hostile,steps:[{title:hostile,detail:hostile}],notes:[hostile],citations:reply.citations});await submit();
+  for(const selector of ['.ln-assistant-message.assistant .ln-assistant-answer','.ln-assistant-steps h3','.ln-assistant-steps p','.ln-assistant-notes li'])assert.equal(await evaluate(`document.querySelector(${JSON.stringify(selector)}).textContent`),hostile);
+  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-transcript img,.ln-assistant-transcript script").length'),0);
+  assert.equal(await evaluate('!!window.assistantUnsafe'),false);await reset();
+  // Reject malformed or excessive structured blocks gracefully, preserving input.
+  for(const patch of [{steps:null},{steps:[{}]},{steps:[{title:1,detail:'x'}]},{steps:[{title:'x'.repeat(121),detail:'x'}]},{steps:[{title:'x',detail:'x'.repeat(901)}]},{steps:Array(9).fill({title:'x',detail:'x'})},{notes:'bad'},{notes:[null]},{notes:Array(4).fill('x')},{notes:['x'.repeat(451)]},{answer:'x'.repeat(1801)}]){
+    await mock({...reply,...patch});await submit();
+    assert.equal(await evaluate('document.querySelector(".ln-assistant-error").hidden'),false);
+    assert.equal(await evaluate('document.querySelector("#lnAssistantInput").value'),question);
+    assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-message").length'),0);await reset();
+  }
+  // History retains structure and obeys both bounds.
+  const longReply={answer:'summary',steps:[{title:'step one',detail:'a'.repeat(900)},{title:'step two',detail:'b'.repeat(900)},{title:'step three',detail:'c'.repeat(900)}],notes:['end note']};
+  await mock(longReply);for(let i=0;i<5;i++)await submit('follow up '+i);
+  const bounded=await evaluate('testRequests.at(-1).body.history');
+  assert.equal(bounded.length,6);assert(bounded.every(item=>item.content.length<=2000));
+  assert.equal(bounded.at(-1).content.length,2000);assert(bounded.at(-1).content.includes('2. step two'));
+  await reset();
+  await evaluate(`window.fetch=async()=>({ok:false,json:async()=>({error:{code:'UNAVAILABLE'}})});`);await submit();
+  assert.equal(await evaluate('document.querySelector(".ln-assistant-error").hidden'),false);
+  assert.equal(await evaluate('document.querySelector("#lnAssistantInput").value'),question);await shot('assistant-error-desktop');
+  await mock(reply);await evaluate('document.querySelector(".ln-assistant-error .btn").click()');await sleep(50);
+  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-message.assistant").length'),1);await reset();
+  // Delayed mock ignores abort, exercising stale-response guards after stop and clear.
+  await evaluate('window.fetch=()=>new Promise(resolve=>window.resolveStale=resolve)');await submit();
   assert.equal(await evaluate('document.querySelector(".ln-assistant-transcript").getAttribute("aria-busy")'),'true');await shot('assistant-loading-desktop');
-  await evaluate('document.querySelector(".ln-assistant-chat-head .btn").click()');assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-message").length'),0);
+  await evaluate('document.querySelector(".ln-assistant-compose-controls .btn:not(.primary)").click()');
+  assert.equal(await evaluate('document.querySelector("#lnAssistantInput").value'),question);
+  await evaluate(`window.resolveStale({ok:true,json:async()=>(${JSON.stringify(reply)})})`);await sleep(50);
+  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-message").length'),0);
+  await reset();await evaluate('window.fetch=()=>new Promise(resolve=>window.resolveStale=resolve)');await submit();await reset();
+  await evaluate(`window.resolveStale({ok:true,json:async()=>(${JSON.stringify(reply)})})`);await sleep(50);
+  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-message").length'),0);
+  assert.equal(await evaluate('document.querySelector("#lnAssistantInput").value'),'');
+  // Enter submits while Shift+Enter leaves composition alone.
+  await mock(reply);const requestCount=await evaluate('testRequests.length');
+  await evaluate(`document.querySelector('#lnAssistantInput').value='keyboard';document.querySelector('#lnAssistantInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',shiftKey:true,bubbles:true,cancelable:true}));`);
+  assert.equal(await evaluate('testRequests.length'),requestCount);
+  await evaluate(`document.querySelector('#lnAssistantInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));`);await sleep(50);
+  assert.equal(await evaluate('testRequests.length'),requestCount+1);await reset();
+  // Picking a starter only fills the question, and does not send automatically.
+  const countBeforeStarter=await evaluate('testRequests.length');
+  await evaluate('document.querySelector(".ln-assistant-starter").click()');assert.equal(await evaluate('testRequests.length'),countBeforeStarter);
+  assert(await evaluate('document.querySelector("#lnAssistantInput").value.length>0'));await reset();
   await evaluate('workspace.go("invoice")');assert.equal(await evaluate('document.querySelector(".ln-assistant-launcher").hidden'),false);
   await evaluate('document.querySelector(".ln-assistant-launcher").click()');assert.equal(await evaluate('workspace.active()'),'assistant');
-  // Model text and references must never become executable HTML.
-  await evaluate(`window.fetch=async(url,options)=>{window.testRequests.push(JSON.parse(options.body));return {ok:true,json:async()=>({answer:'<img src=x onerror="window.assistantUnsafe=true"> [1]',grounded:true,citations:[{id:'x',title:'<script>unsafe</script>',version:'test',page:1,kind:'pdf',excerpt:'<img src=x onerror="window.assistantUnsafe=true">'}]})};};`);
-  for(let i=0;i<5;i++){
-    await evaluate(`document.querySelector('#lnAssistantInput').value='test '+${i};document.querySelector('.ln-assistant-composer').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));`);
-    await sleep(60);
-  }
-  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-transcript img,.ln-assistant-transcript script").length'),0);
-  assert.equal(await evaluate('!!window.assistantUnsafe'),false);
-  assert.equal(await evaluate('testRequests.at(-1).history.length'),6);
-  assert.equal(await evaluate('JSON.stringify(state)'),before,'chat and citations leave accounting data unchanged');
-  await evaluate('document.querySelector(".ln-assistant-chat-head .btn").click()');
+  assert.equal(await evaluate('JSON.stringify(state)'),before,'assistant leaves accounting data unchanged');
+  await absentMetadata();
   await cdp('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});await shot('assistant-empty-wide');
   assert.equal(errors.length,0,JSON.stringify(errors));
-  console.log('PASS mocked success, source cards, error retention, preceding history, read-only state, loading, clear abort and launcher; screenshots '+output);
+  console.log('PASS structured steps/notes, metadata absent, inert text, legacy/clarification, malformed limits, full bounded history, retry/stop/clear stale guards, keyboard, launcher and unchanged accounting state; screenshots '+output);
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{socket?.close();browser.kill();});
