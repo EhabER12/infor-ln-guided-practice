@@ -52,7 +52,7 @@
     const validText = (value, max) => typeof value === 'string' && !!value.trim() && value.length <= max;
     const steps = payload?.steps === undefined ? [] : payload.steps;
     const notes = payload?.notes === undefined ? [] : payload.notes;
-    if (!validText(payload?.answer, 1800) || !Array.isArray(steps) || steps.length > 8 ||
+    if (!validText(payload?.answer, 6000) || !Array.isArray(steps) || steps.length > 8 ||
         !steps.every(step => step && validText(step.title, 120) && validText(step.detail, 1600)) ||
         !Array.isArray(notes) || notes.length > 6 || !notes.every(note => validText(note, 1100))) {
       throw new Error('وصلت إجابة غير مكتملة من المساعد. جرّب تاني.');
