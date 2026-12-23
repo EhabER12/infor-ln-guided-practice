@@ -30,6 +30,7 @@ const workspace = (() => {
     <label class="ws-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Find a session" aria-label="Find a session"></label>
     <div class="ws-nav-groups">
       <div class="ws-nav-items ws-nav-start"><button type="button" data-ws-nav="start">Guided Practice</button></div>
+      <div class="ws-nav-items"><button type="button" data-ws-nav="assistant">مساعد Infor · Training assistant</button></div>
       <div class="ws-nav-items"><button type="button" data-ws-nav="printing">Print Documents</button></div>
       <details open><summary>Project</summary><div class="ws-nav-items"><button type="button" data-ws-nav="projects">Project Definition</button></div></details>
       <details><summary><span class="ws-nav-icon">▤</span>Warehousing</summary>
