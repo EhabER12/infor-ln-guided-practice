@@ -81,18 +81,23 @@ async function main() {
   assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-transcript img,.ln-assistant-transcript script").length'),0);
   assert.equal(await evaluate('!!window.assistantUnsafe'),false);await reset();
   // Reject malformed or excessive structured blocks gracefully, preserving input.
-  for(const patch of [{steps:null},{steps:[{}]},{steps:[{title:1,detail:'x'}]},{steps:[{title:'x'.repeat(121),detail:'x'}]},{steps:[{title:'x',detail:'x'.repeat(901)}]},{steps:Array(9).fill({title:'x',detail:'x'})},{notes:'bad'},{notes:[null]},{notes:Array(4).fill('x')},{notes:['x'.repeat(451)]},{answer:'x'.repeat(1801)}]){
+  for(const patch of [{steps:null},{steps:[{}]},{steps:[{title:1,detail:'x'}]},{steps:[{title:'x'.repeat(121),detail:'x'}]},{steps:[{title:'x',detail:'x'.repeat(1601)}]},{steps:Array(9).fill({title:'x',detail:'x'})},{notes:'bad'},{notes:[null]},{notes:Array(7).fill('x')},{notes:['x'.repeat(1101)]},{answer:'x'.repeat(1801)}]){
     await mock({...reply,...patch});await submit();
     assert.equal(await evaluate('document.querySelector(".ln-assistant-error").hidden'),false);
     assert.equal(await evaluate('document.querySelector("#lnAssistantInput").value'),question);
     assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-message").length'),0);await reset();
   }
   // History retains structure and obeys both bounds.
-  const longReply={answer:'summary',steps:[{title:'step one',detail:'a'.repeat(900)},{title:'step two',detail:'b'.repeat(900)},{title:'step three',detail:'c'.repeat(900)}],notes:['end note']};
+  const longReply={answer:'summary',steps:Array.from({length:8},(_,i)=>({title:'step '+(i+1),detail:String(i+1).repeat(1300)})),notes:Array.from({length:6},(_,i)=>'note '+(i+1)+' '+String(i+1).repeat(800))};
   await mock(longReply);for(let i=0;i<5;i++)await submit('follow up '+i);
+  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-message.assistant:last-child .ln-assistant-steps>li").length'),8);
+  assert.equal(await evaluate('document.querySelector(".ln-assistant-message.assistant:last-child .ln-assistant-steps>li:last-child p").textContent.length'),1300);
+  assert.equal(await evaluate('document.querySelectorAll(".ln-assistant-message.assistant:last-child .ln-assistant-notes li").length'),6);
   const bounded=await evaluate('testRequests.at(-1).body.history');
   assert.equal(bounded.length,6);assert(bounded.every(item=>item.content.length<=2000));
-  assert.equal(bounded.at(-1).content.length,2000);assert(bounded.at(-1).content.includes('2. step two'));
+  assert.equal(bounded.at(-1).content.length,2000);
+  for(let i=1;i<=8;i++)assert(bounded.at(-1).content.includes(i+'. step '+i),'each action survives detailed-history compression');
+  for(let i=1;i<=6;i++)assert(bounded.at(-1).content.includes('note '+i),'each note survives detailed-history compression');
   await reset();
   await evaluate(`window.fetch=async()=>({ok:false,json:async()=>({error:{code:'UNAVAILABLE'}})});`);await submit();
   assert.equal(await evaluate('document.querySelector(".ln-assistant-error").hidden'),false);

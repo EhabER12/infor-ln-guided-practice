@@ -53,15 +53,34 @@
     const steps = payload?.steps === undefined ? [] : payload.steps;
     const notes = payload?.notes === undefined ? [] : payload.notes;
     if (!validText(payload?.answer, 1800) || !Array.isArray(steps) || steps.length > 8 ||
-        !steps.every(step => step && validText(step.title, 120) && validText(step.detail, 900)) ||
-        !Array.isArray(notes) || notes.length > 3 || !notes.every(note => validText(note, 450))) {
+        !steps.every(step => step && validText(step.title, 120) && validText(step.detail, 1600)) ||
+        !Array.isArray(notes) || notes.length > 6 || !notes.every(note => validText(note, 1100))) {
       throw new Error('وصلت إجابة غير مكتملة من المساعد. جرّب تاني.');
     }
     return {role: 'assistant', content: payload.answer, steps: steps.map(({title, detail}) => ({title, detail})), notes: [...notes]};
   }
 
   function historyText(message) {
-    return [message.content, ...(message.steps || []).map((step, i) => `${i + 1}. ${step.title}\n${step.detail}`), ...(message.notes || [])].join('\n\n').slice(0, 2000);
+    if (message.role === 'user') return message.content.slice(0, 2000);
+    const parts = [{label: '', text: message.content}, ...(message.steps || []).map((step, i) => ({label: `${i + 1}. ${step.title}\n`, text: step.detail})), ...(message.notes || []).map(note => ({label: '', text: note}))];
+    const full = parts.map(part => part.label + part.text).join('\n\n');
+    if (full.length <= 2000) return full;
+    // Share the existing request budget across every step, retaining the final
+    // actions and notes instead of losing them when a detailed answer is long.
+    let available = 2000 - parts.reduce((sum, part) => sum + part.label.length, 0) - (parts.length - 1) * 2;
+    const sizes = parts.map(() => 0);
+    let active = parts.map((_, index) => index);
+    while (available > 0 && active.length) {
+      const share = Math.max(1, Math.floor(available / active.length));
+      const next = [];
+      for (const index of active) {
+        const take = Math.min(parts[index].text.length - sizes[index], share, available);
+        sizes[index] += take; available -= take;
+        if (sizes[index] < parts[index].text.length) next.push(index);
+      }
+      active = next;
+    }
+    return parts.map((part, index) => part.label + part.text.slice(0, sizes[index])).join('\n\n');
   }
 
   function messageRow(message) {
