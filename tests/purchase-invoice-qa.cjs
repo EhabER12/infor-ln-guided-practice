@@ -40,7 +40,7 @@ async function main() {
     assert.equal(result,true,page+' toolbar commands do not overlap');
   }
   await evaluate(`workspace.go("invoice");document.querySelector("#newInvoice").click()`);
-  assert.deepEqual(await evaluate(`[...document.querySelectorAll(".ln-invoice-groups .erp-group h3")].slice(0,6).map(el=>el.textContent)`),['Order','General','Amounts','Tax Details','Details','Miscellaneous']);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll("#page-invoice .ln-invoice-groups .erp-group")].filter(el=>!el.hidden).map(el=>el.querySelector('h3').textContent)`),['General','Amounts','Tax Details','Details','Miscellaneous']);
   assert.equal(await evaluate(`document.querySelector("#purchaseOrder").disabled`),true,'Cost invoice does not select an order');
   await set('#netAmount','100');
   assert.equal(await evaluate(`document.querySelector("#apUnassigned").value`),'100.00 SAR');

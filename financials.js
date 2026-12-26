@@ -785,6 +785,9 @@
     selectedBatch=batch.id;save();newInvoice();go('invoice');
   }
   function registerPurchaseInvoice(payload){
+    // Cost invoices have accounting distribution, never source-order matching metadata.
+    if(payload.type==='cost')payload={...payload,poId:null,matchMode:null,packingSlip:'',load:'',shipment:'',freightCluster:''};
+    else if(payload.type!=='po')payload={...payload,packingSlip:''};
     finance();if(!state.suppliers.some(s=>s.code===payload.supplier)||!String(payload.external||'').trim()||!Number.isSafeInteger(payload.total)||payload.total<=0||!Number.isSafeInteger(payload.net)||payload.net<=0||dateIssue(payload.date)||!calendarDate(payload.due)||payload.due<payload.date)throw Error('Enter a valid supplier, supplier invoice number, dates and invoice amount.');
     if(state.invoices.some(i=>!i.voided&&i.supplier===payload.supplier&&i.external===payload.external))throw Error('Supplier invoice already registered.');
     if(payload.type==='cost'&&(!Array.isArray(payload.lines)||!payload.lines.length||payload.lines.some(l=>!l.account||!Number.isSafeInteger(l.amount)||l.amount<=0)||payload.lines.reduce((s,l)=>s+l.amount,0)!==payload.net))throw Error('Amount Unassigned must be zero and each distribution needs a valid account and amount.');

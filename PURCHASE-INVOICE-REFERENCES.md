@@ -31,4 +31,10 @@ No confirmed original screenshot of tfacp2600m100 was available in the local ref
 
 The simulator retains its documented approval profile and supported matching/accounting subset. It does not add fictitious authorization, correction or general-ledger actions merely to fill the toolbar.
 
+## Invoice-type field applicability
+
+Cost Invoice hides and disables the source group and source-creation/matching controls. Its lower views are Accounting Distribution, Tax Lines, and Payment Schedule. PO invoices expose the purchase source, Packing Slip, and order/receipt matching. Freight and Landed Costs expose their respective source selectors and matching, without PO receipt actions. The simulator has no live Load, Shipment, or Freight Order Cluster selectors, so those reference-only empty controls are hidden; this does not imply those fields are absent in the full LN Freight workflow.
+
+Switching invoice type or supplier clears the draft's source, Packing Slip, and match; changing tax or recalculating totals does not. Registration normalizes Cost Invoice source metadata to empty, including callers outside the form. Inquiry displays source details only for source-related invoices. These behaviors are regression-tested for all four types, including saved cost distribution and source matches.
+
 [PCG: Accounts Payable 360 Dashboard](https://automotive-erp-videos-infor-ln-cloudsuite-automotive.hubs.vidyard.com/watch/CKjcb1yBtVq6AtNBWqSnKM) was also sampled from its original 96-second recording. The clean 00:30 AP360 frame and 01:05 Invoice Information on Purchase Orders frame support the common compact LN toolbar/grid styling. Neither is a Purchase Invoice Inquiry screenshot.
