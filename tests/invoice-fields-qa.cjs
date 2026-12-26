@@ -31,7 +31,17 @@ async function main() {
   socket.addEventListener('message',event=>{const message=JSON.parse(event.data);if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails);if(waiting.has(message.id)){waiting.get(message.id)(message);waiting.delete(message.id);}});
   async function cdp(method,params={}){const id=++serial;const result=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{waiting.delete(id);reject(new Error('CDP timeout: '+method));},12000);waiting.set(id,message=>{clearTimeout(timeout);resolve(message);});});socket.send(JSON.stringify({id,method,params}));const response=await result;if(response.error)throw new Error(JSON.stringify(response.error));return response.result;}
   async function evaluate(expression){const result=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;}
-  await cdp('Runtime.enable');await cdp('Page.enable');await sleep(250);
+  await cdp('Runtime.enable');await cdp('Page.enable');
+  const readinessDeadline=Date.now()+20000;
+  let readiness;
+  while(Date.now()<readinessDeadline){
+    try{
+      readiness=await evaluate(`({ready:document.readyState==='complete'&&typeof workspace!=='undefined'&&typeof workspace.go==='function'&&typeof window.lnWorkflow?.registerPurchaseInvoice==='function'&&typeof window.refreshPurchaseSession==='function'&&!!document.querySelector('#apSourceGroup')&&!!document.querySelector('[data-purchase-line-tab="transactions"]'),documentState:document.readyState,workspace:typeof workspace,workflow:typeof window.lnWorkflow,url:location.href})`);
+      if(readiness.ready)break;
+    }catch(error){readiness={error:error.message};}
+    await sleep(100);
+  }
+  assert(readiness?.ready,'Invoice page did not finish initializing within 20 seconds: '+JSON.stringify(readiness));
 
   const output=process.env.LN_QA_SCREENSHOTS;
   async function shot(name){if(!output)return;fs.mkdirSync(output,{recursive:true});const r=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(r.data,'base64'));}
