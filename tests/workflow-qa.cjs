@@ -151,8 +151,15 @@ async function main() {
   assert.equal(invoiceId,printedNumber,'Post retains printed number');
   assert.equal(await evaluate('state.receivables.invoices.at(-1).total'),500000);
   const salesJournal=await evaluate('lnFinanceEngine.data().journals.find(j=>j.sourceKey==='+JSON.stringify('sales-invoice:'+invoiceId)+')');
-  assert.equal(salesJournal.status,'Finalized','sales Post finalizes its balanced GL document in this profile');
+  assert.equal(salesJournal.status,'Posted','sales Post creates a nonfinalized GL document');
   assert.deepEqual(salesJournal.lines.map(l=>[l.account,l.debit,l.credit]),[['110200',500000,0],['400100',0,500000]],'sales posts customer control against sales revenue');
+  const salesFinancial=await evaluate('lnWorkflow.salesFinancialState('+JSON.stringify(invoiceId)+')');
+  assert(salesFinancial.batchId,'sales posting has a financial batch');
+  assert.equal(salesFinancial.status,'Ready');
+  await evaluate('lnWorkflow.openSalesBatch('+JSON.stringify(invoiceId)+')');
+  await finalize({cancelFirst:true});
+  assert.equal(await evaluate('lnFinanceEngine.data().journals.find(j=>j.sourceKey==='+JSON.stringify('sales-invoice:'+invoiceId)+').status'),'Finalized');
+  assert.equal(await evaluate('arBalance(state.receivables.invoices.at(-1))'),500000,'invoice GL finalization does not collect customer balance');
   await shot('44-posted-invoice');
 
   // Saved bank rows reserve, but do not settle, an invoice. References can repeat.

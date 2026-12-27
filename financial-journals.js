@@ -85,5 +85,10 @@
       if (engine().data().journals.some(j => j.sourceKey === sourceKey)) engine().finalizeFinancialDocument(sourceKey);
     }
   }
-  window.lnFinancialJournals = {purchase, approval, sales, bank, validateAll, postAll, finalizePurchase};
+  function finalizeSales(invoice) {
+    if (!engine()) return;
+    const id = typeof invoice === 'string' ? invoice : invoice.number || invoice.id;
+    engine().finalizeFinancialDocument(`sales-invoice:${id}`);
+  }
+  window.lnFinancialJournals = {purchase, approval, sales, bank, validateAll, postAll, finalizePurchase, finalizeSales};
 })();

@@ -34,7 +34,7 @@
   .receipt-balance-invalid{color:var(--red)}
   @media(max-width:460px){.bank-mode{padding:6px 9px}.receipt-controls .field{max-width:none}}
 </style>
-<link rel="stylesheet" href="workspace.css?v=20261227-po-matching">
+<link rel="stylesheet" href="workspace.css?v=20261227-sales-finalization">
 </head>
 <body>
 <header class="app-bar">
@@ -1466,7 +1466,7 @@ resetReceivablesView();
   q('closeDictionary').addEventListener('click',()=>dictionary.close());
   const sourceLink={invoice:'https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/acp/tfacp2600m000.html',bank:'https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/cmg/tfcmg2500m000.html',inquiry:'https://docs.infor.com/ln/2026.x/en-us/lnolh/tfolh/help/tf/acp/tfacp2560m000.html'};
   // Existing video's annotated educational extracts, separate from the interactive training form.
-  const root='assets/references/';
+  const root='../../artifacts/infor-ln-accounting/';
   const galleryItems={
     invoice:[
       ['cost-invoice/02-full-cost-invoice-screen.png','Cost Invoice — full frame','لقطة فيديو مشروحة لشاشة Purchase Invoice Entry (tfacp2600m000) من عرض PCG.'],
@@ -1540,16 +1540,16 @@ resetReceivablesView();
 </script>
 <script src="workspace.js?v=20261227-cash-flow"></script>
 <script src="finance-engine.js"></script>
-<script src="financial-journals.js?v=20261227-cash-flow"></script>
+<script src="financial-journals.js?v=20261227-sales-finalization"></script>
 <script src="po-matching.js?v=20261227-po-matching"></script>
-<script src="financials.js?v=20261227-po-matching"></script>
+<script src="financials.js?v=20261227-sales-finalization"></script>
 <script src="po-matching-ui.js?v=20261227-po-matching"></script>
 <script src="finance-setup.js"></script>
 <script src="invoice-type-help.js?v=20261227-invoice-native"></script>
 <script src="projects.js"></script>
 <script src="warehouse.js"></script>
 <script src="printing.js?v=20261227-po-matching"></script>
-<script src="tutorial.js?v=20261227-po-matching"></script>
+<script src="tutorial.js?v=20261227-sales-finalization"></script>
 <link rel="stylesheet" href="assistant.css">
 <script src="assistant.js"></script>
 </body>

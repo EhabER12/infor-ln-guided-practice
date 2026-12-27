@@ -4,7 +4,7 @@ This local practice application models ordinary debit invoices, direct bank rece
 
 ## Sales invoicing
 
-Save a manual header and lines, confirm selected lines, then select eligible lines through an invoicing batch. Compose produces `Ready to Print` with a temporary invoice number. Draft output displays that temporary number. Original output reserves a final invoice number and sets `Printed`. Post uses the same final number and creates the Accounts Receivable open entry. Printing alone creates no receivable. Separate batches can invoice separate confirmed lines of a manual header. The current training composing rule groups by manual header, not the full configurable LN composing criteria.
+Save a manual header and lines, confirm selected lines, then select eligible lines through an invoicing batch. Compose produces `Ready to Print` with a temporary invoice number. Draft output displays that temporary number. Original output reserves a final invoice number and sets `Printed`. Post uses the same final number and creates the Accounts Receivable open entry and nonfinalized GL journal. The generated Sales Invoices financial batch is finalized separately through Transactions or Finalization Run Number; this does not collect cash or change the invoicing status Posted. Printing alone creates no receivable. Separate batches can invoice separate confirmed lines of a manual header. The current training composing rule groups by manual header, not the full configurable LN composing criteria.
 
 ## Purchase registration
 
@@ -20,7 +20,7 @@ For bank entry, choose a permitted Cash transaction type. Each bank document ret
 
 Finalize validates every line, then Select Device offers Display or a local HTML File. Close before Continue changes no balances. Continue validates again, posts all lines once and allocates an independent FR run number. The audit report lists bank documents, lines, bank amounts and settlement amounts. Finalized records cannot be edited. File output downloads a local report; it does not send email or print on a production server.
 
-Types start in **Batch Processing**. Newly posted purchase/credit/integration journals enter ledger history at finalization; **Real Time Processing** exposes their Posted journals immediately. The mode is saved on each journal. Saved bank lines are drafts/reservations; this profile records and finalizes their GL journals at Continue. Sales Invoicing Post creates and finalizes its GL journal together. Seeded historical balances are not reconstructed in the new journal view.
+Types start in **Batch Processing**. Newly posted purchase/sales/credit/integration journals enter ledger history at finalization; **Real Time Processing** exposes their Posted journals immediately. The mode is saved on each journal. Saved bank lines are drafts/reservations; this profile records and finalizes their GL journals at Continue. Sales Invoicing Post creates a Posted journal; its generated financial batch owns the separate finalization gate. Seeded historical balances are not reconstructed in the new journal view.
 
 ## Defaults and tolerances
 

@@ -30,7 +30,14 @@ async function main() {
   socket.addEventListener('message',event=>{const message=JSON.parse(event.data);if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails);if(waiting.has(message.id)){waiting.get(message.id)(message);waiting.delete(message.id);}});
   async function cdp(method,params={}){const id=++serial;const result=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{waiting.delete(id);reject(new Error('CDP timeout: '+method));},12000);waiting.set(id,message=>{clearTimeout(timeout);resolve(message);});});socket.send(JSON.stringify({id,method,params}));const response=await result;if(response.error)throw new Error(JSON.stringify(response.error));return response.result;}
   async function evaluate(expression){const result=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value;}
-  await cdp('Runtime.enable');await cdp('Page.enable');await sleep(250);
+  await cdp('Runtime.enable');await cdp('Page.enable');
+  const readyDeadline=Date.now()+45000;
+  let ready=false;
+  while(Date.now()<readyDeadline){
+    if(await evaluate('typeof workspace!=="undefined"&&typeof window.lnTutorial?.inspect==="function"&&!!document.querySelector("[data-ln-tutorial-flow]")')){ready=true;break;}
+    await sleep(100);
+  }
+  assert(ready,'Application did not initialize guided practice within 45 seconds');
   assert.equal(await evaluate('workspace.active()'),'start','startup opens Guided Practice');
   assert.equal(await evaluate("document.querySelectorAll('[data-ln-tutorial-flow]').length"),9,'six existing workflows and three finance workflows are shown');
   assert.equal(await evaluate("document.querySelector('.ln-start-page')?.lang"),'ar','start page declares Arabic content');
@@ -106,6 +113,11 @@ async function main() {
   await step('[data-ws-action="process"]',`click('[data-ws-action="process"]');document.querySelector(".ws-billing-output[open] button")?.click();`);
   await step('#wsPost',`set("#wsPost",true);`);
   await step('[data-ws-action="process"]',`click('[data-ws-action="process"]');`);
+  await step('dynamic',`document.querySelector(".ln-tutorial-target").click();`);
+  await step('[data-ws-action="finalize"]',`click('[data-ws-action="finalize"]');`);
+  await step('#wsFinalizeDevice [data-ws-action="continue-finalize"]',`click('[data-ws-action="continue-finalize"]');`);
+  assert.equal(await evaluate('lnWorkflow.salesFinancialState(state.receivables.invoices.at(-1)).status'),'Finalized','guide finalizes sales GL separately');
+  assert.equal(await evaluate('arBalance(state.receivables.invoices.at(-1))'),11500,'sales GL finalization leaves customer balance outstanding');
   await step('#page-ar-inquiry .ws-table-wrap');
   await step('dynamic',`document.querySelector(".ln-tutorial-target").click();`);
   await step('#wsBankType');await step('#wsInvoice');

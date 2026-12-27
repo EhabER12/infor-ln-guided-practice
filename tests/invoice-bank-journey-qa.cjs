@@ -178,11 +178,45 @@ async function main() {
   assert.equal(await evaluate('Array.from(document.getElementById("wsInvoice").options).some(o=>o.value==='+j(number)+')'),false,'printed unposted invoice excluded from Bank Receipt');
   await nav('billing');await command('open:'+billing);await set('#wsPost',true);await command('process');
   const sales=await evaluate('state.receivables.invoices.find(i=>i.manualId==='+j(manual.id)+')');assert(sales);assert.equal(sales.id,number);assert.equal(sales.total,230000);assert(sales.typeCode);
+  const financial=await evaluate('lnWorkflow.salesFinancialState('+j(sales.id)+')');
+  assert(financial.batchId,'Post creates a financial batch for sales');
+  assert.equal(financial.status,'Ready');
+  assert.equal(await evaluate('lnFinanceEngine.data().journals.find(j=>j.sourceKey==='+j('sales-invoice:'+sales.id)+').status'),'Posted','Post does not finalize GL');
+  assert.equal(await evaluate('lnFinanceEngine.ledgerHistory().some(j=>j.sourceKey==='+j('sales-invoice:'+sales.id)+')'),false,'Batch Processing keeps pending sales out of finalized ledger history');
   await shot('07-sales-posted');
   await nav('transactions');await command('new');await chooseCash();
-  await bankLine('receipt','CU-1001',sales.id,'2300');
+  await bankLine('receipt','CU-1001',sales.id,'1000');
+  const receiptBatch=await evaluate('document.getElementById("wsBatchNumber").value');
   assert.equal(await evaluate('arBalance(state.receivables.invoices.find(i=>i.id==='+j(sales.id)+'))'),230000,'saved receipt remains pending');
-  await finalize();assert.equal(await evaluate('arBalance(state.receivables.invoices.find(i=>i.id==='+j(sales.id)+'))'),0);
+  assert.equal(await evaluate('lnWorkflow.pendingForInvoice("ar",'+j(sales.id)+')'),100000,'receipt can be entered against Posted AR before invoice GL finalization');
+  const settlementBefore=await evaluate('JSON.stringify({receipts:state.receivables.receipts,payments:state.payments,bank:state.workspace.finance.journal})');
+  await nav('finalization');
+  await mouse('[name="finalizationBatch"][value="'+financial.batchId+'"]');
+  await shot('08-sales-financial-batch-ready');
+  await finalize('finalize-selected',true);
+  assert.equal(await evaluate('lnWorkflow.salesFinancialState('+j(sales.id)+').status'),'Finalized');
+  assert.equal(await evaluate('lnFinanceEngine.data().journals.find(j=>j.sourceKey==='+j('sales-invoice:'+sales.id)+').status'),'Finalized');
+  assert.equal(await evaluate('state.workspace.finance.billing.find(b=>b.id==='+j(billing)+').status'),'Posted','financial finalization retains operational Posted status');
+  assert.equal(await evaluate('JSON.stringify({receipts:state.receivables.receipts,payments:state.payments,bank:state.workspace.finance.journal})'),settlementBefore,'sales financial finalization moves no cash and records no receipt');
+  assert.equal(await evaluate('arBalance(state.receivables.invoices.find(i=>i.id==='+j(sales.id)+'))'),230000);
+  await evaluate('lnWorkflow.openReview("ar",'+j(sales.id)+')');
+  await shot('08b-sales-inquiry-pending');
+  const inquiry=await evaluate('document.getElementById("page-ar-inquiry").textContent');
+  assert.match(inquiry,/Posted/);assert.match(inquiry,/Finalized/);assert(inquiry.includes(financial.batchId));
+  await evaluate('workspace.go("transactions")');
+  await ui('()=>action('+j('batch:'+receiptBatch)+')');
+  await finalize();assert.equal(await evaluate('arBalance(state.receivables.invoices.find(i=>i.id==='+j(sales.id)+'))'),130000);
+  await evaluate('lnWorkflow.openReview("ar",'+j(sales.id)+')');
+  assert.match(await evaluate('document.getElementById("page-ar-inquiry").textContent'),/Partially paid/);
+  await shot('09b-sales-inquiry-partially-paid');
+  await nav('transactions');await command('new');await chooseCash();
+  await bankLine('receipt','CU-1001',sales.id,'1300');await finalize();
+  assert.equal(await evaluate('arBalance(state.receivables.invoices.find(i=>i.id==='+j(sales.id)+'))'),0);
+  await evaluate('lnWorkflow.openReview("ar",'+j(sales.id)+')');
+  assert.match(await evaluate('document.getElementById("page-ar-inquiry").textContent'),/Paid/);
+  await shot('10b-sales-inquiry-paid');
+  await evaluate('lnWorkflow.openSalesBatch('+j(sales.id)+')');
+  assert.equal(await evaluate('document.querySelector("#page-transactions [data-ws-action=finalize]").disabled'),true,'already finalized sales batch cannot finalize twice');
   await shot('10-receipt-finalized');
   await cdp('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});
   await shot('11-finalized-transactions-1920');
@@ -190,7 +224,7 @@ async function main() {
   await cdp('Page.reload');await sleep(350);
   assert.equal(await evaluate('JSON.stringify({payments:state.payments,receipts:state.receivables.receipts,journals:lnFinanceEngine.data().journals})'),final,'reload preserves settlement exactly once');
   assert.equal(errors.length,0,JSON.stringify(errors));
-  console.log('PASS mouse-driven invoice-bank journeys: visible Cash dropdown without CtrlN; filter isolation/exact-batch navigation; Cost form→dedicated registration Finalization→new Cash→Payment→Finalize; Manual Sales form→Confirm→Compose→Original→Post→new Cash→Receipt→Finalize; cancel, unposted exclusion, balances and reload.');
+  console.log('PASS mouse-driven invoice-bank journeys: Cost form and separate payment; Manual Sales Confirm→Compose→Original→Post creates AR and nonfinalized GL; posted AR bank eligibility; separate invoice financial batch Finalize without cash; independent partial/full receipt Finalize; inquiry statuses; cancel, idempotency and reload.');
 
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{

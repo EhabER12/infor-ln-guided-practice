@@ -87,7 +87,10 @@
     {route:'billing',target:'#wsPrint',title:'حدد Print فقط',text:'بعد Compose، خلي Print محدداً وشيل Post لهذه المرحلة.',gate:'print-selected'},
     {route:'billing',target:'[data-ws-action="process"]',title:'نفّذ Print',text:'اضغط Process ثم راجع أن حالة الدفعة أصبحت Printed.',gate:'billing-printed',advanceOn:'[data-ws-action="process"]'},
     {route:'billing',target:'#wsPost',title:'حدد Post',text:'اختار Post بعد ما أصبحت حالة الفاتورة Printed.',gate:'post-selected'},
-    {route:'billing',target:'[data-ws-action="process"]',title:'رحّل فاتورة العميل',text:'اضغط Process. لا يتاح القبض حتى تنشأ فاتورة العميل المفتوحة بعد Post.',gate:'customer-posted',advanceOn:'[data-ws-action="process"]'},
+    {route:'billing',target:'[data-ws-action="process"]',title:'سجّل فاتورة العميل في المالية',text:'اضغط Process لتنفيذ Post. تتولد فاتورة العميل المفتوحة وقيد غير مُرحّل نهائيًا. يتاح اختيار الفاتورة في البنك، لكن ترحيل قيدها المالي خطوة مستقلة.',gate:'customer-posted',advanceOn:'[data-ws-action="process"]'},
+    {route:'ar-inquiry',target:()=>document.querySelector('#page-ar-inquiry [data-ws-action="sales-batch:'+CSS.escape(customerInvoice()?.id||'')+'"]'),title:'افتح باتش قيد الفاتورة',text:'من صف الفاتورة الجديدة اضغط رقم Financial Batch. هذا باتش قيد المبيعات، وليس باتش القبض من العميل.',gate:'sales-batch-open',advanceOn:'[data-ws-action^="sales-batch:"]'},
+    {route:'transactions',target:'[data-ws-action="finalize"]',title:'ابدأ ترحيل قيد المبيعات',text:'اضغط Finalize لباتش Sales Invoices. تقدر تنفذ نفس الترحيل من Finalization Run Number.',gate:'sales-finalize-open',advanceOn:'[data-ws-action="finalize"]'},
+    {route:'transactions',target:'#wsFinalizeDevice [data-ws-action="continue-finalize"]',title:'أكمل ترحيل قيد الفاتورة',text:'اضغط Continue. القيد يصبح Finalized، والفاتورة تظل Posted ومستحقة على العميل. لا يتم تسجيل قبض بهذه الخطوة.',gate:'sales-finalized',advanceOn:'[data-ws-action="continue-finalize"]'},
     {route:'ar-inquiry',target:'#page-ar-inquiry .ws-table-wrap',title:'راجع مستحقات العميل',text:'تأكد أن الفاتورة الجديدة ظهرت في Invoice-to Open Entries وبها رصيد مفتوح.',gate:'customer-posted'},
     {route:'ar-inquiry',target:()=>findPaymentButton('ar'),title:'ابدأ تسجيل القبض',text:'اضغط Record Receipt من صف الفاتورة الجديدة لفتح Bank Transactions.',gate:'bank-open',advanceOn:'[data-ws-action^="receive:"]'},
     {route:'batch-bank',target:'#wsBankType',title:'حدد Receipt Transaction',text:'اختار Receipt Transaction؛ نوع الحركة يسجل مبلغاً داخلاً من العميل.',gate:'receipt-type'},
@@ -237,6 +240,9 @@
     if(step.gate==='billing-printed')return billingBatch()?.status==='Printed';
     if(step.gate==='post-selected')return !!document.querySelector('#wsPost')?.checked;
     if(step.gate==='customer-posted')return billingBatch()?.status==='Posted'&&!!customerInvoice();
+    if(step.gate==='sales-batch-open')return workspace.active()==='transactions'&&document.querySelector('#wsBatchNumber')?.value===window.lnWorkflow.salesFinancialState(customerInvoice()).batchId;
+    if(step.gate==='sales-finalize-open')return !!document.querySelector('#wsFinalizeDevice')?.open&&document.querySelector('#wsFinalizeDevice').dataset.batch===window.lnWorkflow.salesFinancialState(customerInvoice()).batchId;
+    if(step.gate==='sales-finalized')return window.lnWorkflow.salesFinancialState(customerInvoice()).status==='Finalized';
     if(step.gate==='receipt-type')return document.querySelector('#wsBankType')?.value==='receipt';
     if(step.gate==='receipt-invoice')return document.querySelector('#wsInvoice')?.value===customerInvoice()?.id;
     if(step.gate==='receipt-amount')return Number(document.querySelector('#wsBankAmount')?.value)>0;

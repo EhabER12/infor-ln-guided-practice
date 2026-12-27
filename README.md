@@ -18,6 +18,12 @@ Open `index.html` locally or use the published GitHub Pages site. No build step 
 
 Invoice Inquiry shows settlement status, finalized settled amount, outstanding balance and pending allocations separately. Its related documents trace each settlement to its batch; saved bank entries reduce the invoice balance after finalization. Finalized supplier credit notes are included in settlement totals.
 
+## Manual sales posting and financial finalization
+
+Manual Sales Invoice follows Save → Confirm → Compose → Original Print → Post. Post creates the AR open entry and a nonfinalized sales journal in a generated financial batch. Open its Financial Batch link from Manual Sales, Invoicing 360 or Invoice-to Open Entries, then finalize through Transactions or Finalization Run Number. This leaves the invoice Posted and outstanding; it does not collect money. Posted open entries can be selected in Bank Transactions before financial-batch finalization. Each Cash receipt has its own finalization, after which settled and outstanding amounts change. Inquiry shows invoicing status, financial batch/status/run, pending allocations and partial/full settlement separately.
+
+Historical invoices and already finalized sales journals retain their identities and amounts without reposting or invented run numbers. See [manual sales rules and official references](MANUAL-INVOICE-RULES.md). Run `node tests/manual-sales-finalization-qa.cjs` for multi-invoice posting, atomic failure, period checks, separate finalization and legacy migration. Run `node tests/invoice-bank-journey-qa.cjs` for the actual invoice-to-bank partial/full receipt flow; `LN_QA_URL` targets a published copy using isolated browser storage.
+
 ## Validation
 
 With Node.js 22+ and Google Chrome installed:
