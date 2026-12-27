@@ -60,6 +60,10 @@ Run `node tests/transactions-qa.cjs` to check reference-matched controls, config
 
 ## Cash and bank entry
 
+An empty batch immediately displays a Transaction Type dropdown. Choose `CSH · Cash` there and use the row arrow to open Bank Transactions. The inputs labelled Filter search existing rows only. Selecting Bank without a Cash type returns to and focuses the actual entry row.
+
 Choose a configured Cash type in Transactions, open Transaction Entry, select the bank and transaction kind, then enter the business partner, open invoice and amount. Bank documents display their configured type code. Double-click a saved line to edit it without replacing its identity or reserving the invoice twice. Save and Exit returns to the exact batch/type. Finalize remains in the Transactions top toolbar and Actions menu: select a device, then Continue to post once. Cancel before Continue leaves balances unchanged. Sidebar Bank Transactions reuses a selected Cash context or returns to Transactions for selection.
 
 Run `node tests/cash-flow-qa.cjs` for keyboard and lookup creation, mixed Cash/purchase batches, multiple Cash codes and documents, saved-line maintenance, per-type controls, cancellation, finalization and reload. Version 3 normalizes existing single-type browser records while preserving their IDs and source identities. Anticipated transactions and bank reconciliation remain outside this direct-entry training profile; unsupported controls are disabled.
+
+Run `node tests/invoice-bank-journey-qa.cjs` for mouse-driven source creation through the actual forms: Cost Invoice → dedicated Finalization → separate Cash Payment; Manual Sales → Confirm → Compose → Original → Post → separate Cash Receipt. The test checks the actual receipt dropdown excludes unposted sales invoices, settles the newly posted invoice and retains results after reload. `LN_QA_URL` supports the published site with isolated test storage.

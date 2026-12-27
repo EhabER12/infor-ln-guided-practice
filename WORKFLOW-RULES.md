@@ -24,6 +24,10 @@ Types start in **Batch Processing**. Newly posted purchase/credit/integration jo
 
 ## Defaults and tolerances
 
+Empty nonfinalized Transactions batches display a real Transaction Type select row immediately. Choose the configured Cash code (for example CSH), then use its row arrow to open Bank Transactions. Inputs marked Filter only search existing rows. An unentered selected type keeps its select available; entered or finalized types retain their stored code. Bank navigation without a Cash type focuses the available entry row in the originating batch.
+
+For supplier payment practice, create a balanced invoice, finalize its registration from Finalization Run Number, then create a separate Cash batch and choose Payment Transaction in Bank Transactions. For customer receipts, Manual Sales must complete Confirm, Compose, Original and Post first. Ready to Print and Printed alone do not create an Accounts Receivable open entry. Posted invoices with an available balance appear after Receipt Transaction and the invoice-to customer are selected.
+
 `state.workspace.finance.profile` holds training parameters. Checksums Required defaults false, so Control Amount is disabled. When enabled it must match the entered total, including an explicit zero. Dates must be real calendar dates; closed monthly periods and Block Backdating apply only when configured. Future dates are not banned globally.
 
 Payment Difference defaults to zero permitted amount and percentage. Discount and surcharge allowance default to zero, overridable on the invoice, partner or profile. Factoring commission additionally requires a factored customer and an authorized limit. These simplified absolute allowances are training parameters, not a complete LN payment-terms and authorization engine. Overdraft is disabled by default for the sample cash/bank balances.

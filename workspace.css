@@ -795,6 +795,9 @@ body.ws-ready [hidden] {display:none !important}
 #page-transactions .ln-type-lookup svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6}
 #page-transactions .ln-code-cell{position:relative;white-space:nowrap}
 #page-transactions .ln-code-cell select{max-width:170px;width:calc(100% - 23px)}
+#page-transactions .ln-new-type-cell select{max-width:none;min-width:230px;height:26px;background:#fff;border:1px solid #8caebc}
+#page-transactions .ln-entry-marker{color:#a4262c;font-weight:600}
+#page-transactions .ln-filter input::placeholder{color:#626c70;font-style:italic;opacity:1}
 #page-transactions .ln-type-search{padding:10px}
 #page-transactions .ln-type-search input{width:100%;height:27px;padding:4px 7px}
 #page-transactions .ln-type-dialog{max-height:70vh}
