@@ -121,7 +121,7 @@ async function main() {
     await command('save-exit');assert.equal(await active(),'transactions');
   }
   await cdp('Runtime.enable');await cdp('Page.enable');
-  const readyExpression='typeof workspace!=="undefined"&&typeof workspace.active==="function"&&!!window.lnWorkflow&&!!window.lnFinanceEngine&&(()=>{const nav=document.querySelector("[data-ws-nav=transactions]");return !!nav&&!nav.disabled&&nav.getClientRects().length>0;})()';
+  const readyExpression='document.readyState==="complete"&&typeof workspace!=="undefined"&&typeof workspace.active==="function"&&!!window.lnWorkflow&&!!window.lnFinanceEngine&&!!window.lnTutorial&&(()=>{const nav=document.querySelector("[data-ws-nav=transactions]");return !!nav&&!nav.disabled&&nav.getClientRects().length>0;})()';
   const readyDeadline=Date.now()+45000;
   let ready=false;
   while(Date.now()<readyDeadline){
