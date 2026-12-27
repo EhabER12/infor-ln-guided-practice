@@ -34,7 +34,7 @@
   .receipt-balance-invalid{color:var(--red)}
   @media(max-width:460px){.bank-mode{padding:6px 9px}.receipt-controls .field{max-width:none}}
 </style>
-<link rel="stylesheet" href="workspace.css?v=20261227-invoice-documents">
+<link rel="stylesheet" href="workspace.css?v=20261227-cash-flow">
 </head>
 <body>
 <header class="app-bar">
@@ -466,10 +466,11 @@ let purchaseEntryRestore=null;
 try{purchaseEntryRestore=JSON.parse(sessionStorage.getItem('lnPurchaseEntry.v1')||'null');}catch{}
 function rememberPurchaseEntry(){if(purchaseEntryReady)sessionStorage.setItem('lnPurchaseEntry.v1',JSON.stringify(purchaseEntry));}
 function purchaseEntryRecords(){
-  const batch=state.workspace?.finance?.batches?.find(item=>item.id===purchaseEntry.batchId&&item.type==='PurchaseInvoice');
+  const batch=state.workspace?.finance?.batches?.find(item=>item.id===purchaseEntry.batchId&&(item.type==='PurchaseInvoice'||item.transactionTypes?.some(type=>type.category==='Purchase Invoices')));
   if(!batch)return[];
-  const ids=new Set(batch.lines.map(line=>line.invoice));
-  return state.invoices.filter(invoice=>ids.has(invoice.id)&&(invoice.registrationBatchId===batch.id||invoice.approvalBatchId===batch.id));
+  const code=state.invoices.find(invoice=>invoice.id===purchaseEntry.invoiceId)?.typeCode||$('apTransactionType')?.value;
+  const ids=new Set(batch.lines.filter(line=>line.type==='registration'&&(!code||!line.typeCode||line.typeCode===code)).map(line=>line.invoice));
+  return state.invoices.filter(invoice=>ids.has(invoice.id)&&(!code||!invoice.typeCode||invoice.typeCode===code)&&(invoice.registrationBatchId===batch.id||invoice.approvalBatchId===batch.id));
 }
 function setPurchaseEntryReadonly(readonly){
   const controls=[...$('invoiceForm').querySelectorAll('input,select,textarea,button'),...document.querySelectorAll('button[form="invoiceForm"]')];
@@ -493,14 +494,15 @@ function updatePurchaseEntryNavigation(){
 }
 function showSavedPurchaseInvoice(invoiceId,batchId,{navigate=true}={}){
   const invoice=state.invoices.find(item=>item.id===invoiceId);
-  const batch=state.workspace?.finance?.batches?.find(item=>item.id===batchId&&item.type==='PurchaseInvoice');
+  const batch=state.workspace?.finance?.batches?.find(item=>item.id===batchId&&(item.type==='PurchaseInvoice'||item.transactionTypes?.some(type=>type.category==='Purchase Invoices')));
   if(!invoice||!batch||!batch.lines.some(line=>line.invoice===invoice.id)||(invoice.registrationBatchId!==batch.id&&invoice.approvalBatchId!==batch.id)){
     setError('invoiceError','The saved invoice is not linked to this financial batch.');return false;
   }
   purchaseEntryRendering=true;setPurchaseEntryReadonly(false);purchaseEntry.invoiceId='';purchaseEntry.batchId=batch.id;
   $('invoiceForm').reset();$('invoiceType').value=invoice.type;ensurePurchaseOption('invoiceSupplier',invoice.supplier,invoice.supplier+' — '+supplierName(invoice.supplier));
   invoiceTypeChanged();
-  ensurePurchaseOption('apTransactionType',invoice.typeCode||batch.typeCode,invoice.typeCode||batch.typeCode);
+  const typeCode=invoice.typeCode||batch.documents.find(doc=>doc.id===batch.lines.find(line=>line.invoice===invoice.id)?.documentId)?.typeCode||batch.transactionTypes?.find(type=>type.category==='Purchase Invoices')?.code||batch.typeCode;
+  ensurePurchaseOption('apTransactionType',typeCode,typeCode);
   const values={invoiceDocument:invoice.id,supplierInvoice:invoice.external,invoiceReference:invoice.reference,invoiceDate:invoice.date,dueDate:invoice.due,netAmount:decimal(invoice.net),taxCode:String(invoice.taxRate),apManualDocumentNumber:invoice.manualNumber||'',apHoldReason:invoice.holdReason||'',apInvoiceText:invoice.text||'',apPaymentMethod:invoice.method||invoice.paymentMethod||'Bank transfer',apPackingSlip:invoice.packingSlip||'',apLoad:invoice.load||'',apShipment:invoice.shipment||'',apFreightCluster:invoice.freightCluster||''};
   for(const[id,value]of Object.entries(values))$(id).value=value??'';
   $('summaryDoc').textContent=invoice.id;$('lineBody').replaceChildren();
@@ -545,7 +547,7 @@ function initializePurchaseEntryNavigation(){
 window.lnPurchaseEntry={open:showSavedPurchaseInvoice,context:()=>({...purchaseEntry}),find:openPurchaseDocumentLookup,refresh:()=>{if(purchaseEntry.invoiceId&&!purchaseEntryRendering)showSavedPurchaseInvoice(purchaseEntry.invoiceId,purchaseEntry.batchId,{navigate:false});},reset:()=>{purchaseEntry.invoiceId='';purchaseEntry.batchId='';rememberPurchaseEntry();}};
 function newInvoice(supplier='',batchId=purchaseEntry.batchId){
   setPurchaseEntryReadonly(false);purchaseEntry.invoiceId='';
-  const batch=state.workspace?.finance?.batches?.find(item=>item.id===batchId&&item.type==='PurchaseInvoice'&&item.status!=='Finalized');
+  const batch=state.workspace?.finance?.batches?.find(item=>item.id===batchId&&(item.type==='PurchaseInvoice'||item.transactionTypes?.some(type=>type.category==='Purchase Invoices'))&&item.status!=='Finalized');
   purchaseEntry.batchId=batch?.id||'';if(batch)window.lnWorkflow?.usePurchaseBatch(batch.id);rememberPurchaseEntry();
   if(window.lnFinanceUI)window.lnFinanceUI.purchaseTypes();
   document.querySelector('[data-ap-header-tab="amounts"]')?.click();
@@ -1506,10 +1508,10 @@ resetReceivablesView();
 })();
 
 </script>
-<script src="workspace.js"></script>
+<script src="workspace.js?v=20261227-cash-flow"></script>
 <script src="finance-engine.js"></script>
-<script src="financial-journals.js"></script>
-<script src="financials.js?v=20261227-invoice-documents"></script>
+<script src="financial-journals.js?v=20261227-cash-flow"></script>
+<script src="financials.js?v=20261227-cash-flow"></script>
 <script src="finance-setup.js"></script>
 <script src="invoice-type-help.js"></script>
 <script src="projects.js"></script>

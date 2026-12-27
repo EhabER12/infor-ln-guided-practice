@@ -18,6 +18,7 @@
   const zeroDeductions = () => ({discount:0,surcharge:0,difference:0,commission:0});
   const cashFlowReasons = [['OPERAT','Operating'],['INVEST','Investing'],['FINANC','Financing']];
   let selectedBatch = '', selectedSales = '', selectedBilling = '', salesDraft = null;
+  let selectedTypeCode = '', editingBankLine = '';
   const finalizationFilters = {type:'PurchaseInvoice',includeFinalized:false,query:''};
   let finalizationMissingInvoice='';
   let bankDraft = null;
@@ -73,7 +74,10 @@
     return (deductions.discount||0)+(deductions.difference||0)+(deductions.commission||0)-(deductions.surcharge||0);
   }
   function settlementAmount(line) {return line.amount+deductionSum(line);}
-  function invoiceDocType(type) {return type==='receipt'?'SI':type==='payment'?'PI':'—';}
+  function invoiceDocType(type,invoiceId='') {
+    const invoice=(type==='receipt'?state.receivables.invoices:state.invoices).find(item=>item.id===invoiceId);
+    return invoice?.typeCode||invoice?.accountingDocument?.split('/')[0].trim()||window.lnFinanceUI?.allowedTypes(type==='receipt'?'Sales Invoices':'Purchase Invoices')[0]?.code||'—';
+  }
   function localTime() {return new Date().toTimeString().slice(0,5);}
   function dueDate(date,days=30) {
     const due=new Date(date+'T12:00:00');
@@ -84,10 +88,30 @@
     const records = finance().batches;
     return records.find(item => item.id === selectedBatch) || records.at(-1);
   }
+  const typeCategory = type => type==='PurchaseInvoice'?'Purchase Invoices':type;
+  const entryCategory = category => category==='Purchase Invoices'?'PurchaseInvoice':category;
+  function batchTypes(batch) {
+    if(!batch)return [];
+    if(!Array.isArray(batch.transactionTypes))batch.transactionTypes=[];
+    if(batch.typeCode&&!batch.transactionTypes.some(type=>type.code===batch.typeCode))batch.transactionTypes.unshift({code:batch.typeCode,category:typeCategory(batch.type),controlAmount:batch.controlAmount||0});
+    return batch.transactionTypes;
+  }
+  const hasCategory=(batch,category)=>batchTypes(batch).some(type=>type.category===typeCategory(category))||batch.type===category;
+  function selectedType(batch) {const types=batchTypes(batch);return types.find(type=>type.code===selectedTypeCode)||types[0]||null;}
+  function lineTypeCode(batch,line) {return line.typeCode||batch.documents.find(doc=>doc.id===line.documentId)?.typeCode||(line.type==='registration'?state.invoices.find(invoice=>invoice.id===line.invoice)?.typeCode:'')||batch.typeCode||'';}
+  const typeLines=(batch,code)=>batch.lines.filter(line=>lineTypeCode(batch,line)===code);
+  function selectType(batch,code){const row=batchTypes(batch).find(type=>type.code===code);selectedTypeCode=row?.code||batchTypes(batch)[0]?.code||'';selectedBatch=batch.id;return row;}
+  function ensureBatchType(batch,code,category) {
+    let type=batchTypes(batch).find(type=>type.code===code);
+    if(!type){type={code,category,controlAmount:0};batch.transactionTypes.push(type);}
+    if(!batch.typeCode){batch.typeCode=code;batch.type=entryCategory(category);}
+    selectedTypeCode=code;return type;
+  }
+  function updateBatchStatus(batch){if(batch.status!=='Finalized')batch.status=batchTypes(batch).length&&batchTypes(batch).every(type=>typeLines(batch,type.code).length)?'Ready':'Free';}
   function newBatch() {
     const batch = {id:nextId('FB-', finance().batches), date:today(), reference:'', type:'', status:'Free', lines:[],documents:[],nextLine:1};
     finance().batches.push(batch);
-    selectedBatch = batch.id; save(); return batch;
+    selectedBatch = batch.id; selectedTypeCode=''; editingBankLine=''; save(); return batch;
   }
   function batchAmount(batch) {return batch.lines.reduce((sum,line)=>sum+line.amount,0);}
   function bankBalance(bank) {
@@ -105,22 +129,19 @@
   }
   function openBank() {
     const batch = currentBatch();
-    if(batch?.type==='PurchaseInvoice')return openPurchaseEntry(batch.id);if (!batch?.type) {error('Assign a Cash transaction type first.');return;}
-    selectedBatch = batch.id; bankDraft = null; bankTab='lines';bankGridScroll=0;go('batch-bank');
+    const type=selectedType(batch);
+    if(type?.category==='Purchase Invoices')return openPurchaseEntry(batch.id,type.code);
+    if(type?.category!=='Cash') {error('Select a configured Cash transaction type first.');return;}
+    selectedBatch = batch.id; selectedTypeCode=type.code;bankDraft = null;editingBankLine='';bankTab='lines';bankGridScroll=0;go('batch-bank');
   }
   function updateBatchHeader(batch) {
     if(batch.status==='Finalized')return true;
     const date = $('wsBatchDate').value;
     if(dateIssue(date)){error(dateIssue(date));return false;}
-    const code=$('wsTypeCode')?.value;
-    const sourceCodes=batchSourceTypeCodes(batch);
-    if(code&&(!batch.typeCode||!batch.lines.length&&!batch.documents.length||sourceCodes.length===1&&sourceCodes[0]!==batch.typeCode)){
-      try{window.lnFinanceEngine?.usableType(code,batch.type==='PurchaseInvoice'?'Purchase Invoices':'Cash');}catch(cause){error(cause.message);return false;}
-      const conflict=batchCodeIssue(batch,code);if(conflict){error(conflict);return false;}
-      batch.typeCode=code;
-    }
     // Manual numbering belongs to document entry; preserve stored numbering here.
-    batch.date = date; batch.reference = $('wsBatchReference').value.trim(); batch.access=$('wsBatchAccess').value; if($('wsControlAmount'))batch.controlAmount=cents($('wsControlAmount').value); return true;
+    batch.date = date; batch.reference = $('wsBatchReference').value.trim(); batch.access=$('wsBatchAccess').value;
+    document.querySelectorAll('#page-transactions [data-type-control]').forEach(control=>{const type=batchTypes(batch).find(type=>type.code===control.dataset.typeControl);if(type)type.controlAmount=cents(control.value);});
+    if(batchTypes(batch)[0])batch.controlAmount=batchTypes(batch)[0].controlAmount;return true;
   }
   const periodPair=(id,date)=>`<div class="ws-period-pair">${input(id+'Year',date.slice(0,4),'readonly aria-label="Period year"')}<span>/</span>${input(id,date.slice(5,7),'readonly aria-label="Period"')}</div>`;
   function invoiceFinancialBatch(invoice) {
@@ -132,9 +153,9 @@
   }
   function openInvoiceBatch(invoiceId,batchId='') {
     const invoice=state.invoices.find(item=>item.id===invoiceId);
-    const batch=batchId?finance().batches.find(item=>item.id===batchId&&item.type==='PurchaseInvoice'&&item.lines.some(line=>line.invoice===invoiceId)&&(invoice?.registrationBatchId===item.id||invoice?.approvalBatchId===item.id)):invoiceFinancialBatch(invoice);
+    const batch=batchId?finance().batches.find(item=>item.id===batchId&&hasCategory(item,'PurchaseInvoice')&&item.lines.some(line=>line.invoice===invoiceId)&&(invoice?.registrationBatchId===item.id||invoice?.approvalBatchId===item.id)):invoiceFinancialBatch(invoice);
     if(!batch){showToast('This invoice has no linked financial batch.');return false;}
-    selectedInquiry=invoice.id;selectedBatch=batch.id;transactionTypeDraft=false;bankDraft=null;
+    selectedInquiry=invoice.id;selectedBatch=batch.id;selectedTypeCode=invoice.typeCode||batch.typeCode;transactionTypeDraft=false;bankDraft=null;
     go('transactions');return true;
   }
   function reviewPurchaseBatch(batch) {
@@ -159,7 +180,7 @@
     return batch.status==='Finalized'?'Finalized Successfully':'Free';
   }
   function renderFinalization(container) {
-    const records=finance().batches.filter(batch=>(!finalizationFilters.type||batch.type===finalizationFilters.type)&&
+    const records=finance().batches.filter(batch=>(!finalizationFilters.type||hasCategory(batch,finalizationFilters.type))&&
       (finalizationFilters.includeFinalized||batch.status!=='Finalized')&&
       (!finalizationFilters.query||[batch.id,batch.reference,...batch.lines.map(line=>line.invoice||'')].join(' ').toLowerCase().includes(finalizationFilters.query.toLowerCase())));
     const batch=finalizationMissingInvoice?null:records.find(item=>item.id===selectedBatch)||records.find(item=>item.status==='Ready')||records[0]||null;
@@ -177,7 +198,7 @@
     const rows=records.map(item=>`<tr data-finalization-batch="${esc(item.id)}" class="${item.id===batch?.id?'ws-row-selected':''}">
       <td class="ws-select-cell"><input type="radio" name="finalizationBatch" value="${esc(item.id)}" ${item.id===batch?.id?'checked':''} aria-label="Select batch ${esc(item.id)}"></td>
       <td>${esc(item.date.slice(0,4))}</td><td><button type="button" class="btn link" data-ws-action="select-finalization:${esc(item.id)}">${esc(item.id)}</button></td>
-      <td>${esc(item.typeCode||'—')}<span class="ws-cell-detail">${item.type==='PurchaseInvoice'?'Purchase Invoices':item.type||'No type'}</span></td>
+      <td>${esc(batchTypes(item).map(type=>type.code).join(', ')||'—')}<span class="ws-cell-detail">${esc([...new Set(batchTypes(item).map(type=>type.category))].join(', ')||'No type')}</span></td>
       <td>${esc(item.reference||item.lines.map(line=>line.invoice).filter(Boolean).join(', ')||'—')}</td><td>${esc(item.date)}</td>
       <td>${status(item.status,item.status==='Finalized'?'success':item.status==='Ready'?'success':'pending')}</td>
       <td>${status(finalizationState(item),item.status==='Finalized'?'success':'pending')}</td><td>${esc(item.finalizationRun||'—')}</td>
@@ -229,25 +250,21 @@
     container.dataset.lnNative='true';
     let batch=currentBatch();if(!batch)batch=newBatch();selectedBatch=batch.id;
     const done=batch.status==='Finalized',lock=done?'disabled':'';
-    const hasEntries=!!(batch.lines.length||batch.documents.length),purchaseBatch=batch.type==='PurchaseInvoice';
-    const configuredTypes=['Cash','Purchase Invoices'].flatMap(category=>window.lnFinanceUI?.allowedTypes(category)||[]);
-    const configuredType=window.lnFinanceEngine?.data().types.find(type=>type.code===batch.typeCode);
-    const sourceCodes=batchSourceTypeCodes(batch),canRepairType=sourceCodes.length===1&&sourceCodes[0]!==batch.typeCode;
-    const typeLocked=done||hasEntries&&!!batch.typeCode&&!canRepairType;
-    const choices=configuredTypes.filter(type=>!hasEntries||type.category===(purchaseBatch?'Purchase Invoices':'Cash')).map(type=>[type.code,type.code]);
-    if(batch.typeCode&&!choices.some(([code])=>code===batch.typeCode))choices.unshift([batch.typeCode,batch.typeCode]);
-    const issue=!done&&batch.type?batchIssue(batch):'';
-    const entryName=purchaseBatch?'Purchase Invoice Entry':'Bank Transactions';
-    const menu=(label,items)=>'<details class="ln-command-menu"><summary>'+label+'</summary><div>'+items+'</div></details>';
+    const types=batchTypes(batch),selected=selectedType(batch);selectedTypeCode=selected?.code||'';
+    const configured=['Cash','Purchase Invoices'].flatMap(category=>window.lnFinanceUI?.allowedTypes(category)||[]);
+    const available=configured.filter(type=>!types.some(row=>row.code===type.code));
+    const issue=!done&&batch.lines.length?batchIssue(batch):'Enter and save transactions before finalization.';
+    const canFinalize=!done&&batch.lines.length>0&&!transactionTypeDraft;
     const command=(label,name,disabled=false)=>'<button type="button" data-ws-action="'+name+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+    const menu=(label,items)=>'<details class="ln-command-menu"><summary>'+label+'</summary><div>'+items+'</div></details>';
     const toolbar=grid=>'<div class="ln-toolbar '+(grid?'ln-grid-toolbar':'')+'">'+
       (grid?'':transactionTool('Save and Close','save-close','save',done)+transactionTool('Save','save','save',done)+transactionTool('Undo','refresh','undo'))+
-      transactionTool(grid?'New Transaction Type':'New Batch',grid?'type':'new','new',grid&&(done||!!batch.type||transactionTypeDraft))+
-      transactionTool('Duplicate','unsupported','copy',true)+transactionTool('Delete','unsupported','remove',true)+transactionTool('Refresh','refresh','refresh')+transactionTool('Print','print','print')+transactionTool('Find','batch-lookup','find')+
+      transactionTool(grid?'New Transaction Type (Ctrl+N)':'New Batch (Ctrl+Insert)',grid?'type':'new','new',grid&&(done||!available.length||transactionTypeDraft))+
+      transactionTool('Duplicate','unsupported','copy',true)+transactionTool(grid?'Delete selected transaction type':'Delete','delete-type','remove',!grid||done||!selected||typeLines(batch,selected.code).length>0)+transactionTool('Refresh','refresh','refresh')+transactionTool('Print','print','print')+transactionTool('Find','batch-lookup','find')+
       '<span class="ln-toolbar-separator"></span>'+transactionTool('First batch','first','first',grid)+transactionTool('Previous batch','prev','prev',grid)+transactionTool('Next batch','next','next',grid)+transactionTool('Last batch','last','last',grid)+'<span class="ln-toolbar-separator"></span>'+
-      menu('Views',command('Refresh','refresh'))+menu('References',command('Financial Batches','batch-lookup')+command('Invoice Inquiry','invoice-inquiry',!purchaseBatch||!hasEntries))+
-      menu('Actions',command('Transaction Entry','open-bank',!batch.type))+
-      (grid?'':'<button type="button" class="ln-finalize" data-ws-action="finalize" '+(done||!batch.lines.length?'disabled':'')+'>Finalize&#8230;</button>')+'</div>';
+      menu('Views',command('Refresh','refresh'))+menu('References',command('Financial Batches','batch-lookup')+command('Invoice Inquiry','invoice-inquiry',selected?.category!=='Purchase Invoices'||!typeLines(batch,selected?.code).length))+
+      menu('Actions',(grid?command('New Transaction Type (Ctrl+N)','type',done||!available.length||transactionTypeDraft):command('New Batch (Ctrl+Insert)','new'))+command('Transaction Entry (Ctrl+Shift+Y)','open-bank',!selected)+(!grid?command('Finalize…','finalize',!canFinalize):''))+
+      (grid?'':'<button type="button" class="ln-finalize" data-ws-action="finalize" title="'+esc(done?'This batch is already finalized.':issue||'Finalize this Ready financial batch')+'" '+(!canFinalize?'disabled':'')+'>Finalize&#8230;</button>')+'</div>';
     const badge=(id,value)=>'<div class="ln-value-box"><span class="ln-state-pill">'+esc(value)+'</span><span aria-hidden="true">&#9662;</span><input id="'+id+'" type="hidden" value="'+esc(value)+'"></div>';
     const headerFields=field('Transaction Entry Date',input('wsBatchDate',batch.date,'type="date" '+lock))+
       field('Fiscal Year','<div class="ln-year">'+input('wsBatchYear',batch.date.slice(0,4),'readonly')+'<span>FY'+esc(batch.date.slice(2,4))+'</span></div>')+
@@ -260,98 +277,94 @@
       field('Access','<div class="ln-access-box"><span class="ln-access-pill">'+esc(batch.access||'All Users')+'</span><span aria-hidden="true">&#9662;</span>'+select('wsBatchAccess',[['All Users','All Users'],['Current User','Current User']],batch.access||'All Users',lock)+'</div>')+
       field('Finalization Run Number',input('wsBatchRun',batch.finalizationRun||'0','readonly'))+
       field('Finalization Status',badge('wsFinalizeStatus',finalizationState(batch)))+
-      field('Finalization Date',input('wsFinalizationDate',batch.finalized||'','type="text" readonly'));
-    const displayType=!!batch.typeCode&&!canRepairType;
-    const codeCell=displayType?'<span>'+esc(batch.typeCode)+'</span>'+input('wsTypeCode',batch.typeCode,'type="hidden" aria-label="Transaction Type code" '+(typeLocked?'disabled':'')):
-      select('wsTypeCode',[['',''],...choices],batch.typeCode||'','class="ws-type-select" aria-label="Transaction Type code"');
-    const typeRows=batch.type||transactionTypeDraft?'<tr class="ws-row-selected" id="wsTypeRow">'+
-      '<td class="ln-row-selection"><input type="checkbox" id="wsTypeSelected" aria-label="Select transaction type">'+(batch.type?'<button type="button" class="ln-tool" title="Transaction Entry - '+entryName+'" aria-label="Transaction Entry - '+entryName+'" data-ws-action="open-bank">'+transactionIcon('entry')+'</button>':'')+'</td>'+
-      '<td class="ln-code-cell" '+(!typeLocked?'tabindex="0" aria-label="Transaction Type; double click or press Enter to edit"':'')+'>'+codeCell+'</td><td>'+esc(configuredType?.description||'')+'</td><td>'+(batch.type?'<span class="ln-state-pill" data-ln-state="'+esc(batch.status)+'">'+esc(batch.status)+'</span>':'')+'</td>'+
-      '<td>'+(profile().checksumsRequired&&!done?input('wsControlAmount',money(batch.controlAmount||0).replaceAll(',',''),'type="number" min="0" step="0.01" aria-label="Control Amount"'):'<span>'+money(batch.controlAmount||0)+'</span>'+input('wsControlAmount',money(batch.controlAmount||0).replaceAll(',',''),'type="hidden" disabled'))+'</td>'+
-      '<td>'+(batch.type?'practice.user':'')+'</td><td class="ws-type-message">'+esc(done?'Finalized Successfully':batch.type&&batch.lines.length?issue||'Ready to finalize (if no error in background)':issue&&hasEntries?issue:'')+'</td></tr>':'';
+      field('Finalization Date',input('wsFinalizationDate',batch.finalized||'','readonly'));
+    const rows=types.map(type=>{
+      const active=type.code===selectedTypeCode,entered=typeLines(batch,type.code).length>0;
+      const definition=window.lnFinanceEngine.data().types.find(item=>item.code===type.code);
+      const name=type.category==='Purchase Invoices'?'Purchase Invoice Entry':'Bank Transactions';
+      const state=done?'Finalized':entered?'Ready':'Free';
+      const rowIssue=done?'Finalized Successfully':entered?typeIssue(batch,type)||'Ready to finalize (if no error in background)':'Enter and save transactions.';
+      const choices=configured.filter(item=>!types.some(row=>row.code===item.code&&row!==type));
+      const codeCell=active&&type.editing&&!entered&&!done?select('wsTypeCode',[['',''],...choices.map(item=>[item.code,item.code+' · '+item.description+' · '+item.category])],type.code,'aria-label="Transaction Type code"'): '<span>'+esc(type.code)+'</span>'+(active?input('wsTypeCode',type.code,'type="hidden" aria-label="Transaction Type code" '+(entered||done?'disabled':'')):'');
+      return '<tr '+(active?'id="wsTypeRow" class="ws-row-selected"':'')+' data-transaction-code="'+esc(type.code)+'"><td class="ln-row-selection"><input type="checkbox" '+(active?'id="wsTypeSelected" checked':'')+' data-select-type="'+esc(type.code)+'" aria-label="Select transaction type '+esc(type.code)+'"><button type="button" class="ln-tool" title="Transaction Entry - '+name+'" aria-label="Transaction Entry - '+name+'" data-ws-action="'+(active?'open-bank':'open-type:'+esc(type.code))+'">'+transactionIcon('entry')+'</button></td>'+
+        '<td class="ln-code-cell" tabindex="0" aria-label="Transaction Type '+esc(type.code)+'">'+codeCell+(active&&!entered&&!done?'<button type="button" class="ln-type-lookup" data-ws-action="type-lookup" aria-label="Select configured transaction type">'+transactionIcon('lookup')+'</button>':'')+'</td><td>'+esc(definition?.description||type.description||type.category)+'</td><td><span class="ln-state-pill" data-ln-state="'+state+'">'+state+'</span></td>'+
+        '<td>'+(profile().checksumsRequired&&!done?input(active?'wsControlAmount':'wsControlAmount-'+type.code,money(type.controlAmount||0).replaceAll(',',''),'data-type-control="'+esc(type.code)+'" type="number" min="0" step="0.01" aria-label="Control Amount '+esc(type.code)+'"'):'<span>'+money(type.controlAmount||0)+'</span>'+(active?input('wsControlAmount',money(type.controlAmount||0).replaceAll(',',''),'type="hidden" disabled'):''))+'</td><td>practice.user</td><td class="ws-type-message">'+esc(rowIssue)+'</td></tr>';
+    }).join('');
+    const draft=transactionTypeDraft?'<tr id="wsTypeDraft" class="ws-row-selected"><td></td><td class="ln-code-cell">'+select(types.length?'wsNewTypeCode':'wsTypeCode',[['','Select type'],...available.map(type=>[type.code,type.code+' · '+type.description+' · '+type.category])],'','aria-label="New Transaction Type code"')+'<button type="button" class="ln-type-lookup" data-ws-action="type-lookup" aria-label="Select configured transaction type">'+transactionIcon('lookup')+'</button></td><td colspan="5"></td></tr>':'';
     const columns=['','Transaction Type','','Status','Control Amount','User','Status Message'];
     container.innerHTML='<h1 class="ln-screen-reader">Transactions</h1>'+toolbar(false)+errorBox+
       '<section class="ws-batch-head"><div class="ws-batch-group"><h2>Financial Batch</h2><div class="ws-form">'+headerFields+'</div></div><div class="ws-batch-group"><h2>Batch Information</h2><div class="ws-form">'+infoFields+'</div></div></section>'+
-      '<section class="ln-transaction-section"><div class="ln-transaction-tab">Transaction Types</div>'+toolbar(true)+
-      '<div class="ws-table-wrap ws-batch-grid"><table class="ws-table ws-type-table"><thead><tr>'+columns.map((label,i)=>'<th '+(i===2?'aria-label="Description"':'')+'>'+(i===0?'<input type="checkbox" disabled aria-label="Select all transaction types">':i===1?'<span class="ln-required">*</span><u>'+label+'</u>':label)+'</th>').join('')+'</tr>'+
-      '<tr class="ws-filter-row">'+columns.map((label,i)=>'<th>'+(i?'<div class="ln-filter"><span aria-hidden="true">'+([3,4].includes(i)?'=':'[A]')+'</span><input type="search" data-type-filter="'+i+'" aria-label="Filter '+(label||'Description')+'"></div>':'')+'</th>').join('')+'</tr></thead><tbody>'+typeRows+'</tbody></table></div></section><footer class="ln-session-status"><span>tfgld1101m000</span><span>2000</span><span>en</span></footer>'+
-      '<dialog id="wsBatchLookup" class="ln-batch-dialog"><header><strong>Financial Batches</strong><span>tfgld1500m000</span><button type="button" data-ws-action="close-batches" aria-label="Close Financial Batches">&#215;</button></header><label class="ln-batch-filter"><input id="wsHideFinalizedBatches" type="checkbox" checked> Non-finalized batches only</label><div class="ln-batch-records"></div></dialog>'+workflowDialogs();
-    const showLookup=()=>{renderLookup();$('wsBatchLookup').showModal();};
+      '<section class="ln-transaction-section"><div class="ln-transaction-tab">Transaction Types</div>'+toolbar(true)+'<div class="ws-table-wrap ws-batch-grid"><table class="ws-table ws-type-table"><thead><tr>'+columns.map((label,i)=>'<th '+(i===2?'aria-label="Description"':'')+'>'+(i===0?'<input type="checkbox" disabled aria-label="Select all transaction types">':i===1?'<span class="ln-required">*</span><u>'+label+'</u>':label)+'</th>').join('')+'</tr><tr class="ws-filter-row">'+columns.map((label,i)=>'<th>'+(i?'<div class="ln-filter"><span aria-hidden="true">'+([3,4].includes(i)?'=':'[A]')+'</span><input type="search" data-type-filter="'+i+'" aria-label="Filter '+(label||'Description')+'"></div>':'')+'</th>').join('')+'</tr></thead><tbody>'+rows+draft+'</tbody></table></div></section><footer class="ln-session-status"><span>tfgld1101m000</span><span>2000</span><span>en</span></footer>'+
+      '<dialog id="wsBatchLookup" class="ln-batch-dialog"><header><strong>Financial Batches</strong><span>tfgld1500m000</span><button type="button" data-ws-action="close-batches" aria-label="Close Financial Batches">&#215;</button></header><label class="ln-batch-filter"><input id="wsHideFinalizedBatches" type="checkbox" checked> Non-finalized batches only</label><div class="ln-batch-records"></div></dialog>'+
+      '<dialog id="wsTypeLookup" class="ln-batch-dialog ln-type-dialog"><header><strong>Transaction Types</strong><span>tfgld0511m000</span><button type="button" data-ws-action="close-types" aria-label="Close Transaction Types">&#215;</button></header><div class="ln-type-search"><input type="search" id="wsTypeSearch" aria-label="Find configured transaction type" placeholder="Find code, description or category"></div><div class="ln-type-records"></div></dialog>'+workflowDialogs();
     function renderLookup(){
       const records=finance().batches.filter(item=>!$('wsHideFinalizedBatches').checked||item.status!=='Finalized');
       container.querySelector('.ln-batch-records').innerHTML='<table class="ws-table"><thead><tr>'+['Fiscal Year','Batch','Transaction Entry Date','Batch Reference','Batch Status','Finalization Run Number','Finalization Status','User','Access'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+records.map(item=>'<tr data-batch-id="'+esc(item.id)+'"><td>'+esc(item.date.slice(0,4))+'</td><td><button type="button" data-ws-action="batch:'+esc(item.id)+'">'+esc(item.id)+'</button></td><td>'+esc(item.date)+'</td><td>'+esc(item.reference)+'</td><td>'+esc(item.status)+'</td><td>'+esc(item.finalizationRun||'0')+'</td><td>'+esc(finalizationState(item))+'</td><td>practice.user</td><td>'+esc(item.access||'All Users')+'</td></tr>').join('')+'</tbody></table>';
       container.querySelectorAll('[data-batch-id]').forEach(row=>row.ondblclick=()=>chooseBatch(row.dataset.batchId));
     }
-    function chooseBatch(id){$('wsBatchLookup').close();selectedBatch=id;transactionTypeDraft=false;bankDraft=null;refresh();}
-    function reviewInvoice(){return reviewPurchaseBatch(batch);}
-    action(container,command=>{
+    function chooseBatch(id){$('wsBatchLookup').close();selectedBatch=id;selectedTypeCode='';transactionTypeDraft=false;bankDraft=null;refresh();}
+    function renderTypes(){
+      const query=$('wsTypeSearch').value.trim().toLowerCase();
+      const choices=transactionTypeDraft?available:configured.filter(type=>!types.some(row=>row.code===type.code&&row!==selected));
+      container.querySelector('.ln-type-records').innerHTML=table(['Transaction Type','Description','Transaction Category','Main Session'],choices.filter(type=>[type.code,type.description,type.category].join(' ').toLowerCase().includes(query)).map(type=>'<tr><td><button type="button" data-ws-action="choose-type:'+esc(type.code)+'">'+esc(type.code)+'</button></td><td>'+esc(type.description)+'</td><td>'+esc(type.category)+'</td><td>'+esc(type.mainSession||'')+'</td></tr>').join(''),'No available transaction types.');
+    }
+    function changeType(code){
+      if(done)return;
+      const definition=configured.find(type=>type.code===code);if(!definition)return error('Choose a configured Cash or Purchase Invoices transaction type.');
+      try{window.lnFinanceEngine.usableType(code,definition.category);}catch(cause){return error(cause.message);}
+      if(!updateBatchHeader(batch))return;
+      if(!transactionTypeDraft&&selected){
+        if(typeLines(batch,selected.code).length){refresh();return error('An entered transaction type cannot be changed. Add a new transaction type.');}
+        if(types.some(row=>row.code===code&&row!==selected))return error('This transaction type is already in the batch.');
+        const old=selected.code;selected.code=code;selected.category=definition.category;selected.description=definition.description;delete selected.editing;
+        batch.documents.filter(doc=>doc.typeCode===old).forEach(doc=>doc.typeCode=code);
+        if(batch.typeCode===old){batch.typeCode=code;batch.type=entryCategory(definition.category);}
+        selectedTypeCode=code;
+      }else ensureBatchType(batch,code,definition.category);
+      transactionTypeDraft=false;updateBatchStatus(batch);save();refresh();
+    }
+    action(container,name=>{
       container.querySelectorAll('.ln-command-menu[open]').forEach(menu=>menu.open=false);
-      if(command==='continue-finalize'){const target=finance().batches.find(b=>b.id===$('wsFinalizeDevice').dataset.batch),output=$('wsFinalizeOutput').value;$('wsFinalizeDevice').close();return commitBatch(target,output);}
-      if(command==='cancel-finalize')return $('wsFinalizeDevice').close();if(command==='close-report')return $('wsAuditReport').close();
-      if(command==='close-batches')return $('wsBatchLookup').close();if(command==='batch-lookup')return showLookup();if(command.startsWith('batch:'))return chooseBatch(command.slice(6));
-      if(command==='new'){transactionTypeDraft=false;newBatch();return refresh();}
-      if(command==='refresh'){transactionTypeDraft=false;return refresh();}
-      if(command==='print')return window.print();
-      if(command==='save'||command==='save-close'){if(updateBatchHeader(batch)){save();if(command==='save-close'){$('tab-transactions').hidden=true;go('invoice');}else refresh();showToast(batch.id+' saved.');}return;}
-      if(command==='type'){transactionTypeDraft=true;return refresh();}
-      if(command==='invoice-inquiry')return reviewInvoice();
-      if(command==='open-bank'){
-        if(!done){if(!updateBatchHeader(batch))return;save();}return openBank();
-      }
-      if(command==='finalize'){if(updateBatchHeader(batch))finalizeBatch(batch);return;}
-      if(['first','prev','next','last'].includes(command)){
-        const records=finance().batches.filter(item=>item.status!=='Finalized'||item.id===batch.id),at=records.indexOf(batch);
-        const index=command==='first'?0:command==='last'?records.length-1:Math.max(0,Math.min(records.length-1,at+(command==='prev'?-1:1)));
-        selectedBatch=records[index].id;transactionTypeDraft=false;refresh();
-      }
+      if(name==='continue-finalize'){const target=finance().batches.find(b=>b.id===$('wsFinalizeDevice').dataset.batch),output=$('wsFinalizeOutput').value;$('wsFinalizeDevice').close();return commitBatch(target,output);}
+      if(name==='cancel-finalize')return $('wsFinalizeDevice').close();if(name==='close-report')return $('wsAuditReport').close();
+      if(name==='close-batches')return $('wsBatchLookup').close();if(name==='batch-lookup'){renderLookup();return $('wsBatchLookup').showModal();}if(name.startsWith('batch:'))return chooseBatch(name.slice(6));
+      if(name==='close-types')return $('wsTypeLookup').close();if(name==='type-lookup'){renderTypes();$('wsTypeLookup').showModal();return $('wsTypeSearch').focus();}if(name.startsWith('choose-type:')){$('wsTypeLookup').close();return changeType(name.slice(12));}
+      if(name==='new'){if(!done&&!updateBatchHeader(batch))return;transactionTypeDraft=false;newBatch();return refresh();}
+      if(name==='refresh'){transactionTypeDraft=false;types.forEach(type=>delete type.editing);return refresh();}
+      if(name==='print')return window.print();
+      if(name==='save'||name==='save-close'){if(updateBatchHeader(batch)){save();if(name==='save-close'){$('tab-transactions').hidden=true;go('invoice');}else refresh();showToast(batch.id+' saved.');}return;}
+      if(name==='type'){if(done||!available.length)return;transactionTypeDraft=true;refresh();return (types.length?$('wsNewTypeCode'):$('wsTypeCode'))?.focus();}
+      if(name==='delete-type'){if(done||!selected||typeLines(batch,selected.code).length)return;batch.transactionTypes=types.filter(type=>type!==selected);batch.documents=batch.documents.filter(doc=>doc.typeCode!==selected.code);batch.typeCode=batch.transactionTypes[0]?.code||'';batch.type=entryCategory(batch.transactionTypes[0]?.category||'');selectedTypeCode='';updateBatchStatus(batch);save();return refresh();}
+      if(name==='invoice-inquiry')return reviewPurchaseBatch({...batch,lines:typeLines(batch,selected?.code)});
+      if(name.startsWith('open-type:')){selectType(batch,name.slice(10));if(!done&&!updateBatchHeader(batch))return;save();return openBank();}
+      if(name==='open-bank'){if(!done&&!updateBatchHeader(batch))return;save();return openBank();}
+      if(name==='finalize'){if(transactionTypeDraft)return error('Select a Transaction Type for the new row, or use Undo to cancel it.');if(updateBatchHeader(batch))finalizeBatch(batch);return;}
+      if(['first','prev','next','last'].includes(name)){const records=finance().batches.filter(item=>item.status!=='Finalized'||item.id===batch.id),at=records.indexOf(batch),index=name==='first'?0:name==='last'?records.length-1:Math.max(0,Math.min(records.length-1,at+(name==='prev'?-1:1)));selectedBatch=records[index].id;selectedTypeCode='';transactionTypeDraft=false;refresh();}
     });
-    $('wsHideFinalizedBatches').onchange=renderLookup;
-    container.querySelectorAll('[data-type-filter]').forEach(filter=>filter.oninput=()=>{
-      const row=$('wsTypeRow');if(!row)return;
-      row.hidden=!Array.from(container.querySelectorAll('[data-type-filter]')).every(control=>{
-        const cell=row.cells[Number(control.dataset.typeFilter)],value=cell.querySelector('input,select')?.value||cell.textContent;
-        return value.toLowerCase().includes(control.value.trim().toLowerCase());
-      });
+    $('wsHideFinalizedBatches').onchange=renderLookup;$('wsTypeSearch').oninput=renderTypes;
+    if($('wsNewTypeCode'))$('wsNewTypeCode').onchange=e=>changeType(e.target.value);
+    if($('wsTypeCode'))$('wsTypeCode').onchange=e=>changeType(e.target.value);
+    container.querySelectorAll('[data-select-type]').forEach(control=>control.onchange=()=>{if(!done&&!updateBatchHeader(batch))return;selectType(batch,control.dataset.selectType);transactionTypeDraft=false;refresh();});
+    container.querySelectorAll('[data-transaction-code]').forEach(row=>{
+      const type=types.find(type=>type.code===row.dataset.transactionCode),cell=row.querySelector('.ln-code-cell');
+      const open=()=>{selectType(batch,type.code);openBank();};
+      row.ondblclick=event=>{if(event.target.closest('input,select,button'))return;if(event.target.closest('.ln-code-cell')&&!done&&!typeLines(batch,type.code).length){selectType(batch,type.code);type.editing=true;transactionTypeDraft=false;refresh();$('wsTypeCode')?.focus();}else open();};
+      cell.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();if(!done&&!typeLines(batch,type.code).length){selectType(batch,type.code);type.editing=true;transactionTypeDraft=false;refresh();$('wsTypeCode')?.focus();}else open();}};
     });
-    const changeType=event=>{
-      if(typeLocked){refresh();return error('The transaction type of an entered batch cannot be changed. Create a new batch.');}
-      const type=window.lnFinanceEngine.data().types.find(item=>item.code===event.target.value),category=type?.category;
-      if(!['Cash','Purchase Invoices'].includes(category)){refresh();return error('Select an allowed Cash or Purchase Invoices transaction type.');}
-      if(hasEntries&&category!==(purchaseBatch?'Purchase Invoices':'Cash')){refresh();return error('Create a new batch to change the transaction category after entry.');}
-      try{window.lnFinanceEngine.usableType(type.code,category);}catch(cause){refresh();return error(cause.message);}
-      const conflict=batchCodeIssue(batch,type.code);if(conflict){refresh();return error(conflict);}
-      // Commit the header without interpreting a new category under the old type.
-      const date=$('wsBatchDate').value;if(dateIssue(date))return error(dateIssue(date));
-      batch.date=date;batch.reference=$('wsBatchReference').value.trim();batch.access=$('wsBatchAccess').value;
-      batch.type=category==='Purchase Invoices'?'PurchaseInvoice':'Cash';batch.typeCode=type.code;transactionTypeDraft=false;save();refresh();
-    };
-    if($('wsTypeCode'))$('wsTypeCode').onchange=changeType;
-    const editType=()=>{
-      if(typeLocked)return;
-      const cell=container.querySelector('.ln-code-cell');
-      if(!cell||cell.querySelector('select'))return;
-      cell.innerHTML=select('wsTypeCode',[['',''],...choices],batch.typeCode||'','aria-label="Transaction Type code"');
-      $('wsTypeCode').onchange=changeType;$('wsTypeCode').focus();
-    };
-    const codeCellElement=container.querySelector('.ln-code-cell');
-    if(codeCellElement){codeCellElement.ondblclick=editType;codeCellElement.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();editType();}};}
-    if($('wsTypeRow'))$('wsTypeRow').ondblclick=event=>{if(!event.target.closest('input,select,button')&&(typeLocked||!event.target.closest('.ln-code-cell')))$('wsTypeRow').querySelector('[data-ws-action="open-bank"]')?.click();};
-    $('wsBatchAccess').onchange=event=>{container.querySelector('.ln-access-pill').textContent=event.target.value;};
-    $('wsBatchDate').onchange=event=>{
-      if(!event.target.value)return;
-      $('wsBatchYear').value=event.target.value.slice(0,4);
-      for(const id of ['wsBatchPeriod','wsReportingPeriod','wsTaxPeriod']){$(id).value=event.target.value.slice(5,7);$(id+'Year').value=event.target.value.slice(0,4);}
-    };
+    container.querySelectorAll('[data-type-filter]').forEach(filter=>filter.oninput=()=>container.querySelectorAll('[data-transaction-code]').forEach(row=>{row.hidden=!Array.from(container.querySelectorAll('[data-type-filter]')).every(control=>{const cell=row.cells[Number(control.dataset.typeFilter)];return(cell.querySelector('input,select')?.value||cell.textContent).toLowerCase().includes(control.value.trim().toLowerCase());});}));
+    $('wsBatchAccess').onchange=e=>container.querySelector('.ln-access-pill').textContent=e.target.value;
+    $('wsBatchDate').onchange=e=>{if(!e.target.value)return;$('wsBatchYear').value=e.target.value.slice(0,4);for(const id of ['wsBatchPeriod','wsReportingPeriod','wsTaxPeriod']){$(id).value=e.target.value.slice(5,7);$(id+'Year').value=e.target.value.slice(0,4);}};
   }
+
   function isInbound(type) {return ['receipt','advanceReceipt','unallocatedReceipt'].includes(type);}
   function partyChoices(type) {
     return [['','Select business partner'],...(isInbound(type)?state.receivables.customers:state.suppliers).map(p=>[p.code,p.code+' — '+p.name])];
   }
-  function invoiceChoices(type, party, batch) {
+  function invoiceChoices(type, party, batch,excludeKey='') {
     if(type!=='receipt'&&type!=='payment')return [];
     const rows = type==='receipt'?state.receivables.invoices:state.invoices;
     return rows.filter(i=>i[type==='receipt'?'customer':'supplier']===party&&(type==='receipt'||invoicePaymentEligibility(i).allowed)).map(i=>{
-      const pending=pendingForInvoice(type==='receipt'?'ar':'ap',i.id);
+      const pending=pendingForInvoice(type==='receipt'?'ar':'ap',i.id,excludeKey);
       return [i,(type==='receipt'?arBalance(i):balance(i))-pending];
     }).filter(([,open])=>open>0);
   }
@@ -370,28 +383,19 @@
   }
   let selectedBankLine = '';
   function renderBankBatch(container) {
+    container.dataset.lnNative='true';
     let batch=currentBatch();
-    const supportsBankEntry=record=>record?.type==='Cash'&&
-      (record.documents.some(document=>document.kind==='bank')||
-        !record.lines.some(line=>['assignment','registration'].includes(line.type)));
-    if(!supportsBankEntry(batch)) {
-      batch=finance().batches.findLast(supportsBankEntry);
-      if(batch) {
-        selectedBatch=batch.id;bankDraft=null;bankDraftKey='';selectedBankLine='';
-        bankTab='lines';bankGridScroll=0;
-      }
-    }
-    if(!batch){
-      container.innerHTML=head('Bank Transactions','tfcmg2500m000','Financials / Cash Management',
-        btn('Open Transactions','transactions',true))+help('افتح Transactions وأنشئ Batch من نوع Cash أولًا.');
-      action(container,()=>go('transactions'));return;
-    }
+    const supportsBankEntry=record=>hasCategory(record,'Cash');
+    if(!supportsBankEntry(batch))batch=null;
+    if(!batch){go('transactions');error('Select a Cash transaction type in Transaction Types, or create a New Batch and New Transaction Type.');return;}
     selectedBatch=batch.id;
+    if(selectedType(batch)?.category!=='Cash')selectType(batch,batchTypes(batch).find(type=>type.category==='Cash')?.code);
     const done=batch.status==='Finalized';
     const bankDocument=cashDocument(batch);
     if(selectedBankLine!=='draft'&&!batch.lines.some(l=>l.documentId===bankDocument.id&&l.id===selectedBankLine))selectedBankLine='';
     const draftKey=batch.id+'/'+bankDocument.id;
     if(bankDraftKey!==draftKey||!bankDraft){bankDraft=bankDocumentDrafts.has(draftKey)?clone(bankDocumentDrafts.get(draftKey)):{...bankFormDraft(batch),bank:bankDocument.bank};bankDraftKey=draftKey;}
+    editingBankLine=bankDraft.id&&batch.lines.some(line=>line.id===bankDraft.id&&line.documentId===bankDocument.id)?bankDraft.id:'';
     bankDraft.bank=bankDocument.bank;
     const draft=bankDraft;
     draft.deductions ||= bankFormDraft(batch).deductions;
@@ -399,10 +403,10 @@
     const hasInvoice=['payment','receipt'].includes(draft.type);
     const journal=draft.type==='journal';
     const lock=done?'disabled':'';
-    const invoices=invoiceChoices(draft.type,draft.party,batch);
+    const invoices=invoiceChoices(draft.type,draft.party,batch,editingBankLine?batch.lines.find(line=>line.id===editingBankLine)?.sourceKey:'');
     const invoiceOpen=invoices.find(([i])=>i.id===draft.invoice)?.[1]||0;
     const columns=['','','Line','Company Number','Document Date','Type of Transaction','Invoice-from/to Business Partner','Invoice/Anticipated Document','Schedule','Series No.','Payment Document Status','Pay-to/by Business Partner','Currency','Rate/Rate Factor','Tax Country/Code','Amount in Bank Currency','Debit/Credit','Reference','Cash Flow Reason',''];
-    const rows=batch.lines.filter(line=>line.documentId===bankDocument.id).map((line,index)=>`<tr data-bank-saved-row data-bank-line-id="${esc(line.id)}" class="${selectedBankLine===line.id?'bank-line-selected':''}"><td class="bank-select"><input type="checkbox" data-bank-select="${esc(line.id)}" aria-label="Select line ${line.number}" ${selectedBankLine===line.id?'checked':''}></td><td class="bank-row-arrow"><button type="button" data-bank-select="${esc(line.id)}" aria-label="Go to line ${line.number}">→</button></td>
+    const rows=batch.lines.filter(line=>line.documentId===bankDocument.id&&line.id!==editingBankLine).map((line,index)=>`<tr data-bank-saved-row data-bank-line-id="${esc(line.id)}" tabindex="0" class="${selectedBankLine===line.id?'bank-line-selected':''}"><td class="bank-select"><input type="checkbox" data-bank-select="${esc(line.id)}" aria-label="Select line ${line.number}" ${selectedBankLine===line.id?'checked':''}></td><td class="bank-row-arrow"><button type="button" data-bank-edit="${esc(line.id)}" aria-label="Bank Transactions - line ${line.number}">→</button></td>
       <td>${line.number}</td><td>${companyNumber}</td><td>${esc(line.date)}</td><td><span class="bank-transaction-kind ${isInbound(line.type)?'incoming':''}">${esc(bankTypes[line.type])}</span></td>
       <td>${esc(line.party||'—')}</td><td>${esc(line.invoice||'—')}</td><td>0</td><td>0</td><td title="Anticipated document reconciliation is not used for direct receipts or payments">—</td>
       <td>${esc(line.payBy||line.payTo||line.party||'—')}</td><td>SAR</td><td>1.000000 / 1</td><td>—</td>
@@ -410,15 +414,15 @@
       <td>${esc(line.reference)}</td><td>${esc(line.cashFlowReason||'OPERAT')}</td><td>${btn('Remove','remove:'+line.id,false,done)}</td></tr>`).join('');
     const posted=finance().journal.slice().reverse().map(line=>`<tr><td>${esc(line.id)}</td><td>${esc(line.batch)}</td><td>${esc(line.date)}</td><td>${esc(line.bank)}</td><td>${esc(line.direction==='deposit'?'Cash deposit':'Cash withdrawal')}</td><td>${esc(line.reference)}</td><td class="numeric">${money(line.amount)}</td></tr>`).join('');
     const bankIndex=banks.indexOf(draft.bank)+1;
-    const documentFields=field('Document',`<div class="bank-document-value">${input('wsBankDocumentType','CASH','readonly')}${input('wsBankDocument',bankDocument.id,'readonly')}<details class="bank-document-picker"><summary title="Choose bank document" aria-label="Choose bank document">⌕</summary><div>${select('wsSelectBankDocument',batch.documents.filter(d=>d.kind==='bank').map(d=>[d.id,d.id+' · '+d.bank]),bankDocument.id,'aria-label="Bank document"')}</div></details></div>`)
+    const documentFields=field('Document',`<div class="bank-document-value">${input('wsBankDocumentType',bankDocument.typeCode||selectedType(batch)?.code,'readonly')}${input('wsBankDocument',bankDocument.id,'readonly')}<details class="bank-document-picker"><summary title="Choose bank document" aria-label="Choose bank document">⌕</summary><div>${select('wsSelectBankDocument',batch.documents.filter(d=>d.kind==='bank'&&d.typeCode===bankDocument.typeCode).map(d=>[d.id,d.id+' · '+d.bank]),bankDocument.id,'aria-label="Bank document"')}</div></details></div>`)
       +field('Batch Year/Period',`<div class="bank-period">${input('wsBankYear',batch.date.slice(0,4),'readonly aria-label="Batch year"')}<span>/</span>${input('wsBankPeriod',batch.date.slice(5,7),'readonly aria-label="Batch period"')}</div>`)
       +field('Batch',input('wsBankBatch',batch.id,'readonly'));
     const bankFields=field('Bank Account',input('wsBankAccount','TRAIN-'+String(bankIndex).padStart(3,'0'),'readonly title="Training bank account"'))
       +field('Bank Relation',select('wsBank',banks.map((bank,index)=>[bank,'B'+String(index+1).padStart(2,'0')+' · '+bank]),draft.bank,(done||batch.lines.some(l=>l.documentId===bankDocument.id))?'disabled':''),'حساب البنك الفعلي');
-    const invoiceField=hasInvoice?`<div class="ws-inline bank-invoice-value">${input('wsInvoiceDocType',invoiceDocType(draft.type),'readonly style="max-width:46px"')}${select('wsInvoice',[['','Select document'],...invoices.map(([i,open])=>[i.id,i.id])],draft.invoice,lock)}<button type="button" class="bank-lookup" title="Choose invoice" aria-label="Choose invoice" data-ws-action="lookup" ${done||!draft.party?'disabled':''}>⌕</button><button type="button" class="bank-full" title="Use full available balance" aria-label="Use full available balance" data-ws-action="full" ${done||!invoiceOpen?'disabled':''}>=</button></div>`:'—';
+    const invoiceField=hasInvoice?`<div class="ws-inline bank-invoice-value">${input('wsInvoiceDocType',invoiceDocType(draft.type,draft.invoice),'readonly style="max-width:46px"')}${select('wsInvoice',[['','Select document'],...invoices.map(([i,open])=>[i.id,i.id])],draft.invoice,lock)}<button type="button" class="bank-lookup" title="Choose invoice" aria-label="Choose invoice" data-ws-action="lookup" ${done||!draft.party?'disabled':''}>⌕</button><button type="button" class="bank-full" title="Use full available balance" aria-label="Use full available balance" data-ws-action="full" ${done||!invoiceOpen?'disabled':''}>=</button></div>`:'—';
     const partyField=journal?'—':select('wsParty',partyChoices(draft.type),draft.party,lock+' aria-label="Invoice-from/to Business Partner"');
     const draftRow=done?'':`<tr class="bank-draft-row" data-bank-draft-row><td class="bank-select"><input type="checkbox" data-bank-select="draft" aria-label="Select new line" ${selectedBankLine==='draft'?'checked':''}></td><td class="bank-row-arrow"><button type="button" data-bank-select="draft" aria-label="Go to new line">→</button></td>
-      <td>${batch.nextLine||1}</td><td>${companyNumber}</td>
+      <td>${editingBankLine?batch.lines.find(line=>line.id===editingBankLine)?.number:batch.nextLine||1}</td><td>${companyNumber}</td>
       <td>${input('wsBankDate',draft.date,'type="date" aria-label="Document Date" '+lock)}</td>
       <td>${select('wsBankType',Object.entries(bankTypes),draft.type,lock+' aria-label="Type of Transaction"')}</td>
       <td>${partyField}</td><td>${invoiceField}</td>
@@ -439,14 +443,16 @@
     const draftDeductions=done?'':`<tr class="ws-row-selected"><td>${batch.nextLine||1}</td><td>${esc(draft.invoice||'—')}</td>
       ${deductionKeys.map(key=>`<td>${input('wsDeduction-'+key,draft.deductions[key]||'0.00','type="number" min="0" step="0.01" aria-label="'+deductionLabels[key]+'" '+(hasInvoice&&(key!=='commission'||draft.type==='receipt')?'':'disabled'))}</td>`).join('')}
       <td class="numeric" id="wsDeductionBank">${money(cents(draft.amount))}</td><td class="numeric" id="wsDeductionSettlement">${money(cents(draft.amount)+deductionSum({deductions:Object.fromEntries(deductionKeys.map(key=>[key,cents(draft.deductions[key])]))}))}</td></tr>`;
-    container.innerHTML=head('Bank Transactions','tfcmg2500m000','Financials / Transactions / '+batch.id,
-      btn('← Transactions','transactions')+btn('+ New Document','new-document',false,done)+btn('+ New Line','new-line',false,done)+btn('Save Line','add',true,done))
+    const bankCommand=(label,name,disabled=false)=>'<button type="button" data-ws-action="'+name+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+    const bankMenu=(label,items)=>'<details class="ln-command-menu"><summary>'+label+'</summary><div>'+items+'</div></details>';
+    const bankToolbar='<div class="ln-toolbar bank-native-toolbar">'+transactionTool('Save and Exit','save-exit','save',done)+transactionTool('Save Line','add','save',done)+transactionTool('Undo','undo-bank','undo',done)+transactionTool('New Line','new-line','new',done)+transactionTool('Duplicate','unsupported','copy',true)+transactionTool('Delete selected line','delete-selected','remove',done||!selectedBankLine)+transactionTool('Refresh','refresh-bank','refresh')+transactionTool('Print','print','print')+transactionTool('Find bank document','find-bank-document','find')+'<span class="ln-toolbar-separator"></span>'+transactionTool('New Document','new-document','new',done)+transactionTool('First document','first-document','first')+transactionTool('Previous document','previous-document','prev')+transactionTool('Next document','next-document','next')+transactionTool('Last document','last-document','last')+'<span class="ln-toolbar-separator"></span>'+bankMenu('Views',bankCommand('New Document','new-document',done)+bankCommand('Choose Document','find-bank-document'))+bankMenu('References',bankCommand('Transactions','transactions')+bankCommand('Open Entries','review'))+bankMenu('Actions',bankCommand('New Line','new-line',done)+bankCommand('Save Line','add',done)+bankCommand('Bank Transactions','edit-line',!selectedBankLine)+bankCommand('Save and Exit','save-exit',done)+bankCommand('Return to Transactions','transactions'))+'<button type="button" class="ln-finalize" disabled title="Select an advance or unallocated entry to assign it in the open-entries session.">Assign…</button><button type="button" class="ln-finalize" disabled title="Anticipated payment/receipt reconciliation requires anticipated documents, which are outside this training profile.">Reconciliation…</button></div>';
+    container.innerHTML='<h1 class="ln-screen-reader">Bank Transactions</h1>'+bankToolbar
       +errorBox+`<section class="bank-reference-header"><div class="bank-header-group"><h2>Document</h2>${documentFields}</div><div class="bank-header-group"><h2>Bank</h2>${bankFields}${journal?field('Control Account',input('wsCashAccount','110100 — Cash on Hand','readonly')):''}</div></section>
       <div class="ws-view-tabs bank-reference-tabs" role="tablist" aria-label="Bank transaction details"><button type="button" role="tab" aria-selected="${bankTab==='lines'}" data-ws-action="bank-lines">Lines</button><button type="button" role="tab" aria-selected="${bankTab==='deductions'}" data-ws-action="bank-deductions">Deductions</button></div>
       <div id="wsBankLinesPane" class="bank-lines-pane" ${bankTab==='lines'?'':'hidden'}>${lineGrid}</div>
       <div id="wsBankDeductionsPane" class="bank-lines-pane" ${bankTab==='deductions'?'':'hidden'}>${table(['Line','Invoice/Anticipated Document',...deductionKeys.map(key=>deductionLabels[key]),'Bank Amount (SAR)','Settlement Amount (SAR)'],draftDeductions+deductionRows,'No deductions.',{width:1000})}</div>
-      <footer class="bank-session-status"><span>All lines</span><span>${done?'Display':'Modify'} · tfcmg2500m000</span><span>${esc(batch.status)} · SAR</span></footer>
-      <details class="bank-additional"><summary>Additional information</summary>${help('أنشئ سطر القبض أو الدفع ثم احفظه. ارجع إلى Transactions واختر Finalize لإكمال الترحيل ومراجعة التقرير.')}<div class="ws-summary"><div>Batch <strong>${esc(batch.id)}</strong></div><div>Cash on hand <strong>${money(cashBalance())} SAR</strong></div><div>Bank balance <strong>${money(bankBalance(draft.bank))} SAR</strong></div></div>${panel('Posted cash deposits and withdrawals',table(['Document','Batch','Date','Bank','Journal Direction','Reference','Amount (SAR)'],posted))}${btn('Open Entries','review')}</details>`
+      <footer class="bank-session-status"><span>All lines</span><span>${done?'Display':'Modify'} · tfcmg2500m000</span><span>${esc(batch.status)} · SAR</span></footer>`
+
        + (hasInvoice ? `<dialog class="dialog ws-invoice-lookup" id="wsInvoiceLookup"><header class="dialog-header"><h2>${draft.type==='receipt'?'Invoice-to':'Invoice-from'} Business Partner Open Entries</h2></header>
          <div class="dialog-body"><div class="ws-view-tabs">${btn('General','lookup-general',true)}${btn('Balances','lookup-balances')}${btn('Dimensions','lookup-dimensions')}${btn('Miscellaneous','lookup-misc')}</div>
          <div data-lookup-pane="general">${table([draft.type==='receipt'?'Invoice-to Business Partner':'Invoice-from Business Partner','Financial Company','Document Number','Payments by Schedule','Document Type','External Invoice',''],invoices.map(([invoice])=>`<tr><td>${esc(draft.party)} · ${esc(draft.type==='receipt'?arCustomerName(draft.party):supplierName(draft.party))}</td><td>${companyNumber}</td><td><strong>${esc(invoice.id)}</strong></td><td>No</td><td>${draft.type==='receipt'?'Sales Invoice':'Purchase Invoice'}</td><td>${esc(invoice.external||invoice.reference||'—')}</td><td>${btn('Select','choose-invoice:'+invoice.id)}</td></tr>`).join(''),'No open invoices for the selected business partner.')}</div>
@@ -466,7 +472,7 @@
       bankDocumentDrafts.set(draftKey,clone(draft));
     }
     if($('wsBankType'))$('wsBankType').onchange=()=>{capture();draft.party='';draft.invoice='';draft.deductions=bankFormDraft(batch).deductions;refresh();};
-    $('wsBank').onchange=()=>{capture();bankDocument.bank=draft.bank;save();refresh();};$('wsSelectBankDocument').onchange=e=>{capture();selectedBankDocument=e.target.value;selectedBankLine='';bankDraft=null;refresh();};
+    $('wsBank').onchange=()=>{capture();bankDocument.bank=draft.bank;save();refresh();};$('wsSelectBankDocument').onchange=e=>{capture();selectedBankDocument=e.target.value;selectedBankLine='';editingBankLine='';bankDraft=null;refresh();};
     if($('wsParty'))$('wsParty').onchange=()=>{capture();draft.invoice='';refresh();};
     if($('wsInvoice'))$('wsInvoice').onchange=()=>{capture();refresh();};
     if($('wsBankLineGrid'))$('wsBankLineGrid').scrollLeft=bankGridScroll;
@@ -484,14 +490,39 @@
       container.querySelectorAll('[data-bank-saved-row]').forEach(row=>row.hidden=!filters.every(input=>row.cells[Number(input.dataset.bankFilter)].textContent.toLowerCase().includes(input.value.toLowerCase())));
     });
     const chooseLine=id=>{selectedBankLine=id;container.querySelectorAll('[data-bank-select]').forEach(el=>{if(el.type==='checkbox')el.checked=el.dataset.bankSelect===id;});container.querySelectorAll('[data-bank-line-id]').forEach(row=>row.classList.toggle('bank-line-selected',row.dataset.bankLineId===id));const remove=container.querySelector('[data-ws-action="delete-selected"]');if(remove)remove.disabled=done||!batch.lines.some(l=>l.documentId===bankDocument.id&&l.id===id);container.querySelector('[data-bank-line-id="'+id+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});};
+    function editLine(id){const line=batch.lines.find(line=>line.id===id&&line.documentId===bankDocument.id);if(!line)return;if(done){chooseLine(id);return;}editingBankLine=id;selectedBankLine=id;bankDraft={...clone(line),amount:decimal(line.amount),deductions:Object.fromEntries(deductionKeys.map(key=>[key,decimal(line.deductions?.[key]||0)]))};bankDocumentDrafts.set(draftKey,clone(bankDraft));refresh();}
     container.querySelectorAll('[data-bank-select]').forEach(el=>el.onclick=()=>chooseLine(el.dataset.bankSelect));
+    container.querySelectorAll('[data-bank-edit]').forEach(el=>el.onclick=()=>editLine(el.dataset.bankEdit));
+    container.querySelectorAll('[data-bank-saved-row]').forEach(row=>{row.ondblclick=()=>editLine(row.dataset.bankLineId);row.onkeydown=e=>{if(e.key==='Enter')editLine(row.dataset.bankLineId);};});
+    function saveLine(exit=false){
+      if(done)return;
+      capture();
+      if(exit&&!editingBankLine&&!draft.amount&&!draft.reference&&!draft.party&&!draft.invoice){go('transactions');return;}
+      if(!validAmount(draft.amount))return error('Enter a positive amount with two decimal places or fewer.');
+      if(deductionKeys.some(key=>Number(draft.deductions[key])!==0&&!validAmount(draft.deductions[key])))return error('Enter valid nonnegative deductions with two decimals or fewer.');
+      const deductions=hasInvoice?Object.fromEntries(deductionKeys.map(key=>[key,cents(draft.deductions[key])])):zeroDeductions();
+      const previous=batch.lines.find(line=>line.id===editingBankLine),number=previous?.number||batch.nextLine||1;
+      const line={...draft,id:previous?.id||batch.id+'-L'+number,number,documentId:bankDocument.id,typeCode:bankDocument.typeCode,reference:draft.reference.trim(),amount:cents(draft.amount),deductions};
+      line.sourceKey=previous?.sourceKey||[batch.id,line.documentId,line.id].join('/');line[draft.type==='receipt'?'payBy':'payTo']=payerFor(draft.type,(draft.type==='receipt'?state.receivables.invoices:state.invoices).find(i=>i.id===draft.invoice),draft.party);
+      const message=validateLine(line,batch);if(message)return error(message);
+      if(previous)batch.lines[batch.lines.indexOf(previous)]=line;else{batch.nextLine=number+1;batch.lines.push(line);}
+      editingBankLine='';selectedBankLine=line.id;updateBatchStatus(batch);save();bankDocumentDrafts.delete(draftKey);bankDraft={...bankFormDraft(batch),bank:draft.bank};bankTab='lines';bankGridScroll=0;
+      if(exit)go('transactions');else refresh();showToast(previous?'Bank line updated.':'Bank line saved. Finalize the batch to post it.');
+    }
     action(container,command=>{
+      container.querySelectorAll('.ln-command-menu[open]').forEach(menu=>menu.open=false);
+      if(command==='add'||command==='save-exit')return saveLine(command==='save-exit');
+      if(command==='edit-line')return editLine(selectedBankLine);
+      if(command==='undo-bank'){editingBankLine='';bankDocumentDrafts.delete(draftKey);bankDraft={...bankFormDraft(batch),bank:draft.bank};return refresh();}
+      if(command==='refresh-bank'){capture();return refresh();}if(command==='print')return window.print();
+      if(command==='find-bank-document'){container.querySelector('.bank-document-picker').open=true;$('wsSelectBankDocument').focus();return;}
+      if(['first-document','previous-document','next-document','last-document'].includes(command)){capture();const docs=batch.documents.filter(doc=>doc.kind==='bank'&&doc.typeCode===bankDocument.typeCode),current=docs.indexOf(bankDocument),index=command==='first-document'?0:command==='last-document'?docs.length-1:Math.max(0,Math.min(docs.length-1,current+(command==='previous-document'?-1:1)));selectedBankDocument=docs[index].id;selectedBankLine='';editingBankLine='';bankDraft=null;return refresh();}
       if(['first-line','previous-line','next-line','last-line'].includes(command)){const lines=batch.lines.filter(l=>l.documentId===bankDocument.id&&!container.querySelector('[data-bank-line-id="'+l.id+'"]')?.hidden);if(!lines.length)return;const current=lines.findIndex(l=>l.id===selectedBankLine);const index=command==='first-line'?0:command==='last-line'?lines.length-1:command==='next-line'?Math.min(lines.length-1,current+1):Math.max(0,current-1);chooseLine(lines[index].id);return;}
-      if(command==='delete-selected'&&!done){capture();batch.lines=batch.lines.filter(l=>l.documentId!==bankDocument.id||l.id!==selectedBankLine);selectedBankLine='';batch.status=batch.lines.length?'Ready':'Free';save();refresh();return;}
+      if(command==='delete-selected'&&!done){capture();batch.lines=batch.lines.filter(l=>l.documentId!==bankDocument.id||l.id!==selectedBankLine);selectedBankLine='';editingBankLine='';bankDraft=null;updateBatchStatus(batch);save();refresh();return;}
       if(command==='bank-filter-toggle'){container.querySelectorAll('.bank-grid .ws-filter-row').forEach(row=>row.hidden=!row.hidden);return;}
-      if(command==='new-document'){capture();selectedBankLine='';newCashDocument(batch,draft.bank);refresh();}else if(command==='transactions'){capture();go('transactions');}
+      if(command==='new-document'&&!done){capture();selectedBankLine='';newCashDocument(batch,draft.bank);refresh();}else if(command==='transactions'){capture();go('transactions');}
       else if(command==='review'){go(draft.type==='receipt'?'ar-inquiry':'ap-inquiry');}
-      else if(command==='new-line'){bankDocumentDrafts.delete(draftKey);bankDraft={...bankFormDraft(batch),bank:draft.bank};bankTab='lines';bankGridScroll=0;refresh();}
+      else if(command==='new-line'&&!done){editingBankLine='';bankDocumentDrafts.delete(draftKey);bankDraft={...bankFormDraft(batch),bank:draft.bank};bankTab='lines';bankGridScroll=0;refresh();}
       else if(command==='bank-lines'||command==='bank-deductions'){capture();bankTab=command==='bank-lines'?'lines':'deductions';refresh();}
       else if(command==='amount-column'||command==='start-column'){
         const grid=$('wsBankLineGrid');
@@ -514,19 +545,9 @@
         $('wsInvoiceLookup')?.close();
         refresh();
       }
-      else if(command==='add'){
-        capture();if(!validAmount(draft.amount))return error('Enter a positive amount with two decimal places or fewer.');
-        if(deductionKeys.some(key=>Number(draft.deductions[key])!==0&&!validAmount(draft.deductions[key])))return error('Enter valid nonnegative deductions with two decimals or fewer.');
-        const deductions=hasInvoice?Object.fromEntries(deductionKeys.map(key=>[key,cents(draft.deductions[key])])):zeroDeductions();
-        const number=batch.nextLine||1;const line={...draft,id:batch.id+'-L'+number,number,documentId:bankDocument.id,reference:draft.reference.trim(),amount:cents(draft.amount),deductions};line.sourceKey=[batch.id,line.documentId,line.id].join('/');line[draft.type==='receipt'?'payBy':'payTo']=payerFor(draft.type,(draft.type==='receipt'?state.receivables.invoices:state.invoices).find(i=>i.id===draft.invoice),draft.party);
-        const message=validateLine(line,batch,batch.lines);
-        if(message)return error(message);
-        batch.nextLine=number+1;batch.lines.push(line);batch.status='Ready';save();bankDocumentDrafts.delete(draftKey);bankDraft={...bankFormDraft(batch),bank:draft.bank};bankTab='lines';bankGridScroll=0;refresh();
-        showToast('Bank line saved. Finalize the batch to post it.');
-      }
       else if(command.startsWith('remove:')&&!done){
         batch.lines=batch.lines.filter(l=>l.id!==command.slice(7));
-        batch.status=batch.lines.length?'Ready':'Free';save();refresh();
+        updateBatchStatus(batch);save();refresh();
       }
     });
   }
@@ -788,14 +809,18 @@
   const profileDefaults={historyUpdateMode:'Batch Processing',checksumsRequired:false,blockBackdating:false,closedPeriods:[],paymentApprovalRequired:false,paymentDifferenceLimit:0,paymentDifferencePercent:0,discountLimit:0,surchargeLimit:0,commissionLimit:0,allowOverdraft:false};
   let selectedBankDocument='';
   function normalizeWorkflow(db){
-    db.profile={...profileDefaults,...db.profile};db.schemaVersion=2;db.nextBankDocument ||= 1;db.nextFinalizationRun ||= 1;
+    db.profile={...profileDefaults,...db.profile};db.schemaVersion=3;db.nextBankDocument ||= 1;db.nextFinalizationRun ||= 1;
     for(const batch of db.batches){
       batch.lines ||= [];batch.documents ||= [];batch.nextLine ||= 1;
+      batch.transactionTypes ||= batch.typeCode?[{code:batch.typeCode,category:typeCategory(batch.type),controlAmount:batch.controlAmount||0}]:[];
+      if(batch.transactionTypes[0]&&!batch.transactionTypes.some(type=>type.code===batch.typeCode)){batch.typeCode=batch.transactionTypes[0].code;batch.type=entryCategory(batch.transactionTypes[0].category);}
+      for(const doc of batch.documents)doc.typeCode ||= doc.accountingDocument?.split('/')[0].trim()||batch.typeCode||'';
       for(const [index,line]of batch.lines.entries()){
         line.id ||= batch.id+'-L'+(index+1);line.number ||= index+1;batch.nextLine=Math.max(batch.nextLine,line.number+1);
         if(!line.documentId){let doc=batch.documents.find(d=>d.bank===(line.bank||'')&&d.kind===(line.type==='assignment'?'assignment':'bank'));
           if(!doc){doc={id:'BD-'+String(db.nextBankDocument++).padStart(6,'0'),bank:line.bank||'',kind:line.type==='assignment'?'assignment':'bank',date:line.date||batch.date};batch.documents.push(doc);}line.documentId=doc.id;}
         line.sourceKey ||= [batch.id,line.documentId,line.id].join('/');
+        line.typeCode ||= batch.documents.find(doc=>doc.id===line.documentId)?.typeCode||(line.type==='registration'?state.invoices.find(invoice=>invoice.id===line.invoice)?.typeCode:'')||batch.typeCode||'';
       }
       if(batch.status==='Finalized'&&!batch.finalizationRun)batch.finalizationRun='LEGACY-'+batch.id;
     }
@@ -810,11 +835,12 @@
     return '';
   }
   function cashDocument(batch,create=true,bank=''){
-    let doc=batch.documents.find(d=>d.id===selectedBankDocument&&d.kind==='bank')||batch.documents.find(d=>d.kind==='bank');
-    if(!doc&&create){doc={id:'BD-'+String(finance().nextBankDocument++).padStart(6,'0'),bank:bank||banks[0]||'',date:batch.date,kind:'bank'};batch.documents.push(doc);}
+    const code=selectedType(batch)?.code||batch.typeCode;
+    let doc=batch.documents.find(d=>d.id===selectedBankDocument&&d.kind==='bank'&&d.typeCode===code)||batch.documents.find(d=>d.kind==='bank'&&d.typeCode===code);
+    if(!doc&&create){doc={id:'BD-'+String(finance().nextBankDocument++).padStart(6,'0'),bank:bank||banks[0]||'',date:batch.date,kind:'bank',typeCode:code};batch.documents.push(doc);save();}
     selectedBankDocument=doc?.id||'';return doc;
   }
-  function newCashDocument(batch,bank){const doc={id:'BD-'+String(finance().nextBankDocument++).padStart(6,'0'),bank:bank||banks[0]||'',date:batch.date,kind:'bank'};batch.documents.push(doc);selectedBankDocument=doc.id;bankDraft=null;save();return doc;}
+  function newCashDocument(batch,bank){const doc={id:'BD-'+String(finance().nextBankDocument++).padStart(6,'0'),bank:bank||banks[0]||'',date:batch.date,kind:'bank',typeCode:selectedType(batch)?.code||batch.typeCode};batch.documents.push(doc);selectedBankDocument=doc.id;bankDraft=null;editingBankLine='';save();return doc;}
   function pendingForInvoice(side,id,excludeKey=''){
     return finance().batches.filter(b=>b.status!=='Finalized').flatMap(b=>b.lines).filter(l=>l.sourceKey!==excludeKey&&l.invoice===id&&((side==='ar'&&l.type==='receipt')||(side==='ap'&&l.type==='payment')||(l.type==='assignment'&&l.side===side))).reduce((sum,l)=>sum+(l.type==='assignment'?l.amount:settlementAmount(l)),0)+(window.lnFinanceEngine?.pendingCredits(side,id)||0);
   }
@@ -888,16 +914,24 @@
     const codes=batchSourceTypeCodes(batch);
     return codes.some(original=>original!==code)?'The batch Transaction Type does not match its accounting documents. Select the original code'+(codes.length===1?' '+codes[0]: ' after reviewing the mixed source documents')+'.':'';
   }
+  function typeIssue(batch,type){
+    const lines=typeLines(batch,type.code);
+    if(!lines.length)return 'Enter and save transactions for '+type.code+'.';
+    const dates=dateIssue(batch.date);if(dates)return dates;
+    if(!['Purchase Invoices','Cash'].includes(type.category)||type.category==='Purchase Invoices'&&lines.some(line=>line.type!=='registration')||type.category==='Cash'&&lines.some(line=>line.type==='registration'))return 'The transaction category does not match its documents.';
+    try{window.lnFinanceEngine.usableType(type.code,type.category);}catch(cause){return cause.message;}
+    if(profile().checksumsRequired&&(!Number.isSafeInteger(type.controlAmount)||type.controlAmount!==lines.reduce((sum,line)=>sum+line.amount,0)))return 'Control amount does not match the transaction total for '+type.code+'.';
+    for(const line of lines){const doc=batch.documents.find(doc=>doc.id===line.documentId);if(doc?.typeCode&&doc.typeCode!==type.code)return 'The transaction type does not match its accounting document.';const invalid=validateLine(line,batch);if(invalid)return invalid;}
+    return '';
+  }
   function batchIssue(batch){
     if(!batch||batch.status==='Finalized'||!batch.lines.length)return 'The batch is empty or already finalized.';
     if(batch.status!=='Ready')return 'Only a Ready financial batch can be finalized.';
-    if(!['PurchaseInvoice','Cash'].includes(batch.type)||batch.type==='PurchaseInvoice'&&batch.lines.some(line=>line.type!=='registration'))return 'The batch transaction category is invalid.';
     const dates=dateIssue(batch.date);if(dates)return dates;
-    if(!batch.typeCode)return 'Select and save the configured Transaction Type code for this batch before finalization.';
-    try{window.lnFinanceEngine.usableType(batch.typeCode,batch.type==='PurchaseInvoice'?'Purchase Invoices':'Cash');window.lnFinanceEngine.periodCheck(batch.date,'GLD');}catch(cause){return cause.message;}
-    const codeConflict=batchCodeIssue(batch,batch.typeCode);if(codeConflict)return codeConflict;
-    if(profile().checksumsRequired&&(!Number.isSafeInteger(batch.controlAmount)||batch.controlAmount!==batchAmount(batch)))return 'Control amount does not match the transaction total.';
-    for(const line of batch.lines){const invalid=validateLine(line,batch);if(invalid)return invalid;}return '';
+    if(!batch.typeCode||!batchTypes(batch).length)return 'Select and save the configured Transaction Type code for this batch before finalization.';
+    try{window.lnFinanceEngine.periodCheck(batch.date,'GLD');}catch(cause){return cause.message;}
+    if(batch.lines.some(line=>!batchTypes(batch).some(type=>type.code===lineTypeCode(batch,line))))return 'The batch contains a document with no matching transaction type.';
+    for(const type of batchTypes(batch)){const invalid=typeIssue(batch,type);if(invalid)return invalid;}return '';
   }
   function finalizedSource(key){return [...state.receivables.receipts,...state.payments,...state.assignments,...finance().journal,...finance().credits].some(r=>r.sourceKey===key);}
   function finalizeBatch(batch){const invalid=batchIssue(batch);if(invalid)return error(invalid);$('wsFinalizeDevice').dataset.batch=batch.id;$('wsFinalizeDevice').showModal();}
@@ -917,7 +951,7 @@
         }
         window.lnFinanceEngine.validateFinancialFinalizations(registrationSources);
         window.lnFinancialJournals.validateAll(financialRows);
-        if(batch.type==='Cash')for(const doc of batch.documents)if(['bank','assignment'].includes(doc.kind)&&!doc.accountingDocument)Object.assign(doc,window.lnFinanceEngine.allocateDocument(batch.typeCode||window.lnFinanceEngine.types('Cash')[0]?.code,{category:'Cash',date:batch.date,manualNumber:batch.manualNumber}));
+        for(const doc of batch.documents)if(['bank','assignment'].includes(doc.kind)&&batch.lines.some(line=>line.documentId===doc.id)&&!doc.accountingDocument)Object.assign(doc,window.lnFinanceEngine.allocateDocument(doc.typeCode||batch.typeCode,{category:'Cash',date:batch.date,manualNumber:doc.manualNumber||batch.manualNumber}));
         for(const payload of financialRows){const doc=batch.documents.find(d=>d.id===payload.sourceId);payload.accountingDocument=doc?.accountingDocument||'';}
         window.lnFinancialJournals.postAll(financialRows,true);
       }
@@ -944,26 +978,33 @@
     const kind=options.kind||'payment';const invoice=(kind==='receipt'?state.receivables.invoices:state.invoices).find(i=>i.id===options.invoiceId);
     if(options.invoiceId&&!invoice)throw Error('Choose a registered invoice.');
     if(kind==='payment'&&invoice){const valid=invoicePaymentEligibility(invoice);if(!valid.allowed){go('ap-inquiry');return error(valid.reason);}}
-    const batch=newBatch();batch.type='Cash';batch.typeCode=window.lnFinanceUI?.allowedTypes('Cash')[0]?.code||window.lnFinanceEngine?.types('Cash')[0]?.code;const doc=newCashDocument(batch,options.bank);
+    const batch=newBatch();ensureBatchType(batch,window.lnFinanceUI?.allowedTypes('Cash')[0]?.code||window.lnFinanceEngine?.types('Cash')[0]?.code,'Cash');const doc=newCashDocument(batch,options.bank);
     bankDraft={...bankFormDraft(batch),type:kind,invoice:invoice?.id||'',party:invoice?.[kind==='receipt'?'customer':'supplier']||options.party||'',amount:options.amount||'',reference:options.reference||'',bank:doc.bank,date:options.date||today()};bankDraftKey=batch.id+'/'+doc.id;bankDocumentDrafts.set(bankDraftKey,clone(bankDraft));save();go('batch-bank');
   }
-  function openPurchaseEntry(batchId){
+  function browseBank(){
+    const batch=currentBatch();
+    if(batch&&hasCategory(batch,'Cash')){const type=selectedType(batch)?.category==='Cash'?selectedType(batch):batchTypes(batch).find(type=>type.category==='Cash');selectType(batch,type.code);go('batch-bank');return;}
+    go('transactions');
+    const notice=document.querySelector('#page-transactions [data-finance-error]');if(notice)notice.textContent='Select a Cash transaction type in Transaction Types, or create a New Batch and New Transaction Type.';
+  }
+  function openPurchaseEntry(batchId,typeCode=''){
     let batch=finance().batches.find(b=>b.id===batchId);
     if(batchId&&!batch){error('The financial batch no longer exists.');return false;}
-    if(!batch){batch=newBatch();batch.type='PurchaseInvoice';}
-    if(batch.type!=='PurchaseInvoice'){error('Select a Purchase Invoices transaction type.');return false;}
-    selectedBatch=batch.id;
-    const ids=new Set(batch.lines.map(line=>line.invoice));
+    if(!batch){batch=newBatch();ensureBatchType(batch,window.lnFinanceUI?.allowedTypes('Purchase Invoices')[0]?.code||'PIN','Purchase Invoices');}
+    const type=batchTypes(batch).find(type=>type.code===typeCode&&type.category==='Purchase Invoices')||batchTypes(batch).find(type=>type.code===selectedTypeCode&&type.category==='Purchase Invoices')||batchTypes(batch).find(type=>type.category==='Purchase Invoices');
+    if(!type){error('Select a Purchase Invoices transaction type.');return false;}
+    selectedBatch=batch.id;selectedTypeCode=type.code;
+    const ids=new Set(typeLines(batch,type.code).map(line=>line.invoice));
     const records=state.invoices.filter(invoice=>ids.has(invoice.id)&&(invoice.registrationBatchId===batch.id||invoice.approvalBatchId===batch.id));
     if(records.length){
       const current=window.lnPurchaseEntry.context().invoiceId;
       const invoice=records.find(item=>item.id===selectedInquiry)||records.find(item=>item.id===current)||records.at(-1);
       return window.lnPurchaseEntry.open(invoice.id,batch.id);
     }
-    if(batch.lines.length||batch.status==='Finalized'){error('No saved purchase invoice is linked to this batch.');return false;}
-    newInvoice('',batch.id);go('invoice');return true;
+    if(typeLines(batch,type.code).length||batch.status==='Finalized'){error('No saved purchase invoice is linked to this batch.');return false;}
+    newInvoice('',batch.id);$('apTransactionType').value=type.code;go('invoice');return true;
   }
-  function usePurchaseBatch(batchId){const batch=finance().batches.find(item=>item.id===batchId&&item.type==='PurchaseInvoice'&&item.status!=='Finalized');if(!batch)return false;selectedBatch=batch.id;return true;}
+  function usePurchaseBatch(batchId){const batch=finance().batches.find(item=>item.id===batchId&&hasCategory(item,'PurchaseInvoice')&&item.status!=='Finalized');if(!batch)return false;selectedBatch=batch.id;const type=batchTypes(batch).find(type=>type.code===selectedTypeCode&&type.category==='Purchase Invoices')||batchTypes(batch).find(type=>type.category==='Purchase Invoices');selectedTypeCode=type?.code||'';return true;}
   function registerPurchaseInvoice(payload){
     // Cost invoices have accounting distribution, never source-order matching metadata.
     if(payload.type==='cost')payload={...payload,poId:null,matchMode:null,packingSlip:'',load:'',shipment:'',freightCluster:''};
@@ -982,9 +1023,9 @@
     }
     const configured=window.lnFinanceEngine?.allocateDocument(typeCode,{category:'Purchase Invoices',date:payload.date,manualNumber:payload.manualNumber});
     Object.assign(invoice,configured);
-    let batch=currentBatch();if(!batch||batch.type!=='PurchaseInvoice'||batch.status==='Finalized'||(batch.lines.length&&batch.typeCode&&batch.typeCode!==typeCode)){batch=newBatch();batch.type='PurchaseInvoice';}
-    batch.typeCode=invoice.typeCode;invoice.registrationBatchId=batch.id;state.nextInvoice++;state.invoices.push(invoice);
-    const doc={id:'PD-'+invoice.id,kind:'registration',date:payload.date,accountingDocument:invoice.accountingDocument};batch.documents.push(doc);const number=batch.nextLine++;const line={id:batch.id+'-L'+number,number,type:'registration',documentId:doc.id,invoice:invoice.id,date:invoice.date,amount:invoice.total};line.sourceKey=[batch.id,doc.id,line.id].join('/');batch.lines.push(line);batch.status='Ready';
+    let batch=currentBatch();if(!batch||!hasCategory(batch,'PurchaseInvoice')||batch.status==='Finalized'||!batchTypes(batch).some(type=>type.code===typeCode)){batch=newBatch();}
+    ensureBatchType(batch,invoice.typeCode,'Purchase Invoices');invoice.registrationBatchId=batch.id;state.nextInvoice++;state.invoices.push(invoice);
+    const doc={id:'PD-'+invoice.id,kind:'registration',typeCode:invoice.typeCode,date:payload.date,accountingDocument:invoice.accountingDocument};batch.documents.push(doc);const number=batch.nextLine++;const line={id:batch.id+'-L'+number,number,type:'registration',typeCode:invoice.typeCode,documentId:doc.id,invoice:invoice.id,date:invoice.date,amount:invoice.total};line.sourceKey=[batch.id,doc.id,line.id].join('/');batch.lines.push(line);updateBatchStatus(batch);
     for(const row of journalRows)row.accountingDocument=invoice.accountingDocument;
     window.lnFinancialJournals?.postAll(journalRows);save();return invoice;
   }
@@ -1041,8 +1082,12 @@
   register('sales','Manual Sales Invoices','cisli2620m000',renderSales);
   register('billing','Invoicing Batches','cisli2200m000',renderBilling);
   register('ar-inquiry','Customer Open Entries','tfacr2520m000',renderOpenEntries);
-  window.lnWorkflow={prepareReports:()=>{finance();},previewBilling:id=>{const b=finance().billing.find(r=>r.id===id);if(b&&['Ready to Print','Printed','Posted'].includes(b.status))showBillingOutput(b,b.status!=='Ready to Print');},previewAudit:id=>{const b=finance().batches.find(r=>r.id===id);if(b?.status==='Finalized')window.lnPrinting.open('Finalization Audit List',auditMarkup(b));},openFinalization,openInvoiceBatch,invoiceFinancialBatch,usePurchaseBatch,openBankEntry,openCustomerInvoice:()=>{newSales();go('sales');},registerPurchaseInvoice,openPurchaseEntry,stageAssignment,openReview,pendingForInvoice,invoicePaymentEligibility};
-  document.addEventListener('keydown',event=>{if(workspace.active()==='transactions'&&event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='y'){event.preventDefault();document.querySelector('#page-transactions #wsTypeRow [data-ws-action="open-bank"]')?.click();}});
+  window.lnWorkflow={prepareReports:()=>{finance();},previewBilling:id=>{const b=finance().billing.find(r=>r.id===id);if(b&&['Ready to Print','Printed','Posted'].includes(b.status))showBillingOutput(b,b.status!=='Ready to Print');},previewAudit:id=>{const b=finance().batches.find(r=>r.id===id);if(b?.status==='Finalized')window.lnPrinting.open('Finalization Audit List',auditMarkup(b));},openFinalization,openInvoiceBatch,invoiceFinancialBatch,usePurchaseBatch,openBankEntry,browseBank,openCustomerInvoice:()=>{newSales();go('sales');},registerPurchaseInvoice,openPurchaseEntry,stageAssignment,openReview,pendingForInvoice,invoicePaymentEligibility};
+  document.addEventListener('keydown',event=>{
+    if(workspace.active()!=='transactions'||!event.ctrlKey||document.querySelector('dialog[open]'))return;
+    const name=event.key==='Insert'?'new':!event.shiftKey&&event.key.toLowerCase()==='n'?'type':event.shiftKey&&event.key.toLowerCase()==='y'?'open-bank':'';
+    if(name){event.preventDefault();document.querySelector('#page-transactions .ln-toolbar [data-ws-action="'+name+'"]:not(:disabled)')?.click();}
+  });
   renderRecent();
   $('arCustomerDialog').addEventListener('close',()=>{if(workspace.active()==='sales')refresh();});
   $('confirmReset').addEventListener('click',()=>{selectedBatch='';selectedSales='';selectedBilling='';salesDraft=null;bankDraft=null;bankDraftKey='';bankDocumentDrafts.clear();selectedBankDocument='';selectedBankLine='';invoicingParty='';invoicingSource='';invoicingView='billable';});

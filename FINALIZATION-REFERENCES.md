@@ -32,3 +32,15 @@ The app retains its existing shell and company 2000 training records. The refere
 ## Accounting boundary
 
 Invoice registration-batch finalization and cash settlement are separate actions. The simulator's existing purchase-registration/approval journals are finalized through the financial-batch path. This action must not create a payment or reduce an invoice's outstanding balance. Its normal bank-batch finalization remains the settlement path. Real-company finalization permissions and period configuration can differ from this local training profile.
+
+## Native Cash-entry sequence and evidence
+
+The official Transactions instructions distinguish main-toolbar **New Batch** (`Ctrl+Insert`) from **New** on Transaction Types (`Ctrl+N`). The selected configured type opens its entry session through **Transaction Entry** (`Ctrl+Shift+Y`). Cash is the category of a configured company code; `CSH`, the sample site's code, and `C01`, the video's example, are not universal LN codes.
+
+The original embedded frame in `bank-transactions/01-open-bank-transactions.png` contains a C01 row and a second blank transaction-type row in the same batch. This establishes that restricting the entire batch to a single row is not faithful to that reference. [Transaction Types within a batch (tfgld1101m100)](https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/gld/tfgld1101m100.html) defines the type-level locking status, conditional control amount, user and status message.
+
+[Bank Transactions (tfcmg2500m000)](https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/cmg/tfcmg2500m000.html) defines Document type as the selected Cash transaction-type code and documents double-clicking a saved line to open its details. The original `11-receipt-line-full-screen.png` shows the compact command toolbar, Document/Bank groups, Lines/Deductions tabs and horizontal line grid. Composite sheets 02–04 explain toolbar actions but are secondary evidence; their added Arabic annotations are not native screen content.
+
+The direct-settlement sequence is **Transactions → Cash type → Bank Transactions → Payment/Receipt line → Save and Exit → originating Transactions batch → Finalize → Select Device → Continue → report**. The [finance-settlement procedure](https://docs.infor.com/ln/2026.10/en-us/lnloca/lpbrasfrug/peo1595349521572.html) corroborates this sequence using that company's ABN code; its localized accounting settings are not universal defaults. Original frames 14 and 15 establish that Finalize is gray for an empty Free batch and available after saved transactions make the batch Ready. An extra finalization panel on Transactions is not evidenced.
+
+Anticipated payment/receipt reconciliation, external bank-statement import and localization-dependent tax fields require additional processes and configuration. Their existence in the official documentation is not evidence that the training site's direct-settlement model implements them. Beginning/closing bank balances are conditional on transaction-type currency and calculation settings; the available original bank frame does not require adding them as unconditional header fields.

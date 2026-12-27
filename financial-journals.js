@@ -64,7 +64,7 @@
     } else if (transaction.type === 'advanceReceipt' || transaction.type === 'unallocatedReceipt') {
       lines = [line(p.bankAccount, transaction.amount), line(transaction.type === 'advanceReceipt' ? p.customerAdvance : p.customerUnallocated, 0, transaction.amount)];
     } else throw Error('This bank transaction has no supported journal profile.');
-    return {...row(`bank:${transaction.sourceKey}`, transaction.type === 'assignment' ? 'Advance Assignment' : 'Bank Transaction', transaction.documentId, transaction.date, batch.typeCode || 'CSH', doc?.accountingDocument || '', lines), manualNumber: doc?.manualNumber || batch.manualNumber || '', numberGroup: transaction.documentId};
+    return {...row(`bank:${transaction.sourceKey}`, transaction.type === 'assignment' ? 'Advance Assignment' : 'Bank Transaction', transaction.documentId, transaction.date, transaction.typeCode || doc?.typeCode || batch.typeCode || 'CSH', doc?.accountingDocument || '', lines), manualNumber: doc?.manualNumber || batch.manualNumber || '', numberGroup: transaction.documentId};
   }
 
   function validateAll(rows) {

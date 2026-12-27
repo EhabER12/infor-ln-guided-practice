@@ -181,26 +181,14 @@ async function main() {
   assert.equal(await evaluate('workspace.active()'),'batch-bank');
   assert.equal(await evaluate('document.getElementById("wsBankBatch").value'),cashBatch);
 
-  // A legacy populated draft without a stored code is recoverable by an explicit user selection.
+  // The per-type source metadata repairs a missing/stale legacy primary alias without changing documents.
   await evaluate('delete state.workspace.finance.batches.find(b=>b.id==='+JSON.stringify(cashBatch)+').typeCode');
   await showBatch(cashBatch);
-  assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),false);
-  assert.match(await message(),/Select and save.*Transaction Type/);
-  await ui('()=>set("#wsTypeCode",'+JSON.stringify(cashCode)+')');
-  assert.equal((await row()).message,'Ready to finalize (if no error in background)');
-
+  assert.equal((await row()).code,cashCode,'configured type survives missing legacy alias');
+  assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),true,'entered source code remains locked');
   await showBatch(invoice.registrationBatchId);
-  await evaluate('(()=>{const original=lnFinanceEngine.data().types.find(t=>t.code===state.invoices.at(-1).typeCode);lnFinanceEngine.saveType({...original,code:"PX1",description:"Alternative purchase type"});lnFinanceEngine.data().defaults[0].typeCodes.push("PX1");delete state.workspace.finance.batches.find(b=>b.id===state.invoices.at(-1).registrationBatchId).typeCode;workspace.refresh();})()');
-  await ui('()=>set("#wsTypeCode","PX1")');
-  assert.equal(await evaluate('state.workspace.finance.batches.find(b=>b.id===state.invoices.at(-1).registrationBatchId).typeCode||""'),'','missing-code repair rejects a code that conflicts with source provenance before storing it');
-  assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),false,'rejected recovery does not lock user out');
-  await ui('()=>set("#wsTypeCode",'+JSON.stringify(invoice.typeCode)+')');
-  assert.equal((await row()).code,invoice.typeCode);
-  await evaluate('state.workspace.finance.batches.find(b=>b.id===state.invoices.at(-1).registrationBatchId).typeCode="PX1";workspace.refresh()');
-  assert.match(await message(),/original code/);
-  assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),false,'unambiguous original code can repair an existing stale code');
-  await ui('()=>set("#wsTypeCode",'+JSON.stringify(invoice.typeCode)+')');
-  assert.equal((await row()).message,'Ready to finalize (if no error in background)');
+  await evaluate('(()=>{const original=lnFinanceEngine.data().types.find(t=>t.code===state.invoices.at(-1).typeCode);lnFinanceEngine.saveType({...original,code:"PX1",description:"Alternative purchase type"});lnFinanceEngine.data().defaults[0].typeCodes.push("PX1");state.workspace.finance.batches.find(b=>b.id===state.invoices.at(-1).registrationBatchId).typeCode="PX1";workspace.refresh();})()');
+  assert.equal((await row()).code,invoice.typeCode,'source transaction row repairs stale primary alias');
   const stable=await snapshot();
   await ui('()=>set("#wsTypeCode",'+JSON.stringify(cashCode)+')');
   assert.equal(await snapshot(),stable,'programmatic change on locked category cannot rewrite populated batch');

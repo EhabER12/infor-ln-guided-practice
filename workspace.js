@@ -111,7 +111,7 @@ const workspace = (() => {
   }
 
   function go(id) {
-    if(id==='bank'){if(window.lnWorkflow)return window.lnWorkflow.openBankEntry({kind:'payment'});return;}
+    if(id==='bank'){if(window.lnWorkflow)return window.lnWorkflow.browseBank();return;}
     if (!legacyPages.includes(id) && !pages.has(id)) return;
     active = id;
     for (const page of pages.values()) page.container.hidden = true;

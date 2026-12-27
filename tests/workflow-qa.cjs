@@ -94,15 +94,15 @@ async function main() {
   await evaluate('window.lnWorkflow.openPurchaseEntry()');
   assert.equal(await evaluate('workspace.active()'),'invoice');
   await evaluate("document.querySelector('[data-ws-nav=\"batch-bank\"]').click()");
-  assert.equal(await evaluate('workspace.active()'),'batch-bank','bank navigation stays on the bank page without a Cash batch');
+  assert.equal(await evaluate('workspace.active()'),'transactions','bank navigation asks for a Cash transaction type without inventing a bank batch');
   assert.equal(await evaluate("!!document.getElementById('wsBankBatch')"),false,'no purchase batch rendered as a bank document');
   await evaluate("window.lnWorkflow.openBankEntry({kind:'receipt',invoiceId:'SI-100001'})");
   const bankNavigationBatch=await evaluate("document.getElementById('wsBankBatch').value");
   await evaluate('window.lnWorkflow.openPurchaseEntry()');
   const purchaseNavigationBatch=await evaluate('state.workspace.finance.batches.at(-1).id');
   await evaluate("document.querySelector('[data-ws-nav=\"batch-bank\"]').click()");
-  assert.equal(await evaluate('workspace.active()'),'batch-bank');
-  assert.equal(await evaluate("document.getElementById('wsBankBatch').value"),bankNavigationBatch,'bank page reuses a Cash batch instead of the purchase batch');
+  assert.equal(await evaluate('workspace.active()'),'transactions','bank browsing respects the current Purchase context');
+  assert.equal(await evaluate('state.workspace.finance.batches.at(-1).id'),purchaseNavigationBatch,'browsing does not create another Cash batch');
   await ui('()=>{workspace.go("transactions");action('+JSON.stringify('batch:'+purchaseNavigationBatch)+');action("open-bank");}');
   assert.equal(await evaluate('workspace.active()'),'invoice','explicit Purchase Invoice transaction entry still opens its correct session');
 
