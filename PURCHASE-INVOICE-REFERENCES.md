@@ -6,7 +6,7 @@ The entry page now includes selected-type decision help and an expandable four-t
 
 The [official Purchase Invoice Entry definition](https://docs.infor.com/ln/2026.x/en-us/lnolh/tfolh/help/tf/acp/tfacp2600m000.html) distinguishes cost-invoice accounting distribution from purchase/freight/landed-cost matching. Classification follows the linked source: a service or expense with a PO still uses PO matching. Freight uses transport sources in Freight; a landed-cost-only invoice matches existing landed-cost lines. A PO invoice may also contain supplier landed costs. The word "shipping" alone does not establish classification.
 
-The [Accounts Payable guide, LN10.7](https://docs.infor.com/ln/10.7/en-us/useradminlist/ln_10.7_tfacpug__en-us_60530.pdf), pp39 and42, supports these processing distinctions. The simulator uses one source and amount-based matching; the help does not claim full freight execution or landed-cost allocation. Expense examples are conditional on no linked PO, and approval follows the configured training profile.
+The [Accounts Payable guide, LN10.7](https://docs.infor.com/ln/10.7/en-us/useradminlist/ln_10.7_tfacpug__en-us_60530.pdf), pp39 and42, supports these processing distinctions. The simulator now supports explicit PO item lines, quantities, prices, receipt identities and persistent manual order/receipt allocations against one source order per invoice. Legacy sources remain clearly identified as amount-only; Freight and Landed Costs retain aggregate amount matching. It does not claim full freight execution or landed-cost allocation. New PO invoices follow Save Registered → Match → explicit Approve regardless of the previous auto-approval profile setting. Other supported invoice types retain their configured approval behavior. See [PO matching workflow and boundaries](PO-MATCHING-WORKFLOW.md).
 
 [PCG: AP Enter a Purchase Invoice and Match to a PO](https://automotive-erp-videos-infor-ln-cloudsuite-automotive.hubs.vidyard.com/watch/tfZwysSEvvzdpdqPxFe6BC), source video duration 104 seconds, 1920 x 1080.
 
@@ -29,7 +29,7 @@ Purchase Invoice Inquiry is separate from Invoice-from Business Partner Open Ent
 
 No confirmed original screenshot of tfacp2600m100 was available in the local reference set. Its visual organization follows the entry session's LN styling and the official inquiry field definitions; this is not a claim of exact reproduction of every configured LN installation.
 
-The simulator retains its documented approval profile and supported matching/accounting subset. It does not add fictitious authorization, correction or general-ledger actions merely to fill the toolbar.
+The supported matching/accounting subset and explicit PO approval behavior are documented in [PO matching workflow and boundaries](PO-MATCHING-WORKFLOW.md). It does not add fictitious authorization, correction or general-ledger actions merely to fill the toolbar.
 
 ## Invoice-type field applicability
 

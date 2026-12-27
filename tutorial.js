@@ -32,10 +32,14 @@
       {route:'invoice',target:'#netAmount',title:'أدخل صافي المصروف',text:'اكتب صافي الفاتورة قبل الضريبة، وبعدها وزّعه على حساب مصروف في جدول التوزيعات. مجموع سطور التوزيع لازم يساوي الصافي.',gate:'net-amount'},
       {route:'invoice',target:'#lineBody',title:'وزّع الصافي على حساب المصروف',text:'أضف سطر توزيع واختار حساب المصروف ومركز التكلفة إن كان مطلوباً. لا تحفظ حتى يساوي مجموع السطور صافي الفاتورة.',gate:'cost-distribution'},
     ] : [
-      {route:'invoice',target:'#purchaseOrder',title:'اختار أمر الشراء',text:'اختار أمراً متاحاً لنفس المورد. دي مطابقة الفاتورة مع مصدر موجود؛ المحاكي لا ينشئ أمر الشراء في هذا المسار.',gate:'po-selected'},
-      {route:'invoice',target:'#matchOrder',title:'طابق الفاتورة مع الأمر',text:'اضغط Match invoice to order بعد إدخال الصافي. لازم المبلغ يطابق الكمية/الرصيد المتاح للمطابقة.',gate:'po-matched'}
+      {route:'invoice',target:'#purchaseOrder',title:'اختار أمر الشراء',text:'اختار أمراً لنفس المورد. من Sources تقدر تضيف PO Lines أو تسجل Record Receipt. أدخل صافي الفاتورة قبل الضريبة؛ الحفظ أولًا لا يحجز استلامًا.',gate:'po-selected'}
     ]),
     {route:'invoice',target:'[type="submit"][form="invoiceForm"]',title:'سجّل فاتورة المورد',text:'راجع المبلغ والضريبة والمطابقة أو التوزيع ثم اضغط Save Invoice. الخطوة دي تسجل الفاتورة؛ دفعها هي خطوة منفصلة.' , gate:'purchase-saved'},
+    ...(!isCost?[
+      {route:'invoice',target:()=>{const invoice=state.invoices.find(i=>i.id===invoiceCreatedId);const mode=invoice&&window.lnPOMatching&&!lnPOMatching.candidates(invoice,'receipt').some(r=>r.available)&&lnPOMatching.candidates(invoice,'order').some(r=>r.available)?'order':'receipt';return document.querySelector('[data-po-command="'+mode+'"]');},title:'طابق أسطر المصدر',text:'الفاتورة الآن Registered. استخدم الأمر المحدد: Match Receipt للاستلام أو Match Order لو المصدر مستخدم بالفعل في مطابقة أوامر. حدد الأسطر وصافي المبالغ ثم Match Selected. أكمل الصافي حتى Amount Unassigned صفر ثم Close؛ يمكن Unmatch قبل الاعتماد.',gate:'po-matched'},
+      {route:'invoice',target:'[data-po-command="approve"]',title:'اعتمد الفاتورة',text:'اضغط Approve بعد مطابقة الصافي بالكامل. الحالة Approved؛ الاعتماد لا يسجل دفعة بنكية.',gate:'po-approved'}
+    ]:[]),
+    {route:'finalization',target:'[data-ws-action="finalize-selected"]',title:'رحّل باتش الفاتورة',text:'اختار باتش الفاتورة المسجلة من Finalization Run Number ثم Finalize وContinue. أغلق التقرير. ده ترحيل الفاتورة؛ السداد في باتش Cash مستقل.',gate:'purchase-finalized'},
     {route:'ap-inquiry',target:'#page-ap-inquiry .ws-table-wrap',title:'افتح فواتير المورد المفتوحة',text:'راجع قائمة Invoice-from Open Entries. دور على الفاتورة اللي سجلتها، وتأكد إن رصيدها ظاهر قبل الدفع.'},
     {route:'ap-inquiry',target:()=>findPaymentButton(),title:'ابدأ دفعة على الفاتورة',text:'من صف الفاتورة اضغط Record Payment. هتنتقل إلى Bank Transactions ومعاك المورد والفاتورة المختارين.',gate:'bank-open',advanceOn:'[data-ws-action^="pay:"]'},
     {route:'batch-bank',target:'#wsBankType',title:'تأكد من نوع حركة الدفع',text:'اختار Payment Transaction؛ ده يسجل مبلغاً خارجاً من البنك لتسوية مستحق المورد.',gate:'payment-type'},
@@ -214,7 +218,9 @@
     if(step.gate==='po-type')return document.querySelector('#invoiceType')?.value==='po';
     if(step.gate==='supplier')return !!document.querySelector('#invoiceSupplier')?.value&&!!document.querySelector('#supplierInvoice')?.value.trim();
     if(step.gate==='po-selected')return !!document.querySelector('#purchaseOrder')?.value;
-    if(step.gate==='po-matched')return document.querySelector('#poMatchBadge')?.textContent.trim()==='Matched';
+    if(step.gate==='po-matched')return state.invoices.find(i=>i.id===invoiceCreatedId)?.registrationStatus==='Matched'&&!document.querySelector('#poMatchingDialog')?.open;
+    if(step.gate==='po-approved')return state.invoices.find(i=>i.id===invoiceCreatedId)?.registrationStatus==='Approved';
+    if(step.gate==='purchase-finalized')return !!state.invoices.find(i=>i.id===invoiceCreatedId)?.registrationFinalized&&!document.querySelector('#wsAuditReport')?.open;
     if(step.gate==='purchase-saved')return savedPurchase();
     if(step.gate==='payment-line')return !!state.workspace?.finance?.batches?.find(batch=>batch.id===paymentBatchId)?.lines?.some(line=>line.type==='payment'&&line.invoice===invoiceCreatedId);
     if(step.gate==='payment-posted')return finalizedPayment();

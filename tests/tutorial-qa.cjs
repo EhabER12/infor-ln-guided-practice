@@ -68,12 +68,16 @@ async function main() {
     await step('#invoiceSupplier','set("#invoiceSupplier","BP-1002");set("#supplierInvoice",'+JSON.stringify('TUTORIAL-'+flow)+');');
     if(flow==='purchase-po'){
       await step('#purchaseOrder',`const el=page.querySelector("#purchaseOrder");set("#purchaseOrder",[...el.options].find(o=>o.value)?.value);`);
-      await step('#matchOrder',`click("#matchOrder");`);
     }else{
       await step('#netAmount',`set("#netAmount","100");`);
       await step('#lineBody',`const el=page.querySelector(".line-account");set(".line-account",[...el.options].find(o=>o.value)?.value);set(".line-amount","100");`);
     }
     await step('[type="submit"][form="invoiceForm"]',`click('[type="submit"][form="invoiceForm"]');`);
+    if(flow==='purchase-po'){
+      await step('dynamic',`click('[data-po-command="order"]');const source=document.querySelector('#poMatchingDialog [data-po-source]:not(:disabled)');source.click();const amount=document.querySelector('#poMatchingDialog [data-po-amount]');amount.value=decimal(state.invoices.at(-1).net);document.querySelector('#poMatchingDialog [data-po-command="match"]').click();document.querySelector('#poMatchingDialog [data-po-command="close"]').click();`);
+      await step('[data-po-command="approve"]',`click('[data-po-command="approve"]');`);
+    }
+    await step('[data-ws-action="finalize-selected"]',`lnWorkflow.openFinalization({invoiceId:state.invoices.at(-1).id});document.querySelector('#page-finalization [data-ws-action="finalize-selected"]').click();document.querySelector('#wsFinalizeDevice [data-ws-action="continue-finalize"]').click();document.querySelector('#wsAuditReport [data-ws-action="close-report"]').click();`);
     await step('#page-ap-inquiry .ws-table-wrap');
     await step('dynamic',`document.querySelector(".ln-tutorial-target").click();`);
     await step('#wsBankType');await step('#wsParty');await step('#wsInvoice');

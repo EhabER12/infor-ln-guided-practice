@@ -1023,11 +1023,13 @@
     if(payload.type==='cost')payload={...payload,poId:null,matchMode:null,packingSlip:'',load:'',shipment:'',freightCluster:''};
     else if(payload.type!=='po')payload={...payload,packingSlip:''};
     finance();if(!state.suppliers.some(s=>s.code===payload.supplier)||!String(payload.external||'').trim()||!Number.isSafeInteger(payload.total)||payload.total<=0||!Number.isSafeInteger(payload.net)||payload.net<=0||dateIssue(payload.date)||!calendarDate(payload.due)||payload.due<payload.date)throw Error('Enter a valid supplier, supplier invoice number, dates and invoice amount.');
+    if(!Number.isSafeInteger(payload.tax)||payload.tax<0||payload.net+payload.tax!==payload.total)throw Error('Invoice total must equal net amount plus tax.');
     if(state.invoices.some(i=>!i.voided&&i.supplier===payload.supplier&&i.external===payload.external))throw Error('Supplier invoice already registered.');
     if(payload.type==='cost'&&(!Array.isArray(payload.lines)||!payload.lines.length||payload.lines.some(l=>!l.account||!Number.isSafeInteger(l.amount)||l.amount<=0)||payload.lines.reduce((s,l)=>s+l.amount,0)!==payload.net))throw Error('Amount Unassigned must be zero and each distribution needs a valid account and amount.');
-    if(payload.type!=='cost'){const order=state.orders.find(o=>o.id===payload.poId);if(!order||order.supplier!==payload.supplier||order.type!==payload.type||payload.net>matchable(order))throw Error('Match an available source order for this supplier.');}
+    if(payload.type!=='cost'){const order=state.orders.find(o=>o.id===payload.poId);if(!order||order.supplier!==payload.supplier||order.type!==payload.type||(payload.type!=='po'&&payload.net>matchable(order)))throw Error('Choose an available source order for this supplier.');}
     const typeCode=payload.typeCode||window.lnFinanceEngine?.types('Purchase Invoices')[0]?.code;
-    const invoice={...payload,typeCode,id:nextPrefixed('PI-','nextInvoice',state.invoices),registrationStatus:payload.type==='cost'?'Transactions Entered':window.lnFinanceEngine?.data().profile.requirePurchaseApproval?'Matched':'Approved',registrationFinalized:false,holdReason:payload.holdReason||''};
+    const invoice={...payload,typeCode,id:nextPrefixed('PI-','nextInvoice',state.invoices),registrationStatus:payload.type==='cost'?'Transactions Entered':payload.type==='po'?'Registered':window.lnFinanceEngine?.data().profile.requirePurchaseApproval?'Matched':'Approved',registrationFinalized:false,holdReason:payload.holdReason||''};
+    if(invoice.type==='po'){invoice.matchRows=[];invoice.matchMode=null;}
     let journalRows=[];
     if(window.lnFinanceEngine&&window.lnFinancialJournals){
       window.lnFinanceEngine.periodCheck(invoice.date,'ACP');
@@ -1057,6 +1059,7 @@
   function bindReview(container,side){const prefix=side==='ar'?'wsARReview':'wsAPReview';container.onchange=event=>{if(![prefix+'Party',prefix+'Invoice',prefix+'Paid'].includes(event.target.id))return;reviewFilters[side]={party:container.querySelector('#'+prefix+'Party').value,invoice:container.querySelector('#'+prefix+'Invoice').value,includePaid:container.querySelector('#'+prefix+'Paid').checked};refresh();};}
   function openReview(side,invoiceId){const f=reviewFilters[side];if(invoiceId){f.party='';f.invoice=invoiceId;f.includePaid=true;}go(side==='ar'?'ar-inquiry':'ap-inquiry');}
   function approvePurchaseInvoice(invoice){
+    if(invoice?.type==='po'&&invoice.registrationStatus!=='Approved'&&(invoice.registrationStatus!=='Matched'||window.lnPOMatching.total(invoice)!==invoice.net))throw Error('Match the full invoice net amount before approval.');
     if(invoice?.registrationStatus!=='Matched')return;
     try{
       const payload=window.lnFinancialJournals?.approval(invoice);
@@ -1095,7 +1098,7 @@
   register('sales','Manual Sales Invoices','cisli2620m000',renderSales);
   register('billing','Invoicing Batches','cisli2200m000',renderBilling);
   register('ar-inquiry','Customer Open Entries','tfacr2520m000',renderOpenEntries);
-  window.lnWorkflow={settlementAmount,openSettlementBatch:id=>{const batch=finance().batches.find(b=>b.id===id);if(!batch)return;selectedBatch=id;selectedTypeCode='';transactionTypeDraft=false;go('transactions');},prepareReports:()=>{finance();},previewBilling:id=>{const b=finance().billing.find(r=>r.id===id);if(b&&['Ready to Print','Printed','Posted'].includes(b.status))showBillingOutput(b,b.status!=='Ready to Print');},previewAudit:id=>{const b=finance().batches.find(r=>r.id===id);if(b?.status==='Finalized')window.lnPrinting.open('Finalization Audit List',auditMarkup(b));},openFinalization,openInvoiceBatch,invoiceFinancialBatch,usePurchaseBatch,openBankEntry,browseBank,openCustomerInvoice:()=>{newSales();go('sales');},registerPurchaseInvoice,openPurchaseEntry,stageAssignment,openReview,pendingForInvoice,invoicePaymentEligibility};
+  window.lnWorkflow={settlementAmount,openSettlementBatch:id=>{const batch=finance().batches.find(b=>b.id===id);if(!batch)return;selectedBatch=id;selectedTypeCode='';transactionTypeDraft=false;go('transactions');},prepareReports:()=>{finance();},previewBilling:id=>{const b=finance().billing.find(r=>r.id===id);if(b&&['Ready to Print','Printed','Posted'].includes(b.status))showBillingOutput(b,b.status!=='Ready to Print');},previewAudit:id=>{const b=finance().batches.find(r=>r.id===id);if(b?.status==='Finalized')window.lnPrinting.open('Finalization Audit List',auditMarkup(b));},openFinalization,openInvoiceBatch,invoiceFinancialBatch,usePurchaseBatch,openBankEntry,browseBank,openCustomerInvoice:()=>{newSales();go('sales');},registerPurchaseInvoice,approvePurchaseInvoice,openPurchaseEntry,stageAssignment,openReview,pendingForInvoice,invoicePaymentEligibility};
   document.addEventListener('keydown',event=>{
     if(workspace.active()!=='transactions'||!event.ctrlKey||document.querySelector('dialog[open]'))return;
     const name=event.key==='Insert'?'new':!event.shiftKey&&event.key.toLowerCase()==='n'?'type':event.shiftKey&&event.key.toLowerCase()==='y'?'open-bank':'';

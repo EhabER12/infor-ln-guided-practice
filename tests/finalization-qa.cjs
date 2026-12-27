@@ -162,9 +162,9 @@ async function main() {
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#wsAuditBody tbody tr:first-child td"),cell=>cell.textContent)'),[registrationDocument,'1','Purchase Invoice Registration',invoice.id+invoice.accountingDocument,'5,000.00','750.00','5,750.00','0.00','0.00'],'registration audit distinguishes invoice values from cash');
   await shot('04-finalization-report');
   await mouse('#wsAuditReport [data-audit-print]');
-  assert.match(await evaluate('document.querySelector(".ln-report-paper").textContent'),/5,000\.00[\s\S]*750\.00[\s\S]*5,750\.00/,'print preview includes invoice values');
+  assert.match(await evaluate('document.querySelector(".ln-report[open] .ln-report-paper").textContent'),/5,000\.00[\s\S]*750\.00[\s\S]*5,750\.00/,'print preview includes invoice values');
   await evaluate('window.qaPrintCalls=0;window.print=()=>window.qaPrintCalls++');
-  await mouse('.ln-report [data-report-print]');
+  await mouse('.ln-report[open] [data-report-print]');
   assert.equal(await evaluate('window.qaPrintCalls'),1,'print command reaches browser printing');
   await cdp('Emulation.setEmulatedMedia',{media:'print'});
   assert.equal(await evaluate('(()=>{const t=document.querySelector(".ln-print-target .ln-finalization-audit");return t.scrollWidth<=t.clientWidth+1;})()'),true,'nine report columns fit print table');
@@ -172,7 +172,7 @@ async function main() {
   assert(Buffer.from(pdf.data,'base64').subarray(0,5).equals(Buffer.from('%PDF-')));
   if(output)fs.writeFileSync(path.join(path.resolve(output),'04-finalization-report.pdf'),Buffer.from(pdf.data,'base64'));
   await cdp('Emulation.setEmulatedMedia',{media:''});
-  await mouse('.ln-report [data-report-close]');
+  await mouse('.ln-report[open] [data-report-close]');
   await ui("()=>action('close-report')");
   const finalized=await evaluate('state.invoices.at(-1)');
   assert(finalized.registrationFinalized);assert.match(finalized.registrationRun,/^FR-/);
@@ -187,7 +187,8 @@ async function main() {
 
   await evaluate('lnFinanceEngine.saveProfile({requirePurchaseApproval:true})');
   const po=await evaluate("lnWorkflow.registerPurchaseInvoice({type:'po',poId:'PO-1001',supplier:'BP-1002',external:'FINALIZATION-UI-PO',date:today(),due:datePlus(today(),30),net:10000,tax:1500,taxRate:15,total:11500,lines:[]})");
-  assert.equal(po.registrationStatus,'Matched');
+  assert.equal(po.registrationStatus,'Registered');
+  await evaluate('lnPOMatching.match('+JSON.stringify(po.id)+',"order",[{key:lnPOMatching.candidates(state.invoices.at(-1),"order")[0].key,amount:state.invoices.at(-1).net}])');
   await evaluate('lnWorkflow.openFinalization({invoiceId:'+JSON.stringify(po.id)+'})');
   await ui("()=>{action('finalize-selected');action('continue-finalize');action('close-report');}");
   const firstRun=await evaluate('state.invoices.at(-1).registrationRun');
@@ -203,13 +204,13 @@ async function main() {
   for(const amount of approvalAmounts)assert((await evaluate('window.qaAuditFile')).includes('>'+amount+'</td>'),'File output uses saved invoice amount '+amount);
   await evaluate('URL.createObjectURL=window.qaCreateObjectURL');
   await mouse('#wsAuditReport [data-audit-print]');
-  assert.equal(await evaluate('document.querySelector(".ln-report-paper tbody tr td:nth-child(3)").textContent'),'Purchase Invoice Approval','reused print button opens the current batch rather than its first report');
-  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".ln-report-paper tbody tr:first-child td")).slice(4,7).map(cell=>cell.textContent)'),approvalAmounts);
-  await mouse('.ln-report [data-report-close]');
+  assert.equal(await evaluate('document.querySelector(".ln-report[open] .ln-report-paper tbody tr td:nth-child(3)").textContent'),'Purchase Invoice Approval','reused print button opens the current batch rather than its first report');
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".ln-report[open] .ln-report-paper tbody tr:first-child td")).slice(4,7).map(cell=>cell.textContent)'),approvalAmounts);
+  await mouse('.ln-report[open] [data-report-close]');
   await ui("()=>action('close-report')");
   await evaluate('(()=>{const index=state.invoices.findIndex(i=>i.id==='+JSON.stringify(po.id)+');const invoice=state.invoices.splice(index,1)[0];try{lnWorkflow.previewAudit('+JSON.stringify(approved.approvalBatchId)+');}finally{state.invoices.splice(index,0,invoice);}})()');
-  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".ln-report-paper tbody tr:first-child td")).slice(4,9).map(cell=>cell.textContent)'),['—','—',approvalAmounts[2],'0.00','0.00'],'missing historical invoice retains known gross and does not invent net or tax');
-  await mouse('.ln-report [data-report-close]');
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".ln-report[open] .ln-report-paper tbody tr:first-child td")).slice(4,9).map(cell=>cell.textContent)'),['—','—',approvalAmounts[2],'0.00','0.00'],'missing historical invoice retains known gross and does not invent net or tax');
+  await mouse('.ln-report[open] [data-report-close]');
   assert.equal(await evaluate('state.invoices.at(-1).registrationRun'),firstRun,'approval preserves original registration run');
   const approvalRun=await evaluate('state.invoices.at(-1).approvalRun');assert(approvalRun&&approvalRun!==firstRun);
   assert.equal(await evaluate('state.invoices.at(-1).approvalFinalized'),true);
