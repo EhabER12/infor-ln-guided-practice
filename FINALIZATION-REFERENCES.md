@@ -15,6 +15,14 @@
 
 These are Cash-batch frames, not screenshots of purchase-invoice registration finalization or tfgld1609m000. The new run page follows the same LN session styling and the current official field definitions. No original full-frame screenshot of tfgld1609m000 was independently verified; the page must not be presented as an exact screenshot reproduction of every company configuration.
 
+## Transactions reference matching
+
+The Transactions page uses those actual frames as its visual reference: compact command toolbar, Financial Batch and Batch Information field groups, blue-underlined Transaction Types tab, code/description/status/control/user/message grid, pale-blue selection and status pills. The lower Transaction Types grid is the page's only transaction grid. The earlier Purchase Invoice Documents table, embedded Financial Batches disclosure, readiness banner, category/manual-number header fields and training-help strip were custom additions and have been removed from this page.
+
+The configured Transaction Type determines its category and entry session. Transaction Category and invoice matching type remain separate accounting concepts, but category is not an extra header selector on this reference-matched screen. Financial Batches is a distinct documented session rather than an additional grid on Transactions. Its source below is the official session description; the available original frames establish Transactions, not every detail of a batch-selection lookup.
+
+The app retains its existing shell and company 2000 training records. The reference shows another company's CloudSuite shell and configured codes; its user, company, permissions, labels and numbering are not copied as production data. This comparison does not establish exactness across every LN version, personalization or theme.
+
 `cost-invoice/07-check-summary-finalize.png` is a composite teaching sheet. Its Summary/Amount Unassigned guidance comes from invoice-entry material, while its Transactions/Finalize illustration uses the separate Cash frame. Existing `training-workspace/` images depict this simulator and are not primary platform evidence.
 
 ## Accounting boundary

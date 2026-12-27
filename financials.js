@@ -119,7 +119,7 @@
       const conflict=batchCodeIssue(batch,code);if(conflict){error(conflict);return false;}
       batch.typeCode=code;
     }
-    if(!batch.lines.length&&!batch.documents.length)batch.manualNumber=$('wsManualDocumentNumber')?.value||'';
+    // Manual numbering belongs to document entry; preserve stored numbering here.
     batch.date = date; batch.reference = $('wsBatchReference').value.trim(); batch.access=$('wsBatchAccess').value; if($('wsControlAmount'))batch.controlAmount=cents($('wsControlAmount').value); return true;
   }
   const periodPair=(id,date)=>`<div class="ws-period-pair">${input(id+'Year',date.slice(0,4),'readonly aria-label="Period year"')}<span>/</span>${input(id,date.slice(5,7),'readonly aria-label="Period"')}</div>`;
@@ -205,133 +205,127 @@
     $('wsFinalizationShowFinalized').onchange=event=>{finalizationFilters.includeFinalized=event.target.checked;refresh();};
     $('wsFinalizationSearch').onchange=event=>{finalizationFilters.query=event.target.value.trim();refresh();};
   }
+  let transactionTypeDraft=false;
+  const transactionIcon=name=>{
+    const paths={save:'M3 2h11l3 3v13H3z M6 2v6h8V2 M6 18v-7h8v7',undo:'M5 5H1V1 M1 5a8 8 0 1 1 1 9',new:'M4 2h8l4 4v12H4z M12 2v5h5 M1 11h8 M5 7v8',copy:'M6 2h10v12 M3 5h10v13H3z',remove:'M3 5h14 M6 5V2h8v3 M5 5l1 13h8l1-13',refresh:'M16 5A8 8 0 1 0 18 12 M16 1v5h-5',print:'M5 6V2h10v4 M5 14H2V7h16v7h-3 M5 11h10v7H5z',find:'M13 13l5 5 M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0',first:'M3 3v14 M15 3l-7 7 7 7',prev:'M13 3l-7 7 7 7',next:'M6 3l7 7-7 7',last:'M16 3v14 M4 3l7 7-7 7',entry:'M2 10h14 M11 5l5 5-5 5',lookup:'M1 4h8 M1 8h6 M1 12h5 M14 14l4 4 M16 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0'};
+    return '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="'+(paths[name]||paths.entry)+'"/></svg>';
+  };
+  const transactionTool=(label,command,icon,disabled=false)=>'<button type="button" class="ln-tool" title="'+esc(label)+'" aria-label="'+esc(label)+'" data-ws-action="'+command+'" '+(disabled?'disabled':'')+'>'+transactionIcon(icon)+'</button>';
   function renderTransactions(container) {
-    let batch = currentBatch();
-    if (!batch) batch = newBatch();
-    selectedBatch = batch.id;
-    const done = batch.status==='Finalized';
-    const lock = done ? 'disabled' : '';
-    const purchaseBatch = batch.type==='PurchaseInvoice';
-    const category=batch.type||newTransactionCategory;
-    const categoryName=category==='PurchaseInvoice'?'Purchase Invoices':'Cash';
-    const configuredTypes=window.lnFinanceUI?.allowedTypes(categoryName)||[];
+    container.dataset.lnNative='true';
+    let batch=currentBatch();if(!batch)batch=newBatch();selectedBatch=batch.id;
+    const done=batch.status==='Finalized',lock=done?'disabled':'';
+    const hasEntries=!!(batch.lines.length||batch.documents.length),purchaseBatch=batch.type==='PurchaseInvoice';
+    const configuredTypes=['Cash','Purchase Invoices'].flatMap(category=>window.lnFinanceUI?.allowedTypes(category)||[]);
     const configuredType=window.lnFinanceEngine?.data().types.find(type=>type.code===batch.typeCode);
-    const typeChoices=configuredTypes.map(type=>[type.code,type.code]);
-    if(batch.typeCode&&!typeChoices.some(([code])=>code===batch.typeCode))typeChoices.unshift([batch.typeCode,batch.typeCode]);
-    const hasEntries=!!(batch.lines.length||batch.documents.length);
-    const sourceCodes=batchSourceTypeCodes(batch);
-    const canRepairType=sourceCodes.length===1&&sourceCodes[0]!==batch.typeCode;
-    const typeLock=done||hasEntries&&!!batch.typeCode&&!canRepairType?'disabled':'';
-    const typeDescription=configuredType?.description||(batch.typeCode?'Unconfigured transaction type':'Select a transaction type');
+    const sourceCodes=batchSourceTypeCodes(batch),canRepairType=sourceCodes.length===1&&sourceCodes[0]!==batch.typeCode;
+    const typeLocked=done||hasEntries&&!!batch.typeCode&&!canRepairType;
+    const choices=configuredTypes.filter(type=>!hasEntries||type.category===(purchaseBatch?'Purchase Invoices':'Cash')).map(type=>[type.code,type.code]);
+    if(batch.typeCode&&!choices.some(([code])=>code===batch.typeCode))choices.unshift([batch.typeCode,batch.typeCode]);
     const issue=!done&&batch.type?batchIssue(batch):'';
     const entryName=purchaseBatch?'Purchase Invoice Entry':'Bank Transactions';
-    const entryLabel=done&&purchaseBatch?'View Invoice':'Transaction Entry';
-    const headerCategory=select('wsTranType',[['Cash','Cash / Bank'],['PurchaseInvoice','Purchase Invoices']],category,done||hasEntries?'disabled':'');
-    const headerFields = field('Transaction Entry Date',input('wsBatchDate',batch.date,'type="date" '+lock),'تاريخ تسجيل الحركة')
-      +field('Fiscal Year',input('wsBatchYear',batch.date.slice(0,4),'readonly'))
-      +field('Batch',input('wsBatchNumber',batch.id,'readonly'))
-      +field('Transaction Category',headerCategory)
-      +(!batch.type?field('Transaction Type',select('wsNewTypeCode',configuredTypes.map(type=>[type.code,type.code+' · '+type.description]),'',configuredTypes.length?'':'disabled')):'')
-      +field('Manual Document Number',input('wsManualDocumentNumber',batch.manualNumber||'','maxlength="8" '+(done||hasEntries?'disabled':'')),'Only for a type without fixed sequence')+field('Batch Reference',input('wsBatchReference',batch.reference,lock),purchaseBatch?'مثال: تسجيل فاتورة كهرباء أو اعتماد فاتورة مشتريات':'مثال: دفعة مورد أو تحصيل عميل')
-      +field('Fiscal Period',periodPair('wsBatchPeriod',batch.date))
-      +field('Reporting Period',periodPair('wsReportingPeriod',batch.date))
-      +field('Tax Period',periodPair('wsTaxPeriod',batch.date),'التقويم الشهري المستخدم في شركة التدريب');
-    const infoFields = field('Batch Status',select('wsBatchStatus',[[batch.status,batch.status]],batch.status,'disabled'))
-      +field('Batch Modifiable',`<label class="ws-batch-flag"><input type="checkbox" disabled ${done?'':'checked'}> ${done?'Closed':'Editable'}</label>`)
-      +field('User',input('wsBatchUser','practice.user','readonly'))
-      +field('Access',select('wsBatchAccess',[['All Users','All Users'],['Current User','Current User']],batch.access||'All Users',lock))
-      +field('Finalization Run Number',input('wsBatchRun',batch.finalizationRun||'0','readonly'))
-      +field('Finalization Status',input('wsFinalizeStatus',finalizationState(batch),'readonly'))
-      +field('Finalization Date',input('wsFinalizationDate',batch.finalized||'','type="date" readonly'));
-    const typeRows = batch.type ?
-      `<tr class="ws-row-selected" id="wsTypeRow">
-      <td class="ws-select-cell"><input type="checkbox" id="wsTypeSelected" checked aria-label="Select ${esc(batch.typeCode||categoryName)} transaction type"><button type="button" class="btn ws-type-row-open" title="${entryLabel} · ${entryName}" aria-label="${entryLabel} · ${entryName}" data-ws-action="open-bank">→</button></td>
-      <td>${select('wsTypeCode',[...(!batch.typeCode?[['','Choose type']]:[]),...typeChoices],batch.typeCode||'','class="ws-type-select" aria-label="Transaction Type code" '+typeLock)}</td>
-      <td>${esc(typeDescription)}</td>
-      <td>${status(batch.status,done?'success':issue?'pending':'success')}</td>
-      <td>${input('wsControlAmount',money(batch.controlAmount||0).replaceAll(',',''),'type="number" min="0" step="0.01" aria-label="Control Amount" '+(profile().checksumsRequired?lock:'disabled'))}</td><td>practice.user</td>
-      <td class="ws-type-message">${esc(done?'Finalized Successfully':!batch.lines.length?(batch.typeCode?'Available for entry':'Choose a configured Transaction Type.'):issue||'Ready for finalization')}</td>
-      <td></td></tr>` : '';
-    const batchRows = finance().batches.slice().reverse().map(item=>`<tr><td><strong>${esc(item.id)}</strong></td><td>${esc(item.date)}</td><td>${esc(item.typeCode||'Not set')}<span class="ws-cell-detail">${item.type==='PurchaseInvoice'?'Purchase Invoices':item.type==='Cash'?'Cash / Bank':'No type assigned'}</span></td><td>${esc(item.reference||item.lines.map(line=>line.invoice).filter(Boolean).join(', ')||'—')}</td><td>${status(item.status,item.status==='Finalized'?'success':'pending')}</td><td class="numeric">${money(batchAmount(item))}</td><td>${btn('Open','batch:'+item.id)}</td></tr>`).join('');
-    const typeColumns=['','Transaction Type','Description','Status','Control Amount (SAR)','User','Status Message',''];
-    const typeGrid=`<div class="ws-grid-tools ws-type-tools">
-      <button type="button" class="btn" data-ws-action="type" title="Add selected Transaction Type" ${done||batch.type||!configuredTypes.length?'disabled':''}><span aria-hidden="true">＋</span> New Type</button>
-      <button type="button" class="btn" data-ws-action="open-bank" id="wsOpenType" title="${entryName}" ${!batch.type?'disabled':''}>${entryLabel} →</button>
-      <button type="button" class="ws-tool-icon" data-ws-action="clear-type-filter" title="Clear column filters" aria-label="Clear column filters">↺</button>
-      <span class="ws-grid-count">${batch.type?'1 selected':'0 records'}</span>
-      </div><div class="ws-table-wrap ws-batch-grid"><table class="ws-table ws-type-table">
-      <thead><tr>${typeColumns.map(label=>'<th>'+label+'</th>').join('')}</tr>
-      <tr class="ws-filter-row">${typeColumns.map((label,index)=>'<th>'+(label?`<input type="search" data-type-filter="${index}" aria-label="Filter ${label}" placeholder="Filter">`:'')+'</th>').join('')}</tr></thead>
-      <tbody>${typeRows||'<tr><td class="ws-empty" colspan="8">'+(configuredTypes.length?'Choose a Transaction Category and Transaction Type above, then click New Type.':'No allowed Transaction Types for this category. Review Transaction Entry Defaults.')+'</td></tr>'}</tbody></table></div>`;
-    container.innerHTML = head('Transactions','tfgld1101m000','Financials / General Ledger / Journal Voucher Entry',
-      btn('+ New Batch','new')+btn('Save','save',false,done)+btn('Finalization','open-finalization')+btn('Finalize…','finalize',true,done||!batch.lines.length))
-      +help(!batch.type?'اختار Transaction Category ثم كود الحركة واضغط New Type. الكود والوصف جايين من إعدادات Transaction Types. التدريب بيدعم نوع حركة واحد لكل باتش.':purchaseBatch?'ده باتش تسجيل أو اعتماد فواتير مشتريات. راجع المستندات المرتبطة أسفل الجدول، ثم Finalize… لترحيل الباتش. ترحيل الفاتورة ما بيسجلش دفع للمورد.':'ده باتش Cash / Bank. افتح Transaction Entry لإدخال الدفعات أو التحصيلات. لو عايز ترحّل تسجيل فاتورة مشتريات اختار باتش Purchase Invoices من Financial Batches أسفل الصفحة.')
-      +errorBox + `<section class="ws-batch-head">
-        <div class="ws-batch-group"><h2>Financial Batch</h2><div class="ws-form">${headerFields}</div></div>
-        <div class="ws-batch-group"><h2>Batch Information</h2><div class="ws-form">${infoFields}</div></div>
-        </section>`
-      +panel('Transaction Types',typeGrid)
-      +(batch.type&&batch.lines.length?`<div class="ws-finalization-readiness ${issue?'ws-finalization-blocked':''}" role="status"><strong>${done?'Finalized Successfully':issue?'Not ready for finalization':'Ready for finalization'}</strong><span>${esc(done?'Run '+batch.finalizationRun+' · This batch is read-only.':issue||'Finalize… posts all documents in batch '+batch.id+'. Review the batch before continuing.')}</span></div>`:'')
-      +(purchaseBatch&&batch.lines.length?panel('Purchase Invoice Documents',table(['Invoice','Accounting Document','Stage','Invoice Status','Total (SAR)',''],batch.lines.map(line=>{const invoice=state.invoices.find(item=>item.id===line.invoice);return `<tr><td>${esc(line.invoice)}</td><td>${esc(invoice?.accountingDocument||'—')}</td><td>${line.approvalOnly?'Approval':'Registration'}</td><td>${esc(invoice?.registrationStatus||'Missing invoice')}</td><td class="numeric">${money(line.amount)}</td><td>${btn('View Invoice','review-invoice:'+line.invoice)}</td></tr>`;}).join(''))):'')
-      +`<details class="ws-batch-list ws-panel"><summary>Financial Batches (${finance().batches.length}) · Choose another batch</summary>${table(['Batch','Date','Transaction Type / Category','Reference / Invoice','Status','Total (SAR)',''],batchRows)}</details>`+workflowDialogs();
-    action(container, command => {
-      if(command==='continue-finalize'){const target=finance().batches.find(b=>b.id===$('wsFinalizeDevice').dataset.batch);const output=$('wsFinalizeOutput').value;$('wsFinalizeDevice').close();return commitBatch(target,output);}else if(command==='cancel-finalize')return $('wsFinalizeDevice').close();else if(command==='close-report')return $('wsAuditReport').close();else if (command==='new') {newBatch();refresh();}
-      else if (command==='save') {if(updateBatchHeader(batch)){save();refresh();showToast(batch.id+' saved.');}}
-      else if (command==='type') {
-        if(!updateBatchHeader(batch))return;
-        const code=$('wsNewTypeCode')?.value;
-        try{window.lnFinanceEngine.usableType(code,categoryName);}catch(cause){return error(cause.message);}
-        batch.type=category;batch.typeCode=code;save();refresh();showToast(code+' transaction type added.');
-      }
-      else if (command==='open-bank') {
-        if(done&&purchaseBatch){selectedInquiry=batch.lines.find(line=>line.invoice)?.invoice||'';renderInquiry();return go('inquiry');}
-        if(!done){if(!updateBatchHeader(batch))return;save();}openBank();
-      }
-      else if (command==='finalize') {if(updateBatchHeader(batch))finalizeBatch(batch);}
-      else if (command==='open-finalization') {openFinalization({batchId:batch.id});}
-      else if (command==='clear-type-filter') {
-        container.querySelectorAll('[data-type-filter]').forEach(input=>input.value='');
-        filterTypeGrid();
-      }
-      else if (command.startsWith('batch:')) {selectedBatch=command.slice(6);bankDraft=null;refresh();}
-      else if(command.startsWith('review-invoice:')){selectedInquiry=command.slice('review-invoice:'.length);renderInquiry();go('inquiry');}
-    });
-    function filterTypeGrid() {
-      const row=$('wsTypeRow');
-      if(!row)return;
-      const filters=Array.from(container.querySelectorAll('[data-type-filter]'));
-      const matched=filters.every(filter=>{
-        const cell=row.cells[Number(filter.dataset.typeFilter)];
-        const content=cell?.querySelector('select')?.value||cell?.querySelector('input')?.value||cell?.textContent||'';
-        return content.toLowerCase().includes(filter.value.trim().toLowerCase());
-      });
-      row.hidden=!matched;
-      $('wsOpenType').disabled=!matched||!$('wsTypeSelected').checked;
-      container.querySelector('.ws-type-tools .ws-grid-count').textContent=matched?($('wsTypeSelected').checked?'1 selected':'1 record'):'0 records';
+    const menu=(label,items)=>'<details class="ln-command-menu"><summary>'+label+'</summary><div>'+items+'</div></details>';
+    const command=(label,name,disabled=false)=>'<button type="button" data-ws-action="'+name+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+    const toolbar=grid=>'<div class="ln-toolbar '+(grid?'ln-grid-toolbar':'')+'">'+
+      (grid?'':transactionTool('Save and Close','save-close','save',done)+transactionTool('Save','save','save',done)+transactionTool('Undo','refresh','undo'))+
+      transactionTool(grid?'New Transaction Type':'New Batch',grid?'type':'new','new',grid&&(done||!!batch.type||transactionTypeDraft))+
+      transactionTool('Duplicate','unsupported','copy',true)+transactionTool('Delete','unsupported','remove',true)+transactionTool('Refresh','refresh','refresh')+transactionTool('Print','print','print')+transactionTool('Find','batch-lookup','find')+
+      '<span class="ln-toolbar-separator"></span>'+transactionTool('First batch','first','first',grid)+transactionTool('Previous batch','prev','prev',grid)+transactionTool('Next batch','next','next',grid)+transactionTool('Last batch','last','last',grid)+'<span class="ln-toolbar-separator"></span>'+
+      menu('Views',command('Refresh','refresh'))+menu('References',command('Financial Batches','batch-lookup')+command('Invoice Inquiry','invoice-inquiry',!purchaseBatch||!hasEntries))+
+      menu('Actions',command('Transaction Entry','open-bank',!batch.type))+
+      (grid?'':'<button type="button" class="ln-finalize" data-ws-action="finalize" '+(done||!batch.lines.length?'disabled':'')+'>Finalize&#8230;</button>')+'</div>';
+    const badge=(id,value)=>'<div class="ln-value-box"><span class="ln-state-pill">'+esc(value)+'</span><span aria-hidden="true">&#9662;</span><input id="'+id+'" type="hidden" value="'+esc(value)+'"></div>';
+    const headerFields=field('Transaction Entry Date',input('wsBatchDate',batch.date,'type="date" '+lock))+
+      field('Fiscal Year','<div class="ln-year">'+input('wsBatchYear',batch.date.slice(0,4),'readonly')+'<span>FY'+esc(batch.date.slice(2,4))+'</span></div>')+
+      field('Batch','<div class="ln-batch-lookup">'+input('wsBatchNumber',batch.id,'readonly')+transactionTool('Financial Batches','batch-lookup','lookup')+'</div>')+
+      field('Batch Reference',input('wsBatchReference',batch.reference,lock))+
+      field('Fiscal Period',periodPair('wsBatchPeriod',batch.date))+field('Reporting Period',periodPair('wsReportingPeriod',batch.date))+field('Tax Period',periodPair('wsTaxPeriod',batch.date));
+    const infoFields=field('Batch Status',badge('wsBatchStatus',batch.status))+
+      '<div class="ws-field ln-modifiable"><span></span><label><input type="checkbox" disabled '+(done?'':'checked')+'> Batch Modifiable</label></div>'+
+      field('User',input('wsBatchUser','practice.user','readonly'))+
+      field('Access','<div class="ln-access-box"><span class="ln-access-pill">'+esc(batch.access||'All Users')+'</span><span aria-hidden="true">&#9662;</span>'+select('wsBatchAccess',[['All Users','All Users'],['Current User','Current User']],batch.access||'All Users',lock)+'</div>')+
+      field('Finalization Run Number',input('wsBatchRun',batch.finalizationRun||'0','readonly'))+
+      field('Finalization Status',badge('wsFinalizeStatus',finalizationState(batch)))+
+      field('Finalization Date',input('wsFinalizationDate',batch.finalized||'','type="text" readonly'));
+    const displayType=!!batch.typeCode&&!canRepairType;
+    const codeCell=displayType?'<span>'+esc(batch.typeCode)+'</span>'+input('wsTypeCode',batch.typeCode,'type="hidden" aria-label="Transaction Type code" '+(typeLocked?'disabled':'')):
+      select('wsTypeCode',[['',''],...choices],batch.typeCode||'','class="ws-type-select" aria-label="Transaction Type code"');
+    const typeRows=batch.type||transactionTypeDraft?'<tr class="ws-row-selected" id="wsTypeRow">'+
+      '<td class="ln-row-selection"><input type="checkbox" id="wsTypeSelected" aria-label="Select transaction type">'+(batch.type?'<button type="button" class="ln-tool" title="Transaction Entry - '+entryName+'" aria-label="Transaction Entry - '+entryName+'" data-ws-action="open-bank">'+transactionIcon('entry')+'</button>':'')+'</td>'+
+      '<td class="ln-code-cell" '+(!typeLocked?'tabindex="0" aria-label="Transaction Type; double click or press Enter to edit"':'')+'>'+codeCell+'</td><td>'+esc(configuredType?.description||'')+'</td><td>'+(batch.type?'<span class="ln-state-pill" data-ln-state="'+esc(batch.status)+'">'+esc(batch.status)+'</span>':'')+'</td>'+
+      '<td>'+(profile().checksumsRequired&&!done?input('wsControlAmount',money(batch.controlAmount||0).replaceAll(',',''),'type="number" min="0" step="0.01" aria-label="Control Amount"'):'<span>'+money(batch.controlAmount||0)+'</span>'+input('wsControlAmount',money(batch.controlAmount||0).replaceAll(',',''),'type="hidden" disabled'))+'</td>'+
+      '<td>'+(batch.type?'practice.user':'')+'</td><td class="ws-type-message">'+esc(done?'Finalized Successfully':batch.type&&batch.lines.length?issue||'Ready to finalize (if no error in background)':issue&&hasEntries?issue:'')+'</td></tr>':'';
+    const columns=['','Transaction Type','','Status','Control Amount','User','Status Message'];
+    container.innerHTML='<h1 class="ln-screen-reader">Transactions</h1>'+toolbar(false)+errorBox+
+      '<section class="ws-batch-head"><div class="ws-batch-group"><h2>Financial Batch</h2><div class="ws-form">'+headerFields+'</div></div><div class="ws-batch-group"><h2>Batch Information</h2><div class="ws-form">'+infoFields+'</div></div></section>'+
+      '<section class="ln-transaction-section"><div class="ln-transaction-tab">Transaction Types</div>'+toolbar(true)+
+      '<div class="ws-table-wrap ws-batch-grid"><table class="ws-table ws-type-table"><thead><tr>'+columns.map((label,i)=>'<th '+(i===2?'aria-label="Description"':'')+'>'+(i===0?'<input type="checkbox" disabled aria-label="Select all transaction types">':i===1?'<span class="ln-required">*</span><u>'+label+'</u>':label)+'</th>').join('')+'</tr>'+
+      '<tr class="ws-filter-row">'+columns.map((label,i)=>'<th>'+(i?'<div class="ln-filter"><span aria-hidden="true">'+([3,4].includes(i)?'=':'[A]')+'</span><input type="search" data-type-filter="'+i+'" aria-label="Filter '+(label||'Description')+'"></div>':'')+'</th>').join('')+'</tr></thead><tbody>'+typeRows+'</tbody></table></div></section><footer class="ln-session-status"><span>tfgld1101m000</span><span>2000</span><span>en</span></footer>'+
+      '<dialog id="wsBatchLookup" class="ln-batch-dialog"><header><strong>Financial Batches</strong><span>tfgld1500m000</span><button type="button" data-ws-action="close-batches" aria-label="Close Financial Batches">&#215;</button></header><label class="ln-batch-filter"><input id="wsHideFinalizedBatches" type="checkbox" checked> Non-finalized batches only</label><div class="ln-batch-records"></div></dialog>'+workflowDialogs();
+    const showLookup=()=>{renderLookup();$('wsBatchLookup').showModal();};
+    function renderLookup(){
+      const records=finance().batches.filter(item=>!$('wsHideFinalizedBatches').checked||item.status!=='Finalized');
+      container.querySelector('.ln-batch-records').innerHTML='<table class="ws-table"><thead><tr>'+['Fiscal Year','Batch','Transaction Entry Date','Batch Reference','Batch Status','Finalization Run Number','Finalization Status','User','Access'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+records.map(item=>'<tr data-batch-id="'+esc(item.id)+'"><td>'+esc(item.date.slice(0,4))+'</td><td><button type="button" data-ws-action="batch:'+esc(item.id)+'">'+esc(item.id)+'</button></td><td>'+esc(item.date)+'</td><td>'+esc(item.reference)+'</td><td>'+esc(item.status)+'</td><td>'+esc(item.finalizationRun||'0')+'</td><td>'+esc(finalizationState(item))+'</td><td>practice.user</td><td>'+esc(item.access||'All Users')+'</td></tr>').join('')+'</tbody></table>';
+      container.querySelectorAll('[data-batch-id]').forEach(row=>row.ondblclick=()=>chooseBatch(row.dataset.batchId));
     }
-    container.querySelectorAll('[data-type-filter]').forEach(filter=>filter.addEventListener('input',filterTypeGrid));
-    if($('wsTypeSelected'))$('wsTypeSelected').addEventListener('change',()=>{
-      $('wsTypeRow').classList.toggle('ws-row-selected',$('wsTypeSelected').checked);
-      filterTypeGrid();
+    function chooseBatch(id){$('wsBatchLookup').close();selectedBatch=id;transactionTypeDraft=false;bankDraft=null;refresh();}
+    function reviewInvoice(){selectedInquiry=batch.lines.find(line=>line.invoice)?.invoice||'';renderInquiry();go('inquiry');}
+    action(container,command=>{
+      container.querySelectorAll('.ln-command-menu[open]').forEach(menu=>menu.open=false);
+      if(command==='continue-finalize'){const target=finance().batches.find(b=>b.id===$('wsFinalizeDevice').dataset.batch),output=$('wsFinalizeOutput').value;$('wsFinalizeDevice').close();return commitBatch(target,output);}
+      if(command==='cancel-finalize')return $('wsFinalizeDevice').close();if(command==='close-report')return $('wsAuditReport').close();
+      if(command==='close-batches')return $('wsBatchLookup').close();if(command==='batch-lookup')return showLookup();if(command.startsWith('batch:'))return chooseBatch(command.slice(6));
+      if(command==='new'){transactionTypeDraft=false;newBatch();return refresh();}
+      if(command==='refresh'){transactionTypeDraft=false;return refresh();}
+      if(command==='print')return window.print();
+      if(command==='save'||command==='save-close'){if(updateBatchHeader(batch)){save();if(command==='save-close'){$('tab-transactions').hidden=true;go('invoice');}else refresh();showToast(batch.id+' saved.');}return;}
+      if(command==='type'){transactionTypeDraft=true;return refresh();}
+      if(command==='invoice-inquiry')return reviewInvoice();
+      if(command==='open-bank'){
+        if(done&&purchaseBatch)return reviewInvoice();if(!done){if(!updateBatchHeader(batch))return;save();}return openBank();
+      }
+      if(command==='finalize'){if(updateBatchHeader(batch))finalizeBatch(batch);return;}
+      if(['first','prev','next','last'].includes(command)){
+        const records=finance().batches.filter(item=>item.status!=='Finalized'||item.id===batch.id),at=records.indexOf(batch);
+        const index=command==='first'?0:command==='last'?records.length-1:Math.max(0,Math.min(records.length-1,at+(command==='prev'?-1:1)));
+        selectedBatch=records[index].id;transactionTypeDraft=false;refresh();
+      }
     });
-    $('wsTranType').onchange=e=>{
-      if(done||hasEntries){refresh();return error('Create a new batch to change the transaction category after entry.');}
-      newTransactionCategory=e.target.value;
-      if(batch.type){batch.type=newTransactionCategory;batch.typeCode=window.lnFinanceUI.allowedTypes(batch.type==='PurchaseInvoice'?'Purchase Invoices':'Cash')[0]?.code||'';batch.manualNumber='';save();}
-      bankDraft=null;refresh();
+    $('wsHideFinalizedBatches').onchange=renderLookup;
+    container.querySelectorAll('[data-type-filter]').forEach(filter=>filter.oninput=()=>{
+      const row=$('wsTypeRow');if(!row)return;
+      row.hidden=!Array.from(container.querySelectorAll('[data-type-filter]')).every(control=>{
+        const cell=row.cells[Number(control.dataset.typeFilter)],value=cell.querySelector('input,select')?.value||cell.textContent;
+        return value.toLowerCase().includes(control.value.trim().toLowerCase());
+      });
+    });
+    const changeType=event=>{
+      if(typeLocked){refresh();return error('The transaction type of an entered batch cannot be changed. Create a new batch.');}
+      const type=window.lnFinanceEngine.data().types.find(item=>item.code===event.target.value),category=type?.category;
+      if(!['Cash','Purchase Invoices'].includes(category)){refresh();return error('Select an allowed Cash or Purchase Invoices transaction type.');}
+      if(hasEntries&&category!==(purchaseBatch?'Purchase Invoices':'Cash')){refresh();return error('Create a new batch to change the transaction category after entry.');}
+      try{window.lnFinanceEngine.usableType(type.code,category);}catch(cause){refresh();return error(cause.message);}
+      const conflict=batchCodeIssue(batch,type.code);if(conflict){refresh();return error(conflict);}
+      // Commit the header without interpreting a new category under the old type.
+      const date=$('wsBatchDate').value;if(dateIssue(date))return error(dateIssue(date));
+      batch.date=date;batch.reference=$('wsBatchReference').value.trim();batch.access=$('wsBatchAccess').value;
+      batch.type=category==='Purchase Invoices'?'PurchaseInvoice':'Cash';batch.typeCode=type.code;transactionTypeDraft=false;save();refresh();
     };
-    if($('wsTypeCode'))$('wsTypeCode').onchange=e=>{
-      if(done||hasEntries&&batch.typeCode&&!canRepairType){refresh();return error('The transaction type of an entered batch cannot be changed. Create a new batch.');}
-      try{window.lnFinanceEngine.usableType(e.target.value,categoryName);}catch(cause){refresh();return error(cause.message);}
-      const conflict=batchCodeIssue(batch,e.target.value);if(conflict){refresh();return error(conflict);}
-      batch.typeCode=e.target.value;save();refresh();
+    if($('wsTypeCode'))$('wsTypeCode').onchange=changeType;
+    const editType=()=>{
+      if(typeLocked)return;
+      const cell=container.querySelector('.ln-code-cell');
+      if(!cell||cell.querySelector('select'))return;
+      cell.innerHTML=select('wsTypeCode',[['',''],...choices],batch.typeCode||'','aria-label="Transaction Type code"');
+      $('wsTypeCode').onchange=changeType;$('wsTypeCode').focus();
     };
-    $('wsBatchDate').onchange = event => {
+    const codeCellElement=container.querySelector('.ln-code-cell');
+    if(codeCellElement){codeCellElement.ondblclick=editType;codeCellElement.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();editType();}};}
+    $('wsBatchAccess').onchange=event=>{container.querySelector('.ln-access-pill').textContent=event.target.value;};
+    $('wsBatchDate').onchange=event=>{
       if(!event.target.value)return;
       $('wsBatchYear').value=event.target.value.slice(0,4);
-      $('wsBatchPeriod').value=event.target.value.slice(5,7);
-      $('wsReportingPeriod').value=event.target.value.slice(5,7); $('wsReportingPeriodYear').value=event.target.value.slice(0,4); $('wsBatchPeriodYear').value=event.target.value.slice(0,4);
-      $('wsTaxPeriod').value=event.target.value.slice(5,7); $('wsTaxPeriodYear').value=event.target.value.slice(0,4);
+      for(const id of ['wsBatchPeriod','wsReportingPeriod','wsTaxPeriod']){$(id).value=event.target.value.slice(5,7);$(id+'Year').value=event.target.value.slice(0,4);}
     };
   }
   function isInbound(type) {return ['receipt','advanceReceipt','unallocatedReceipt'].includes(type);}

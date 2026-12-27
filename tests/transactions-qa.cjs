@@ -75,12 +75,13 @@ async function main() {
       const page = () => document.querySelector('main > section:not([hidden])');
       const click = selector => {const element=page().querySelector(selector); if(!element||element.disabled)throw Error('Unavailable '+selector);element.click();};
       const set = (selector,value) => {const element=page().querySelector(selector);if(!element)throw Error('Missing '+selector);if(element.type==='checkbox')element.checked=value;else element.value=value;element.dispatchEvent(new Event('change',{bubbles:true}));};
-      const action = name => click('[data-ws-action='+JSON.stringify(name)+']');
+      const action = name => {if(name.startsWith('batch:')){click('[data-ws-action="batch-lookup"]');const filter=page().querySelector('#wsHideFinalizedBatches');filter.checked=false;filter.dispatchEvent(new Event('change',{bubbles:true}));}click('[data-ws-action='+JSON.stringify(name)+']');};
       return (${expression})();
     })()`);
   }
   async function shot(name) {
     if (!output) return;
+    for(let i=0;i<70&&await evaluate('!document.getElementById("toast").classList.contains("hidden")');i++)await sleep(100);
     await sleep(80);
     const capture = await cdp('Page.captureScreenshot', {format: 'png'});
     fs.writeFileSync(path.join(path.resolve(output), name + '.png'), Buffer.from(capture.data, 'base64'));
@@ -92,24 +93,29 @@ async function main() {
   assert(await evaluate('typeof workspace!=="undefined"&&!!window.lnFinanceEngine&&!!window.lnWorkflow'),'Application did not initialize');
   await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
   const row=()=>evaluate(`(()=>{const r=document.querySelector('#page-transactions #wsTypeRow');return r?{code:r.querySelector('#wsTypeCode').value,description:r.cells[2].textContent,status:r.cells[3].textContent,message:r.cells[6].textContent,title:r.querySelector('[data-ws-action="open-bank"]').title}:null;})()`);
-  const message=()=>evaluate('document.querySelector("#page-transactions .ws-finalization-readiness")?.textContent||""');
+  const message=()=>evaluate('document.querySelector("#page-transactions .ws-type-message")?.textContent||""');
   const showBatch=id=>ui('()=>{workspace.go("transactions");action('+JSON.stringify('batch:'+id)+');}');
   const snapshot=()=>evaluate('JSON.stringify({batches:state.workspace.finance.batches,invoices:state.invoices,payments:state.payments,receipts:state.receivables.receipts,journals:lnFinanceEngine.data().journals})');
 
   await evaluate('workspace.go("transactions")');
   assert.equal(await row(),null,'new batch has no invented transaction type row');
-  assert.equal(await evaluate('document.getElementById("wsTranType").value'),'Cash');
+  assert.equal(await evaluate('!!document.getElementById("wsTranType")||!!document.getElementById("wsManualDocumentNumber")'),false,'reference header excludes category and manual numbering');
+  assert.equal(await evaluate('document.querySelectorAll("#page-transactions .ws-batch-group .ws-field").length'),14,'reference has seven rows in each header group');
+  assert.equal(await evaluate('!!document.querySelector("#page-transactions .ws-batch-list, #page-transactions .ws-finalization-readiness, #page-transactions .ws-help-disclosure")'),false,'custom additions absent');
   const cashCode=await evaluate('lnFinanceUI.allowedTypes("Cash")[0].code');
   const purchaseCode=await evaluate('lnFinanceUI.allowedTypes("Purchase Invoices")[0].code');
   await shot('00-new-batch-1440');
-  await ui('()=>{set("#wsTranType","PurchaseInvoice");action("type");}');
-  assert.equal((await row()).code,purchaseCode,'New Type uses selected category configured code');
+  await ui('()=>{action("type");set("#wsTypeCode",'+JSON.stringify(purchaseCode)+');}');
+  assert.equal((await row()).code,purchaseCode,'New Type derives category from configured code');
   assert.equal((await row()).description,await evaluate('lnFinanceEngine.data().types.find(t=>t.code==='+JSON.stringify(purchaseCode)+').description'));
   assert.match((await row()).title,/Purchase Invoice Entry/);
   assert.doesNotMatch((await row()).title,/Bank/);
-  await ui('()=>set("#wsTranType","Cash")');
-  assert.equal((await row()).code,cashCode,'empty category change synchronizes code');
-  await ui('()=>set("#wsTranType","PurchaseInvoice")');
+  await ui('()=>{document.querySelector("#page-transactions .ln-code-cell").dispatchEvent(new MouseEvent("dblclick",{bubbles:true}));set("#wsTypeCode",'+JSON.stringify(cashCode)+');}');
+  assert.equal((await row()).code,cashCode,'empty type editing derives Cash category');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});
+  await shot('00b-cash-free-1920');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+  await ui('()=>{document.querySelector("#page-transactions .ln-code-cell").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));set("#wsTypeCode",'+JSON.stringify(purchaseCode)+');}');
   assert.equal((await row()).code,purchaseCode);
   await ui('()=>action("open-bank")');
   assert.equal(await evaluate('workspace.active()'),'invoice');
@@ -118,9 +124,12 @@ async function main() {
   assert.equal(invoice.external,'TRANSACTIONS-COST');
   await showBatch(invoice.registrationBatchId);
   assert.equal((await row()).code,invoice.typeCode);
-  assert.equal((await row()).message,'Ready for finalization');
-  assert.equal(await evaluate('document.getElementById("wsTranType").disabled&&document.getElementById("wsTypeCode").disabled'),true,'entered category and code are locked');
-  assert.equal(await evaluate('Array.from(document.querySelectorAll("#page-transactions [data-ws-action]")).some(button=>button.dataset.wsAction==='+JSON.stringify('review-invoice:'+invoice.id)+')'),true,'exact linked invoice visible');
+  assert.equal((await row()).message,'Ready to finalize (if no error in background)');
+  assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),true,'entered configured code is locked');
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("#page-transactions h2")).some(node=>node.textContent.includes("Purchase Invoice Documents"))'),false,'no invented document table');
+  await ui('()=>action("invoice-inquiry")');
+  assert.equal(await evaluate('workspace.active()'),'inquiry','References offers invoice inquiry');
+  await showBatch(invoice.registrationBatchId);
   const beforeBrowse=await snapshot();
   await evaluate('workspace.refresh()');
   assert.equal(await snapshot(),beforeBrowse,'browsing existing batch preserves finance data');
@@ -136,7 +145,11 @@ async function main() {
   assert.equal((await row()).code,cashCode);
   assert.equal((await row()).description,await evaluate('lnFinanceEngine.data().types.find(t=>t.code==='+JSON.stringify(cashCode)+').description'));
   assert.match((await row()).title,/Bank Transactions/);
-  assert.equal(await evaluate('document.querySelector("#page-transactions .ws-batch-list").textContent.includes("Purchase Invoices")'),true,'batch chooser disambiguates existing invoice batches');
+  await ui('()=>action("batch-lookup")');
+  assert.equal(await evaluate('document.getElementById("wsBatchLookup").open'),true,'separate Financial Batches lookup opens');
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("#wsBatchLookup th")).some(cell=>/Invoice|Total/.test(cell.textContent))'),false,'lookup uses batch fields instead of invented invoice totals');
+  await shot('03b-financial-batches-1920');
+  await ui('()=>action("close-batches")');
   await shot('03-cash-ready-1920');
   await ui('()=>action("open-bank")');
   assert.equal(await evaluate('workspace.active()'),'batch-bank');
@@ -148,7 +161,7 @@ async function main() {
   assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),false);
   assert.match(await message(),/Select and save.*Transaction Type/);
   await ui('()=>set("#wsTypeCode",'+JSON.stringify(cashCode)+')');
-  assert.equal((await row()).message,'Ready for finalization');
+  assert.equal((await row()).message,'Ready to finalize (if no error in background)');
 
   await showBatch(invoice.registrationBatchId);
   await evaluate('(()=>{const original=lnFinanceEngine.data().types.find(t=>t.code===state.invoices.at(-1).typeCode);lnFinanceEngine.saveType({...original,code:"PX1",description:"Alternative purchase type"});lnFinanceEngine.data().defaults[0].typeCodes.push("PX1");delete state.workspace.finance.batches.find(b=>b.id===state.invoices.at(-1).registrationBatchId).typeCode;workspace.refresh();})()');
@@ -161,13 +174,13 @@ async function main() {
   assert.match(await message(),/original code/);
   assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),false,'unambiguous original code can repair an existing stale code');
   await ui('()=>set("#wsTypeCode",'+JSON.stringify(invoice.typeCode)+')');
-  assert.equal((await row()).message,'Ready for finalization');
+  assert.equal((await row()).message,'Ready to finalize (if no error in background)');
   const stable=await snapshot();
-  await ui('()=>set("#wsTranType","Cash")');
+  await ui('()=>set("#wsTypeCode",'+JSON.stringify(cashCode)+')');
   assert.equal(await snapshot(),stable,'programmatic change on locked category cannot rewrite populated batch');
   assert.equal((await row()).code,invoice.typeCode);
   await evaluate('state.workspace.finance.profile.closedPeriods=[today().slice(0,7)];workspace.refresh()');
-  assert.match(await message(),/Not ready.*closed/i);
+  assert.match(await message(),/closed/i);
   assert.doesNotMatch((await row()).message,/Ready for finalization/);
   await shot('04-period-blocked-1920');
   await evaluate('state.workspace.finance.profile.closedPeriods=[];state.invoices.at(-1).lines[0].amount-=100;workspace.refresh()');
@@ -177,7 +190,7 @@ async function main() {
   await evaluate('lnFinanceEngine.data().journals.push(qaJournal);delete window.qaJournal;state.workspace.finance.profile.checksumsRequired=true;workspace.refresh()');
   assert.match(await message(),/Control amount/);
   await ui('()=>{set("#wsControlAmount","5750");action("save");}');
-  assert.equal((await row()).message,'Ready for finalization');
+  assert.equal((await row()).message,'Ready to finalize (if no error in background)');
   await evaluate('window.qaAllowed=lnFinanceEngine.data().defaults[0].typeCodes.slice();lnFinanceEngine.data().defaults[0].typeCodes=qaAllowed.filter(code=>code!==state.invoices.at(-1).typeCode);workspace.refresh()');
   assert.match(await message(),/not authorize/i);
   assert.equal((await row()).code,invoice.typeCode,'historical code remains visible after defaults change');
@@ -193,7 +206,7 @@ async function main() {
   assert.equal(await evaluate('JSON.stringify({payments:state.payments,receipts:state.receivables.receipts,assignments:state.assignments,outstanding:balance(state.invoices.at(-1)),bankJournals:lnFinanceEngine.data().journals.filter(j=>j.sourceKind==="Bank Transaction")})'),settlementBefore,'invoice finalization creates no payment or bank movement');
   assert.equal(await evaluate('document.getElementById("wsFinalizeStatus").value'),'Finalized Successfully');
   assert.equal(await evaluate('document.querySelector("#page-transactions [data-ws-action=finalize]").disabled'),true);
-  assert.equal(await evaluate('document.getElementById("wsManualDocumentNumber").disabled'),true);
+  assert.equal(await evaluate('document.getElementById("wsManualDocumentNumber")'),null);
   await shot('05-purchase-finalized-1920');
   await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
   await shot('06-purchase-finalized-1440');
@@ -204,7 +217,7 @@ async function main() {
   await cdp('Page.reload',{ignoreCache:true});await sleep(250);
   assert.equal(await evaluate('state.invoices.find(i=>i.id==='+JSON.stringify(invoice.id)+').registrationFinalized'),true);
   assert.equal(errors.length,0,JSON.stringify(errors));
-  console.log('PASS Transactions: configured code/description; safe category switching; contextual Cash/Purchase entry; batch chooser; legacy code recovery; readonly entered types; canonical closed-period/balance/journal/checksum/authorization readiness; direct invoice finalization without bank/payment changes; finalized review and reload.');
+  console.log('PASS Transactions: configured code/description; code-derived category switching; native header/grid structure; contextual Cash/Purchase entry; batch chooser; legacy code recovery; readonly entered types; canonical closed-period/balance/journal/checksum/authorization readiness; direct invoice finalization without bank/payment changes; finalized review and reload.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
   socket?.close();browser.kill();await sleep(250);
