@@ -121,14 +121,24 @@ async function main() {
     await command('save-exit');assert.equal(await active(),'transactions');
   }
   await cdp('Runtime.enable');await cdp('Page.enable');
-  const readyExpression='typeof workspace!=="undefined"&&typeof workspace.active==="function"&&!!window.lnWorkflow&&!!window.lnFinanceEngine&&(()=>{const nav=document.querySelector("[data-ws-nav=transactions]");return !!nav&&!nav.disabled&&nav.getClientRects().length>0;})()';
-  const readyDeadline=Date.now()+45000;
-  let ready=false;
-  while(Date.now()<readyDeadline){
-    if(await evaluate(readyExpression)){ready=true;break;}
-    await sleep(100);
+  const readyExpression='document.readyState==="complete"&&typeof workspace!=="undefined"&&typeof workspace.active==="function"&&!!window.lnWorkflow&&!!window.lnFinanceEngine&&(()=>{const nav=document.querySelector("[data-ws-nav=transactions]");return !!nav&&!nav.disabled&&nav.getClientRects().length>0;})()';
+  async function waitForReady(previousOrigin){
+    const readyDeadline=Date.now()+45000;
+    while(Date.now()<readyDeadline){
+      try {
+        const fresh=previousOrigin===undefined?'true':'performance.timeOrigin!=='+previousOrigin;
+        if(await evaluate('('+readyExpression+')&&('+fresh+')')){
+          await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+          return;
+        }
+      } catch(error) {
+        if(!/context|navigat/i.test(error.message))throw error;
+      }
+      await sleep(100);
+    }
+    assert.fail('Application did not initialize with visible Transactions navigation within 45 seconds');
   }
-  assert(ready,'Application did not initialize with visible Transactions navigation within 45 seconds');
+  await waitForReady();
   await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
   await nav('transactions');
   await shot('00-empty-batch-visible-entry');
@@ -187,7 +197,8 @@ async function main() {
   assert.equal(await evaluate('document.getElementById("inquiryPaid").textContent'),'4,600.00');assert.equal(await evaluate('document.getElementById("inquiryOutstanding").textContent'),'0.00');
   await mouse('[data-inquiry-tab="0"]');await shot('02-inquiry-paid');
   const before=await evaluate('JSON.stringify({payments:state.payments,journals:lnFinanceEngine.data().journals})');
-  await cdp('Page.reload');await sleep(350);
+  const previousOrigin=await evaluate('performance.timeOrigin');
+  await cdp('Page.reload');await waitForReady(previousOrigin);
   await inquiry({'Payment Status':'Paid','Settled Amount':'4,600.00','Outstanding Balance':'0.00'});
   assert.equal(await evaluate('JSON.stringify({payments:state.payments,journals:lnFinanceEngine.data().journals})'),before);
   assert.equal(await evaluate('document.querySelectorAll("#inquirySettlementBody [data-settlement-status=Finalized]").length'),2);
