@@ -743,3 +743,28 @@ body.ws-ready [hidden] {display:none !important}
 #page-transactions .ws-batch-grid {min-height:0;flex:1}
 
 #page-transactions button,#page-transactions input,#page-transactions select,#page-transactions summary,#page-transactions table {font-family:Arial,sans-serif}
+
+/* Native document navigation in Purchase Invoice Entry. */
+#page-invoice .ln-entry-navigation{display:flex;align-items:center;gap:2px;padding:0 5px;border-right:1px solid #d4dddd}
+#page-invoice .ln-entry-icon,#page-invoice .ln-entry-lookup{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;min-height:27px;padding:4px;background:transparent;color:#555e61;border:0;border-radius:2px;cursor:pointer}
+#page-invoice .ln-entry-icon svg,#page-invoice .ln-entry-lookup svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#page-invoice .ln-entry-icon:disabled,#page-invoice .ln-entry-lookup:disabled{color:#b9bec0;cursor:default;opacity:1}
+#page-invoice .ln-entry-icon:hover:not(:disabled),#page-invoice .ln-entry-lookup:hover:not(:disabled){background:#e5e9eb}
+#page-invoice .ln-entry-icon:focus-visible,#page-invoice .ln-entry-lookup:focus-visible{outline:2px solid #267aa7;outline-offset:1px}
+#page-invoice .ln-entry-document-control{display:flex;position:relative;align-items:center;min-width:0}
+#page-invoice .ln-entry-document-control input{padding-right:25px}
+#page-invoice .ln-entry-document-control .ln-entry-lookup{position:absolute;right:0;width:24px;height:23px;min-height:23px;padding:3px}
+#page-invoice .ln-entry-accounting{grid-column:2;font-size:10px;color:#53616a;line-height:1.2;white-space:nowrap}
+#page-invoice .ln-entry-accounting:empty{display:none}
+#page-invoice[data-entry-mode=saved] #invoiceForm input:disabled,#page-invoice[data-entry-mode=saved] #invoiceForm select:disabled,#page-invoice[data-entry-mode=saved] #invoiceForm textarea:disabled{color:#34444b;opacity:1;-webkit-text-fill-color:#34444b;background:#ededed}
+#page-invoice .ln-entry-document-dialog{width:min(1080px,90vw);max-width:none;padding:0;border:1px solid #8d989d;border-radius:2px;font:12px Arial,sans-serif;color:#30424b}
+#page-invoice .ln-entry-document-dialog::backdrop{background:#0003}
+#page-invoice .ln-entry-document-dialog>header{display:flex;align-items:center;gap:18px;padding:10px 12px;background:#f3f5f6;border-bottom:1px solid #c4cccf}
+#page-invoice .ln-entry-document-dialog>header span{margin-left:auto;font-size:11px}
+#page-invoice .ln-entry-document-dialog>header button{background:transparent;border:0;font-size:20px;color:#34444b;cursor:pointer}
+#page-invoice .ln-entry-document-search{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px}
+#page-invoice .ln-entry-document-search label{display:flex;align-items:center;gap:7px}
+#page-invoice .ln-entry-document-search input{height:25px;min-height:25px;min-width:260px}
+#page-invoice .ln-entry-document-dialog .table-wrap{margin:0 12px 12px;min-height:220px}
+#page-invoice .ln-entry-document-dialog tr[data-entry-document]:hover,#page-invoice .ln-entry-document-dialog tr[data-entry-document]:focus-visible{background:#e3effc;outline:0}
+#page-invoice .ln-entry-document-id{display:block;font-size:10px;color:#596c76;padding:1px 8px}

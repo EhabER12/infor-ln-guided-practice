@@ -34,7 +34,7 @@
   .receipt-balance-invalid{color:var(--red)}
   @media(max-width:460px){.bank-mode{padding:6px 9px}.receipt-controls .field{max-width:none}}
 </style>
-<link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="workspace.css?v=20261227-invoice-documents">
 </head>
 <body>
 <header class="app-bar">
@@ -113,6 +113,7 @@
       <section class="panel"><header class="panel-title">Invoice summary</header><div class="summary-section"><span class="summary-caption">Document</span><div class="summary-doc" id="summaryDoc">–</div><div class="summary-list"><div class="item"><span>Net amount</span><strong id="summaryNet">0.00</strong></div><div class="item"><span>Tax amount</span><strong id="summaryTax">0.00</strong></div><div class="item"><span id="enteredLabel">Entered transactions</span><strong id="summaryEntered">0.00</strong></div><div class="item"><span>Amount unassigned</span><strong id="summaryUnassigned">0.00</strong></div></div><div class="summary-total">Total invoice <strong id="summaryTotal">0.00</strong></div></div><footer class="footer-note">All amounts shown in SAR.</footer></section>
       <section class="panel"><header class="panel-title">Next step</header><div class="section"><p style="margin:0;color:var(--muted);font-size:12px">After posting an invoice, record its full or partial settlement in Bank Transactions.</p><button class="btn" type="button" data-goto="bank" style="margin-top:12px;width:100%">Open Bank Transactions →</button></div></section>
     </aside></div></form>
+    <dialog id="purchaseDocumentLookup" class="ln-entry-document-dialog" aria-labelledby="purchaseDocumentLookupTitle"><header><strong id="purchaseDocumentLookupTitle">Purchase-Invoice Details</strong><span>tfacp2500m000</span><button id="closePurchaseDocumentLookup" type="button" aria-label="Close purchase invoice lookup">×</button></header><div class="ln-entry-document-search"><span>Batch <strong id="purchaseDocumentLookupContext"></strong></span><label>Find <input id="purchaseDocumentSearch" type="search" autocomplete="off" aria-label="Find purchase invoice document"></label></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Transaction Type</th><th>Document</th><th>Invoice Type</th><th>Invoice-from Business Partner</th></tr></thead><tbody id="purchaseDocumentLookupBody"></tbody></table></div></dialog>
   </section>
   <section id="page-bank" role="tabpanel" aria-labelledby="tab-bank" data-bank-mode="payments" hidden>
     <div class="page-head"><div><div class="crumb">Cash Management / Entry</div><h1>Bank Transactions</h1><span class="session">tfcmg2500m000 · Transactions tfgld1101m000</span></div><div class="toolbar"><button class="btn supplier-bank-action" id="newPayment" type="button"><span class="symbol">+</span> New payment</button><button class="btn primary supplier-bank-action" type="submit" form="paymentForm">Open Bank Transaction</button><button class="btn receipt-bank-action" id="newCustomerReceipt" type="button"><span class="symbol">+</span> New receipt</button><button class="btn primary receipt-bank-action" type="submit" form="customerReceiptForm">Open Bank Transaction</button></div></div>
@@ -419,19 +420,21 @@ function renderOrder(){
   }
 }
 function addLine(line={}){
+  if(purchaseEntry.invoiceId)return;
   const row=document.createElement('tr');
   row.innerHTML='<td class="line-number"></td><td><input class="grid-input line-reference" aria-label="Transaction reference" maxlength="100" placeholder="Description"></td><td><select class="grid-input line-account" aria-label="Ledger account">'+options(accounts.map(a=>({value:a,label:a})),'Select account')+'</select></td><td><input class="grid-input line-enterprise" aria-label="Enterprise Unit" value="EU2000" readonly></td><td><select class="grid-input line-dimension" aria-label="Cost center">'+options([...dimensions,...(window.lnProjects?.active()||[]).filter(p=>!['PRJ-001','PRJ-002','OPS'].includes(p.id)).map(p=>p.id+' - '+p.name)].map(d=>({value:d,label:d})),'Choose center')+'</select></td><td><input class="grid-input line-product" aria-label="Product Line" maxlength="35"></td><td><input class="grid-input line-business" aria-label="Line of Business" maxlength="35"></td><td><input type="number" step="0.01" min="0.01" class="grid-input line-amount" aria-label="Line debit amount" placeholder="0.00"></td><td><button type="button" class="remove" aria-label="Remove expense line">&#215;</button></td>';
   row.querySelector('.line-account').value=line.account||'';row.querySelector('.line-dimension').value=line.dimension||'';
   row.querySelector('.line-product').value=line.productLine||'';row.querySelector('.line-business').value=line.lineOfBusiness||'';
   row.querySelector('.line-reference').value=line.reference||'';row.querySelector('.line-amount').value=line.amount?decimal(line.amount):'';
-  row.querySelector('.remove').addEventListener('click',()=>{row.remove();if(!$('lineBody').children.length)addLine();numberLines();updateInvoiceTotals();});
+  row.querySelector('.remove').addEventListener('click',()=>{if(purchaseEntry.invoiceId)return;row.remove();if(!$('lineBody').children.length)addLine();numberLines();updateInvoiceTotals();});
   $('lineBody').append(row);numberLines();updateInvoiceTotals();
 }
 function numberLines(){[...$('lineBody').children].forEach((row,i)=>row.querySelector('.line-number').textContent=(i+1)*10);}
 function readLines(){return [...$('lineBody').children].map(row=>({account:row.querySelector('.line-account').value,dimension:row.querySelector('.line-dimension').value,reference:row.querySelector('.line-reference').value.trim(),enterpriseUnit:'EU2000',productLine:row.querySelector('.line-product').value.trim(),lineOfBusiness:row.querySelector('.line-business').value.trim(),amount:cents(row.querySelector('.line-amount').value)}));}
 function updateInvoiceTotals(){
-  const net=cents($('netAmount').value),tax=Math.round(net*Number($('taxCode').value)/100),gross=net+tax,isCost=$('invoiceType').value==='cost';
-  const entered=isCost?readLines().reduce((sum,l)=>sum+l.amount,0):matched?.amount||0,unassigned=net-entered;
+  const saved=purchaseEntry.invoiceId?state.invoices.find(invoice=>invoice.id===purchaseEntry.invoiceId):null;
+  const net=saved?.net??cents($('netAmount').value),tax=saved?.tax??Math.round(net*Number($('taxCode').value)/100),gross=saved?.total??net+tax,isCost=$('invoiceType').value==='cost';
+  const entered=isCost?(saved?.lines||readLines()).reduce((sum,l)=>sum+l.amount,0):saved?.net??matched?.amount??0,unassigned=net-entered;
   $('apAmountHC').value=money(net)+' SAR';$('apTaxAmount').value=money(tax)+' SAR';$('apTaxAmountHC').value=money(tax)+' SAR';
   $('apUnassigned').value=money(unassigned)+' SAR';$('apTotalSummary').value=money(gross)+' SAR';$('apAssignedSummary').value=money(entered)+' SAR';
   const bp=state.suppliers.find(s=>s.code===$('invoiceSupplier').value);
@@ -457,15 +460,103 @@ document.querySelectorAll('[data-ap-header-tab]').forEach(button=>button.addEven
   updateInvoiceTotals();
 }));
 function updateDueDate(){const supplier=state.suppliers.find(s=>s.code===$('invoiceSupplier').value);if($('invoiceDate').value)$('dueDate').value=datePlus($('invoiceDate').value,supplier?.terms??30);}
-function newInvoice(supplier=''){
+const purchaseEntry={invoiceId:'',batchId:''};
+let purchaseEntryReady=false,purchaseEntryRendering=false;
+let purchaseEntryRestore=null;
+try{purchaseEntryRestore=JSON.parse(sessionStorage.getItem('lnPurchaseEntry.v1')||'null');}catch{}
+function rememberPurchaseEntry(){if(purchaseEntryReady)sessionStorage.setItem('lnPurchaseEntry.v1',JSON.stringify(purchaseEntry));}
+function purchaseEntryRecords(){
+  const batch=state.workspace?.finance?.batches?.find(item=>item.id===purchaseEntry.batchId&&item.type==='PurchaseInvoice');
+  if(!batch)return[];
+  const ids=new Set(batch.lines.map(line=>line.invoice));
+  return state.invoices.filter(invoice=>ids.has(invoice.id)&&(invoice.registrationBatchId===batch.id||invoice.approvalBatchId===batch.id));
+}
+function setPurchaseEntryReadonly(readonly){
+  const controls=[...$('invoiceForm').querySelectorAll('input,select,textarea,button'),...document.querySelectorAll('button[form="invoiceForm"]')];
+  for(const control of controls){
+    if(control.matches('[data-ap-header-tab],[data-purchase-line-tab],[data-entry-navigation]')||control.closest('#recentInvoiceBody'))continue;
+    if(readonly){if(!('entryDisabled' in control.dataset))control.dataset.entryDisabled=String(control.disabled);control.disabled=true;}
+    else if('entryDisabled' in control.dataset){control.disabled=control.dataset.entryDisabled==='true';delete control.dataset.entryDisabled;}
+  }
+  $('page-invoice').dataset.entryMode=readonly?'saved':'new';
+}
+function ensurePurchaseOption(id,value,label=value){
+  const control=$(id);if(value&&!Array.from(control.options).some(option=>option.value===value))control.add(new Option(label,value));
+  control.value=value||'';
+}
+function updatePurchaseEntryNavigation(){
+  const records=purchaseEntryRecords(),at=records.findIndex(invoice=>invoice.id===purchaseEntry.invoiceId);
+  document.querySelectorAll('[data-entry-navigation]').forEach(button=>{
+    const command=button.dataset.entryNavigation;
+    button.disabled=command==='find'?!records.length:['first','previous'].includes(command)?at<=0:['next','last'].includes(command)?at<0||at===records.length-1:false;
+  });
+}
+function showSavedPurchaseInvoice(invoiceId,batchId,{navigate=true}={}){
+  const invoice=state.invoices.find(item=>item.id===invoiceId);
+  const batch=state.workspace?.finance?.batches?.find(item=>item.id===batchId&&item.type==='PurchaseInvoice');
+  if(!invoice||!batch||!batch.lines.some(line=>line.invoice===invoice.id)||(invoice.registrationBatchId!==batch.id&&invoice.approvalBatchId!==batch.id)){
+    setError('invoiceError','The saved invoice is not linked to this financial batch.');return false;
+  }
+  purchaseEntryRendering=true;setPurchaseEntryReadonly(false);purchaseEntry.invoiceId='';purchaseEntry.batchId=batch.id;
+  $('invoiceForm').reset();$('invoiceType').value=invoice.type;ensurePurchaseOption('invoiceSupplier',invoice.supplier,invoice.supplier+' — '+supplierName(invoice.supplier));
+  invoiceTypeChanged();
+  ensurePurchaseOption('apTransactionType',invoice.typeCode||batch.typeCode,invoice.typeCode||batch.typeCode);
+  const values={invoiceDocument:invoice.id,supplierInvoice:invoice.external,invoiceReference:invoice.reference,invoiceDate:invoice.date,dueDate:invoice.due,netAmount:decimal(invoice.net),taxCode:String(invoice.taxRate),apManualDocumentNumber:invoice.manualNumber||'',apHoldReason:invoice.holdReason||'',apInvoiceText:invoice.text||'',apPaymentMethod:invoice.method||invoice.paymentMethod||'Bank transfer',apPackingSlip:invoice.packingSlip||'',apLoad:invoice.load||'',apShipment:invoice.shipment||'',apFreightCluster:invoice.freightCluster||''};
+  for(const[id,value]of Object.entries(values))$(id).value=value??'';
+  $('summaryDoc').textContent=invoice.id;$('lineBody').replaceChildren();
+  for(const line of invoice.type==='cost'?invoice.lines:[]){addLine(line);const row=$('lineBody').lastElementChild;for(const[selector,value]of [['.line-account',line.account],['.line-dimension',line.dimension]]){const control=row.querySelector(selector);if(value&&!Array.from(control.options).some(option=>option.value===value))control.add(new Option(value,value));control.value=value||'';}row.querySelector('.line-enterprise').value=line.enterpriseUnit||'EU2000';}
+  if(invoice.type!=='cost'){
+    const source=state.orders.find(order=>order.id===invoice.poId);ensurePurchaseOption('purchaseOrder',invoice.poId,invoice.poId+(source?' — '+source.description:''));
+    $('matchingMode').value=invoice.matchMode||'order';matched={id:invoice.poId,amount:invoice.net,mode:invoice.matchMode||invoice.type};renderOrder();$('poMatchBadge').textContent='Matched';
+  }
+  updateInvoiceTotals();$('apInvoiceStatus').value=invoice.registrationStatus||'Registered';
+  $('apTaxAmount').value=money(invoice.tax)+' SAR';$('apTaxAmountHC').value=money(invoice.tax)+' SAR';$('grossAmount').value=decimal(invoice.total);$('apTotalSummary').value=money(invoice.total)+' SAR';
+  purchaseEntry.invoiceId=invoice.id;selectedInquiry=invoice.id;
+  $('invoiceStatus').textContent=invoice.id+' · '+batch.id+' · '+(batch.status==='Finalized'?'Finalized':'Saved')+' · Read-only';
+  if($('purchaseAccountingDocument'))$('purchaseAccountingDocument').textContent=invoice.accountingDocument||'';
+  $('invoiceBatchAction').hidden=false;$('invoiceBatchAction').textContent='Open Batch '+batch.id+' →';$('invoiceBatchAction').onclick=()=>window.lnWorkflow.openInvoiceBatch(invoice.id,batch.id);
+  setError('invoiceError','');setPurchaseEntryReadonly(true);updatePurchaseEntryNavigation();rememberPurchaseEntry();purchaseEntryRendering=false;
+  if(navigate)switchTab('invoice');return true;
+}
+function openPurchaseDocumentLookup(){
+  const dialog=$('purchaseDocumentLookup');if(!dialog)return;
+  $('purchaseDocumentSearch').value='';renderPurchaseDocumentLookup();dialog.showModal();$('purchaseDocumentSearch').focus();
+}
+function renderPurchaseDocumentLookup(){
+  const query=$('purchaseDocumentSearch').value.trim().toLowerCase();
+  const records=purchaseEntryRecords().filter(invoice=>[invoice.id,invoice.accountingDocument,invoice.external,invoice.supplier,supplierName(invoice.supplier)].some(value=>String(value||'').toLowerCase().includes(query)));
+  $('purchaseDocumentLookupBody').innerHTML=records.length?records.map(invoice=>'<tr data-entry-document="'+escapeHtml(invoice.id)+'" tabindex="0"><td>'+escapeHtml(invoice.typeCode||'')+'</td><td><button type="button" class="btn link" data-entry-document="'+escapeHtml(invoice.id)+'">'+escapeHtml(invoice.accountingDocument?.split('/').at(-1)?.trim()||invoice.id)+'</button><span class="ln-entry-document-id">'+escapeHtml(invoice.id)+'</span></td><td>'+escapeHtml(invoiceTypeLabel(invoice.type))+'</td><td>'+escapeHtml(invoice.supplier)+' — '+escapeHtml(supplierName(invoice.supplier))+'</td></tr>').join(''):'<tr><td class="empty" colspan="4">No purchase invoices in this batch match the search.</td></tr>';
+  $('purchaseDocumentLookupContext').textContent=purchaseEntry.batchId;
+}
+function initializePurchaseEntryNavigation(){
+  const commandBar=$('page-invoice').querySelector('.ws-command-bar');
+  if(commandBar&&!$('purchaseEntryNavigation')){
+    const nav=document.createElement('div');nav.id='purchaseEntryNavigation';nav.className='ln-entry-navigation';nav.setAttribute('role','group');nav.setAttribute('aria-label','Purchase invoice document navigation');
+    const paths={first:'M3 3v14 M15 3l-7 7 7 7',previous:'M13 3l-7 7 7 7',next:'M6 3l7 7-7 7',last:'M16 3v14 M4 3l7 7-7 7',find:'M13 13l5 5 M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0'};
+    nav.innerHTML=Object.entries(paths).map(([command,path])=>'<button type="button" class="ln-entry-icon" data-entry-navigation="'+command+'" aria-label="'+(command==='find'?'Find purchase invoice':command[0].toUpperCase()+command.slice(1)+' purchase invoice')+'" title="'+(command==='find'?'Find purchase invoice':command[0].toUpperCase()+command.slice(1)+' purchase invoice')+'"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="'+path+'"/></svg></button>').join('');
+    commandBar.querySelector('.ws-utility-actions').before(nav);
+    nav.addEventListener('click',event=>{const command=event.target.closest('[data-entry-navigation]')?.dataset.entryNavigation;if(!command)return;if(command==='find')return openPurchaseDocumentLookup();const records=purchaseEntryRecords(),at=records.findIndex(invoice=>invoice.id===purchaseEntry.invoiceId);const next=command==='first'?0:command==='last'?records.length-1:at+(command==='previous'?-1:1);if(records[next])showSavedPurchaseInvoice(records[next].id,purchaseEntry.batchId);});
+    const utility=commandBar.querySelector('.ws-utility-actions');utility.querySelector('[aria-label="Find records"]')?.remove();utility.querySelector('[aria-label="Refresh saved records"]')?.addEventListener('click',()=>window.lnPurchaseEntry.refresh());
+  }
+  const documentField=$('invoiceDocument').parentElement;
+  if(!$('purchaseDocumentLookupButton')){const button=document.createElement('button');button.type='button';button.id='purchaseDocumentLookupButton';button.className='ln-entry-lookup';button.dataset.entryNavigation='find';button.setAttribute('aria-label','Select purchase invoice document');button.title='Select purchase invoice document';button.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 13l5 5 M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0"/></svg>';documentField.classList.add('ln-entry-document-field');const control=document.createElement('div');control.className='ln-entry-document-control';$('invoiceDocument').before(control);control.append($('invoiceDocument'),button);const accounting=document.createElement('span');accounting.id='purchaseAccountingDocument';accounting.className='ln-entry-accounting';accounting.setAttribute('aria-label','Accounting document');control.after(accounting);button.onclick=openPurchaseDocumentLookup;}
+  updatePurchaseEntryNavigation();
+}
+window.lnPurchaseEntry={open:showSavedPurchaseInvoice,context:()=>({...purchaseEntry}),find:openPurchaseDocumentLookup,refresh:()=>{if(purchaseEntry.invoiceId&&!purchaseEntryRendering)showSavedPurchaseInvoice(purchaseEntry.invoiceId,purchaseEntry.batchId,{navigate:false});},reset:()=>{purchaseEntry.invoiceId='';purchaseEntry.batchId='';rememberPurchaseEntry();}};
+function newInvoice(supplier='',batchId=purchaseEntry.batchId){
+  setPurchaseEntryReadonly(false);purchaseEntry.invoiceId='';
+  const batch=state.workspace?.finance?.batches?.find(item=>item.id===batchId&&item.type==='PurchaseInvoice'&&item.status!=='Finalized');
+  purchaseEntry.batchId=batch?.id||'';if(batch)window.lnWorkflow?.usePurchaseBatch(batch.id);rememberPurchaseEntry();
   if(window.lnFinanceUI)window.lnFinanceUI.purchaseTypes();
   document.querySelector('[data-ap-header-tab="amounts"]')?.click();
   $('invoiceForm').reset();$('invoiceSupplier').value=supplier;$('invoiceDocument').value=nextPrefixed('PI-','nextInvoice',state.invoices);
   $('summaryDoc').textContent=$('invoiceDocument').value;$('invoiceDate').value=today();updateDueDate();$('netAmount').value='0.00';
-  $('lineBody').replaceChildren();addLine();setError('invoiceError','');$('invoiceStatus').textContent='New document';$('invoiceBatchAction').hidden=true;invoiceTypeChanged();
+  $('lineBody').replaceChildren();addLine();setError('invoiceError','');$('invoiceStatus').textContent='New document'+(batch?' · '+batch.id:'');$('invoiceBatchAction').hidden=true;invoiceTypeChanged();updatePurchaseEntryNavigation();
+  if($('purchaseAccountingDocument'))$('purchaseAccountingDocument').textContent='';
 }
 function postInvoice(event){
   event.preventDefault();setError('invoiceError','');
+  if(purchaseEntry.invoiceId){setError('invoiceError','This saved invoice is read-only. Use New invoice to create another document.');return;}
   const supplier=$('invoiceSupplier').value,external=$('supplierInvoice').value.trim(),net=cents($('netAmount').value),taxRate=Number($('taxCode').value),tax=Math.round(net*taxRate/100),type=$('invoiceType').value,date=$('invoiceDate').value,due=$('dueDate').value;
   if(!supplier||!external||!date||!due||net<=0){setError('invoiceError','Choose a supplier and enter the supplier invoice number, both dates and a positive net amount.');return;}
   if(due<date){setError('invoiceError','Due date must be on or after invoice date.');return;}
@@ -485,10 +576,8 @@ function postInvoice(event){
   try {
     if(!window.lnWorkflow)throw new Error('The financial workflow is unavailable. Reload the page before saving.');
     const registered=window.lnWorkflow.registerPurchaseInvoice(invoice);
-    selectedInquiry=registered.id;renderRecent();renderInquiry();newInvoice(supplier);
-    $('invoiceStatus').textContent=registered.id+' · '+(registered.registrationStatus||registered.status||'Registered');
-    $('invoiceBatchAction').hidden=false;$('invoiceBatchAction').textContent='Finalize Batch '+registered.registrationBatchId+' →';$('invoiceBatchAction').onclick=()=>window.lnWorkflow.openFinalization({invoiceId:registered.id});
-    showToast(registered.id+' saved in '+registered.registrationBatchId+'. Finalize registration separately from payment.','Open / Finalize Batch',()=>window.lnWorkflow.openFinalization({invoiceId:registered.id}));
+    selectedInquiry=registered.id;renderRecent();renderInquiry();showSavedPurchaseInvoice(registered.id,registered.registrationBatchId);
+    showToast(registered.id+' saved in '+registered.registrationBatchId+'. Finalize registration separately from payment.','Open Batch',()=>window.lnWorkflow.openInvoiceBatch(registered.id));
   } catch(error){setError('invoiceError',error.message);}
 
 }
@@ -706,6 +795,13 @@ $('matchOrder').addEventListener('click',()=>{
   matched={id:order.id,amount:net,mode:order.type==='po'?$('matchingMode').value:order.type};$('poMatchBadge').textContent='Matched';$('poMatchBadge').className='pill matched';updateInvoiceTotals();showToast('Matched '+money(net)+' SAR to '+order.id+'.');
 });
 $('invoiceForm').addEventListener('submit',postInvoice);
+$('closePurchaseDocumentLookup').addEventListener('click',()=>$('purchaseDocumentLookup').close());
+$('purchaseDocumentSearch').addEventListener('input',renderPurchaseDocumentLookup);
+$('purchaseDocumentLookupBody').addEventListener('click',event=>{const button=event.target.closest('button[data-entry-document]');if(button){$('purchaseDocumentLookup').close();showSavedPurchaseInvoice(button.dataset.entryDocument,purchaseEntry.batchId);}});
+$('purchaseDocumentLookupBody').addEventListener('dblclick',event=>{const row=event.target.closest('[data-entry-document]');if(row){$('purchaseDocumentLookup').close();showSavedPurchaseInvoice(row.dataset.entryDocument,purchaseEntry.batchId);}});
+$('purchaseDocumentLookupBody').addEventListener('keydown',event=>{if(event.key==='Enter'){const row=event.target.closest('[data-entry-document]');if(row){event.preventDefault();$('purchaseDocumentLookup').close();showSavedPurchaseInvoice(row.dataset.entryDocument,purchaseEntry.batchId);}}});
+document.addEventListener('workspace:page',event=>{if(event.detail==='invoice')window.lnPurchaseEntry.refresh();});
+document.addEventListener('DOMContentLoaded',()=>{initializePurchaseEntryNavigation();purchaseEntryReady=true;if(purchaseEntryRestore?.invoiceId)showSavedPurchaseInvoice(purchaseEntryRestore.invoiceId,purchaseEntryRestore.batchId,{navigate:false});});
 $('recentInvoiceBody').addEventListener('click',event=>{const batch=event.target.closest('[data-invoice-batch]');if(batch){window.lnWorkflow?.openInvoiceBatch(batch.dataset.invoiceBatch);return;}const row=event.target.closest('[data-invoice]');if(row){selectedInquiry=row.dataset.invoice;clearFilters();switchTab('inquiry');}});
 $('paymentType').addEventListener('change',()=>{$('paymentInvoice').value='';$('paymentAmount').value='';setError('paymentError','');refreshBank();});
 $('paymentSupplier').addEventListener('change',()=>{$('paymentAmount').value='';refreshBank();});
@@ -1156,8 +1252,10 @@ resetReceivablesView();
       tab.hidden=inapplicable;tab.disabled=inapplicable;tab.setAttribute('aria-selected',String(!inapplicable&&key===lowerView));
     });
     supplemental.hidden=!['tax','schedule'].includes(lowerView);
-    const net=cents(q('netAmount').value),tax=Math.round(net*Number(q('taxCode').value)/100);
+    const saved=purchaseEntry.invoiceId?state.invoices.find(invoice=>invoice.id===purchaseEntry.invoiceId):null;
+    const net=saved?.net??cents(q('netAmount').value),tax=saved?.tax??Math.round(net*Number(q('taxCode').value)/100);
     supplemental.innerHTML=lowerView==='tax'?'<div class="table-wrap"><table class="data-table"><thead><tr><th>Tax Country</th><th>Tax Code</th><th>Tax Base</th><th>Tax Amount</th></tr></thead><tbody><tr><td>SA</td><td>'+escapeHtml(q('taxCode').selectedOptions[0].text)+'</td><td>'+money(net)+'</td><td>'+money(tax)+'</td></tr></tbody></table></div>':'<div class="table-wrap"><table class="data-table"><thead><tr><th>Schedule Line</th><th>Due Date</th><th>Currency</th><th>Amount</th></tr></thead><tbody><tr><td>1</td><td>'+escapeHtml(q('dueDate').value)+'</td><td>SAR</td><td>'+money(net+tax)+'</td></tr></tbody></table></div>';
+    if(purchaseEntry.invoiceId)setPurchaseEntryReadonly(true);
   };
   lowerTabs.addEventListener('click',event=>{const tab=event.target.closest('[data-purchase-line-tab]');if(!tab||tab.disabled)return;lowerView=tab.dataset.purchaseLineTab;window.refreshPurchaseSession();});
   window.refreshPurchaseSession(true);
@@ -1411,7 +1509,7 @@ resetReceivablesView();
 <script src="workspace.js"></script>
 <script src="finance-engine.js"></script>
 <script src="financial-journals.js"></script>
-<script src="financials.js"></script>
+<script src="financials.js?v=20261227-invoice-documents"></script>
 <script src="finance-setup.js"></script>
 <script src="invoice-type-help.js"></script>
 <script src="projects.js"></script>

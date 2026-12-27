@@ -130,9 +130,9 @@
     const registration=batches.find(batch=>batch.id===invoice.registrationBatchId);
     return approval&&approval.status!=='Finalized'?approval:registration&&registration.status!=='Finalized'?registration:approval||registration||null;
   }
-  function openInvoiceBatch(invoiceId) {
+  function openInvoiceBatch(invoiceId,batchId='') {
     const invoice=state.invoices.find(item=>item.id===invoiceId);
-    const batch=invoiceFinancialBatch(invoice);
+    const batch=batchId?finance().batches.find(item=>item.id===batchId&&item.type==='PurchaseInvoice'&&item.lines.some(line=>line.invoice===invoiceId)&&(invoice?.registrationBatchId===item.id||invoice?.approvalBatchId===item.id)):invoiceFinancialBatch(invoice);
     if(!batch){showToast('This invoice has no linked financial batch.');return false;}
     selectedInquiry=invoice.id;selectedBatch=batch.id;transactionTypeDraft=false;bankDraft=null;
     go('transactions');return true;
@@ -237,7 +237,7 @@
     const choices=configuredTypes.filter(type=>!hasEntries||type.category===(purchaseBatch?'Purchase Invoices':'Cash')).map(type=>[type.code,type.code]);
     if(batch.typeCode&&!choices.some(([code])=>code===batch.typeCode))choices.unshift([batch.typeCode,batch.typeCode]);
     const issue=!done&&batch.type?batchIssue(batch):'';
-    const entryName=purchaseBatch?(hasEntries?'Invoice Inquiry':'Purchase Invoice Entry'):'Bank Transactions';
+    const entryName=purchaseBatch?'Purchase Invoice Entry':'Bank Transactions';
     const menu=(label,items)=>'<details class="ln-command-menu"><summary>'+label+'</summary><div>'+items+'</div></details>';
     const command=(label,name,disabled=false)=>'<button type="button" data-ws-action="'+name+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
     const toolbar=grid=>'<div class="ln-toolbar '+(grid?'ln-grid-toolbar':'')+'">'+
@@ -296,7 +296,7 @@
       if(command==='type'){transactionTypeDraft=true;return refresh();}
       if(command==='invoice-inquiry')return reviewInvoice();
       if(command==='open-bank'){
-        if(done&&purchaseBatch)return reviewInvoice();if(!done){if(!updateBatchHeader(batch))return;save();}return openBank();
+        if(!done){if(!updateBatchHeader(batch))return;save();}return openBank();
       }
       if(command==='finalize'){if(updateBatchHeader(batch))finalizeBatch(batch);return;}
       if(['first','prev','next','last'].includes(command)){
@@ -335,6 +335,7 @@
     };
     const codeCellElement=container.querySelector('.ln-code-cell');
     if(codeCellElement){codeCellElement.ondblclick=editType;codeCellElement.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();editType();}};}
+    if($('wsTypeRow'))$('wsTypeRow').ondblclick=event=>{if(!event.target.closest('input,select,button')&&(typeLocked||!event.target.closest('.ln-code-cell')))$('wsTypeRow').querySelector('[data-ws-action="open-bank"]')?.click();};
     $('wsBatchAccess').onchange=event=>{container.querySelector('.ln-access-pill').textContent=event.target.value;};
     $('wsBatchDate').onchange=event=>{
       if(!event.target.value)return;
@@ -947,10 +948,22 @@
     bankDraft={...bankFormDraft(batch),type:kind,invoice:invoice?.id||'',party:invoice?.[kind==='receipt'?'customer':'supplier']||options.party||'',amount:options.amount||'',reference:options.reference||'',bank:doc.bank,date:options.date||today()};bankDraftKey=batch.id+'/'+doc.id;bankDocumentDrafts.set(bankDraftKey,clone(bankDraft));save();go('batch-bank');
   }
   function openPurchaseEntry(batchId){
-    let batch=finance().batches.find(b=>b.id===batchId);if(!batch){batch=newBatch();batch.type='PurchaseInvoice';}
-    if(batch.lines.length||batch.status==='Finalized')return reviewPurchaseBatch(batch);
-    selectedBatch=batch.id;save();newInvoice();go('invoice');
+    let batch=finance().batches.find(b=>b.id===batchId);
+    if(batchId&&!batch){error('The financial batch no longer exists.');return false;}
+    if(!batch){batch=newBatch();batch.type='PurchaseInvoice';}
+    if(batch.type!=='PurchaseInvoice'){error('Select a Purchase Invoices transaction type.');return false;}
+    selectedBatch=batch.id;
+    const ids=new Set(batch.lines.map(line=>line.invoice));
+    const records=state.invoices.filter(invoice=>ids.has(invoice.id)&&(invoice.registrationBatchId===batch.id||invoice.approvalBatchId===batch.id));
+    if(records.length){
+      const current=window.lnPurchaseEntry.context().invoiceId;
+      const invoice=records.find(item=>item.id===selectedInquiry)||records.find(item=>item.id===current)||records.at(-1);
+      return window.lnPurchaseEntry.open(invoice.id,batch.id);
+    }
+    if(batch.lines.length||batch.status==='Finalized'){error('No saved purchase invoice is linked to this batch.');return false;}
+    newInvoice('',batch.id);go('invoice');return true;
   }
+  function usePurchaseBatch(batchId){const batch=finance().batches.find(item=>item.id===batchId&&item.type==='PurchaseInvoice'&&item.status!=='Finalized');if(!batch)return false;selectedBatch=batch.id;return true;}
   function registerPurchaseInvoice(payload){
     // Cost invoices have accounting distribution, never source-order matching metadata.
     if(payload.type==='cost')payload={...payload,poId:null,matchMode:null,packingSlip:'',load:'',shipment:'',freightCluster:''};
@@ -1028,7 +1041,8 @@
   register('sales','Manual Sales Invoices','cisli2620m000',renderSales);
   register('billing','Invoicing Batches','cisli2200m000',renderBilling);
   register('ar-inquiry','Customer Open Entries','tfacr2520m000',renderOpenEntries);
-  window.lnWorkflow={prepareReports:()=>{finance();},previewBilling:id=>{const b=finance().billing.find(r=>r.id===id);if(b&&['Ready to Print','Printed','Posted'].includes(b.status))showBillingOutput(b,b.status!=='Ready to Print');},previewAudit:id=>{const b=finance().batches.find(r=>r.id===id);if(b?.status==='Finalized')window.lnPrinting.open('Finalization Audit List',auditMarkup(b));},openFinalization,openInvoiceBatch,invoiceFinancialBatch,openBankEntry,openCustomerInvoice:()=>{newSales();go('sales');},registerPurchaseInvoice,openPurchaseEntry,stageAssignment,openReview,pendingForInvoice,invoicePaymentEligibility};
+  window.lnWorkflow={prepareReports:()=>{finance();},previewBilling:id=>{const b=finance().billing.find(r=>r.id===id);if(b&&['Ready to Print','Printed','Posted'].includes(b.status))showBillingOutput(b,b.status!=='Ready to Print');},previewAudit:id=>{const b=finance().batches.find(r=>r.id===id);if(b?.status==='Finalized')window.lnPrinting.open('Finalization Audit List',auditMarkup(b));},openFinalization,openInvoiceBatch,invoiceFinancialBatch,usePurchaseBatch,openBankEntry,openCustomerInvoice:()=>{newSales();go('sales');},registerPurchaseInvoice,openPurchaseEntry,stageAssignment,openReview,pendingForInvoice,invoicePaymentEligibility};
+  document.addEventListener('keydown',event=>{if(workspace.active()==='transactions'&&event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='y'){event.preventDefault();document.querySelector('#page-transactions #wsTypeRow [data-ws-action="open-bank"]')?.click();}});
   renderRecent();
   $('arCustomerDialog').addEventListener('close',()=>{if(workspace.active()==='sales')refresh();});
   $('confirmReset').addEventListener('click',()=>{selectedBatch='';selectedSales='';selectedBilling='';salesDraft=null;bankDraft=null;bankDraftKey='';bankDocumentDrafts.clear();selectedBankDocument='';selectedBankLine='';invoicingParty='';invoicingSource='';invoicingView='billable';});

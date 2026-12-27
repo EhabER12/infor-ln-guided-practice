@@ -101,7 +101,9 @@ async function main() {
   assert.equal(invoice.external,'FINALIZATION-UI-COST','actual invoice form registered');
   assert.equal(await evaluate('document.getElementById("invoiceBatchAction").hidden'),false,'saved invoice exposes batch shortcut');
   await evaluate('document.getElementById("invoiceBatchAction").click()');
-  assert.equal(await evaluate('workspace.active()'),'finalization');
+  assert.equal(await evaluate('workspace.active()'),'transactions','saved Entry returns to its exact batch');
+  assert.equal(await evaluate('document.getElementById("wsBatchNumber").value'),invoice.registrationBatchId);
+  await evaluate('lnWorkflow.openFinalization({invoiceId:'+JSON.stringify(invoice.id)+'})');
   assert.equal(await evaluate('document.querySelector("[name=finalizationBatch]:checked").value'),invoice.registrationBatchId);
   assert.equal(await evaluate('document.getElementById("wsFinalizeRunNumber").value'),'Not assigned');
   await shot('01-invoice-batch-ready');
@@ -157,6 +159,10 @@ async function main() {
   assert.equal(await evaluate('state.invoices.at(-1).registrationRun'),firstRun,'approval preserves original registration run');
   const approvalRun=await evaluate('state.invoices.at(-1).approvalRun');assert(approvalRun&&approvalRun!==firstRun);
   assert.equal(await evaluate('state.invoices.at(-1).approvalFinalized'),true);
+  await evaluate('lnWorkflow.openPurchaseEntry('+JSON.stringify(po.registrationBatchId)+')');
+  assert.equal(await evaluate('document.getElementById("invoiceDocument").value'),po.id,'registration batch opens its saved invoice after approval');
+  await evaluate('document.getElementById("invoiceBatchAction").click()');
+  assert.equal(await evaluate('document.getElementById("wsBatchNumber").value'),po.registrationBatchId,'saved entry returns to originating registration batch even when approval batch exists');
   const batchCount=await evaluate('state.workspace.finance.batches.length');
   await evaluate('lnWorkflow.openFinalization({invoiceId:state.invoices.find(i=>!i.registrationBatchId).id})');
   assert.equal(await evaluate('state.workspace.finance.batches.length'),batchCount,'historical invoice creates no replacement batch');
