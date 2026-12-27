@@ -120,7 +120,15 @@ async function main() {
     await shot(type==='payment'?'04-new-cost-payment':'09-posted-sales-receipt');
     await command('save-exit');assert.equal(await active(),'transactions');
   }
-  await cdp('Runtime.enable');await cdp('Page.enable');await sleep(300);
+  await cdp('Runtime.enable');await cdp('Page.enable');
+  const readyExpression='typeof workspace!=="undefined"&&typeof workspace.active==="function"&&!!window.lnWorkflow&&!!window.lnFinanceEngine&&(()=>{const nav=document.querySelector("[data-ws-nav=transactions]");return !!nav&&!nav.disabled&&nav.getClientRects().length>0;})()';
+  const readyDeadline=Date.now()+45000;
+  let ready=false;
+  while(Date.now()<readyDeadline){
+    if(await evaluate(readyExpression)){ready=true;break;}
+    await sleep(100);
+  }
+  assert(ready,'Application did not initialize with visible Transactions navigation within 45 seconds');
   await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
   await nav('transactions');
   await shot('00-empty-batch-visible-entry');
