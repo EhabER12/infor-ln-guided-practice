@@ -308,6 +308,17 @@ body.ws-ready [hidden] {display:none !important}
 #page-transactions .ws-batch-group .ws-field{grid-template-columns:150px minmax(110px,235px)}
 #page-transactions .ws-batch-group .ws-field input,#page-transactions .ws-batch-group .ws-field select{max-width:235px}
 #page-transactions .ws-type-table td input[type=number]{width:120px;text-align:right}
+#page-transactions .ws-type-table{min-width:1030px;table-layout:fixed}
+#page-transactions .ws-type-table th:first-child{width:58px}
+#page-transactions .ws-type-table th:nth-child(2){width:110px}
+#page-transactions .ws-type-table th:nth-child(3){width:185px}
+#page-transactions .ws-type-table th:nth-child(4){width:90px}
+#page-transactions .ws-type-table th:nth-child(5){width:145px}
+#page-transactions .ws-type-table th:nth-child(6){width:110px}
+#page-transactions .ws-type-table th:nth-child(7){width:270px}
+#page-transactions .ws-type-table th:last-child{width:24px}
+#page-transactions .ws-type-table .ws-type-message{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+#page-transactions .ws-type-table .ws-type-select{width:100%;max-width:100px}
 .ws-fin-group{border:0;margin:0;padding:8px 10px 10px;min-width:0}
 .ws-fin-group legend{font-size:13px;font-weight:650;color:#233d41;padding:0 0 3px;width:100%}
 .ws-fin-group .ws-field{grid-template-columns:185px minmax(130px,290px);max-width:660px;margin-bottom:5px}

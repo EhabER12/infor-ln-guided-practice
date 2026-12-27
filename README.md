@@ -48,6 +48,10 @@ Finance configuration, balanced journals, period controls, credit notes, mapping
 
 ## Invoice batch finalization
 
-Use Financials → General Ledger → Finalization → Finalization Run Number, or Accounts Payable → Finalization Run Number. Saved invoices and Invoice Inquiry link directly to their registration/approval batch. Review the selected batch, then Finalize → Select Device → Continue. This local training profile finalizes one batch per run; invoice registration finalization does not record payment or reduce outstanding balances. The page uses current LN session fields and the platform toolbar/grid conventions documented in [FINALIZATION-REFERENCES.md](FINALIZATION-REFERENCES.md).
+Use Transactions to select the invoice's registration/approval batch, then Finalize → Select Device → Continue. Alternatively, open Financials → General Ledger → Finalization → Finalization Run Number, or Accounts Payable → Finalization Run Number, to select a batch for a run. Saved invoices and Invoice Inquiry also link directly to their registration/approval batch. These routes perform the same finalization operation. This local training profile finalizes one batch per run; invoice registration finalization does not record payment or reduce outstanding balances. The page uses current LN session fields and the platform toolbar/grid conventions documented in [FINALIZATION-REFERENCES.md](FINALIZATION-REFERENCES.md).
+
+The Transactions grid displays the configured Transaction Type code and description. Transaction Category is separate: Purchase Invoices opens purchase entry, while Cash opens bank entry. Grid rows represent transaction types rather than invoice cost distributions. This training profile supports one category/type per batch; use the batch list to distinguish invoice registration from bank settlement.
 
 Run `node tests/finalization-qa.cjs` to check the complete invoice-batch journey, cancellation, period and journal validation, separate approval runs, legacy records, and unchanged cash/payment balances.
+
+Run `node tests/transactions-qa.cjs` to check configured codes, category selection, Cash/purchase navigation, readiness, legacy-code recovery, and finalized read-only behavior. Set `LN_QA_URL` to run these checks against a published copy using isolated browser storage.

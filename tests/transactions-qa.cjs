@@ -1,0 +1,215 @@
+/* End-to-end workflow checks. Run with Node 22+ and Chrome installed. */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const {spawn} = require('node:child_process');
+
+const entry = path.resolve(__dirname, '..', 'index.html');
+const entryURL = process.env.LN_QA_URL || pathToFileURL(entry).href;
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ln-workflow-qa-'));
+const executable = process.env.CHROME_PATH || path.join(process.env.ProgramFiles || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe');
+const output = process.env.LN_QA_SCREENSHOTS;
+if (output) fs.mkdirSync(path.resolve(output), {recursive: true});
+const browser = spawn(executable, [
+  '--headless=new', '--disable-gpu', '--remote-debugging-port=0', '--no-first-run',
+  '--no-default-browser-check', '--user-data-dir=' + profile, '--window-size=1440,960',
+  entryURL
+], {windowsHide: true, stdio: 'ignore'});
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+let socket;
+
+async function main() {
+  let launchError;
+  browser.on('error', error => {launchError = error;});
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 80 && !fs.existsSync(portFile); i++) {
+    if (launchError) throw launchError;
+    await sleep(150);
+  }
+  assert(fs.existsSync(portFile), 'Chrome debugging endpoint did not start');
+  const port = fs.readFileSync(portFile, 'utf8').split(/\r?\n/)[0];
+  let tab;
+  for (let i = 0; i < 40 && !tab; i++) {
+    const tabs = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
+    tab = tabs.find(candidate => candidate.type === 'page' && candidate.url === entryURL);
+    if (!tab) await sleep(100);
+  }
+  assert(tab, 'Training page did not open');
+  socket = new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, {once: true});
+    socket.addEventListener('error', reject, {once: true});
+  });
+  let serial = 0;
+  const waiting = new Map();
+  const errors = [];
+  socket.addEventListener('message', event => {
+    const message = JSON.parse(event.data);
+    if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
+    if (waiting.has(message.id)) {
+      waiting.get(message.id)(message);
+      waiting.delete(message.id);
+    }
+  });
+  async function cdp(method, params = {}) {
+    const id = ++serial;
+    const result = new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {waiting.delete(id); reject(new Error('CDP timeout: ' + method));}, 12000);
+      waiting.set(id, message => {clearTimeout(timeout); resolve(message);});
+    });
+    socket.send(JSON.stringify({id, method, params}));
+    const response = await result;
+    if (response.error) throw new Error(JSON.stringify(response.error));
+    return response.result;
+  }
+  async function evaluate(expression) {
+    const result = await cdp('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true});
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+    return result.result.value;
+  }
+  async function ui(expression) {
+    return evaluate(`(() => {
+      const page = () => document.querySelector('main > section:not([hidden])');
+      const click = selector => {const element=page().querySelector(selector); if(!element||element.disabled)throw Error('Unavailable '+selector);element.click();};
+      const set = (selector,value) => {const element=page().querySelector(selector);if(!element)throw Error('Missing '+selector);if(element.type==='checkbox')element.checked=value;else element.value=value;element.dispatchEvent(new Event('change',{bubbles:true}));};
+      const action = name => click('[data-ws-action='+JSON.stringify(name)+']');
+      return (${expression})();
+    })()`);
+  }
+  async function shot(name) {
+    if (!output) return;
+    await sleep(80);
+    const capture = await cdp('Page.captureScreenshot', {format: 'png'});
+    fs.writeFileSync(path.join(path.resolve(output), name + '.png'), Buffer.from(capture.data, 'base64'));
+  }
+  await cdp('Runtime.enable');
+  await cdp('Page.enable');
+  await sleep(250);
+  for(let i=0;i<100&&!(await evaluate('typeof workspace!=="undefined"&&!!window.lnFinanceEngine&&!!window.lnWorkflow'));i++)await sleep(100);
+  assert(await evaluate('typeof workspace!=="undefined"&&!!window.lnFinanceEngine&&!!window.lnWorkflow'),'Application did not initialize');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+  const row=()=>evaluate(`(()=>{const r=document.querySelector('#page-transactions #wsTypeRow');return r?{code:r.querySelector('#wsTypeCode').value,description:r.cells[2].textContent,status:r.cells[3].textContent,message:r.cells[6].textContent,title:r.querySelector('[data-ws-action="open-bank"]').title}:null;})()`);
+  const message=()=>evaluate('document.querySelector("#page-transactions .ws-finalization-readiness")?.textContent||""');
+  const showBatch=id=>ui('()=>{workspace.go("transactions");action('+JSON.stringify('batch:'+id)+');}');
+  const snapshot=()=>evaluate('JSON.stringify({batches:state.workspace.finance.batches,invoices:state.invoices,payments:state.payments,receipts:state.receivables.receipts,journals:lnFinanceEngine.data().journals})');
+
+  await evaluate('workspace.go("transactions")');
+  assert.equal(await row(),null,'new batch has no invented transaction type row');
+  assert.equal(await evaluate('document.getElementById("wsTranType").value'),'Cash');
+  const cashCode=await evaluate('lnFinanceUI.allowedTypes("Cash")[0].code');
+  const purchaseCode=await evaluate('lnFinanceUI.allowedTypes("Purchase Invoices")[0].code');
+  await shot('00-new-batch-1440');
+  await ui('()=>{set("#wsTranType","PurchaseInvoice");action("type");}');
+  assert.equal((await row()).code,purchaseCode,'New Type uses selected category configured code');
+  assert.equal((await row()).description,await evaluate('lnFinanceEngine.data().types.find(t=>t.code==='+JSON.stringify(purchaseCode)+').description'));
+  assert.match((await row()).title,/Purchase Invoice Entry/);
+  assert.doesNotMatch((await row()).title,/Bank/);
+  await ui('()=>set("#wsTranType","Cash")');
+  assert.equal((await row()).code,cashCode,'empty category change synchronizes code');
+  await ui('()=>set("#wsTranType","PurchaseInvoice")');
+  assert.equal((await row()).code,purchaseCode);
+  await ui('()=>action("open-bank")');
+  assert.equal(await evaluate('workspace.active()'),'invoice');
+  await evaluate("(()=>{newInvoice('BP-1001');document.getElementById('supplierInvoice').value='TRANSACTIONS-COST';document.getElementById('netAmount').value='5000';document.getElementById('taxCode').value='15';document.querySelector('#lineBody .line-account').value=accounts[0];document.querySelector('#lineBody .line-amount').value='5000';document.getElementById('invoiceForm').requestSubmit();})()");
+  const invoice=await evaluate('state.invoices.at(-1)');
+  assert.equal(invoice.external,'TRANSACTIONS-COST');
+  await showBatch(invoice.registrationBatchId);
+  assert.equal((await row()).code,invoice.typeCode);
+  assert.equal((await row()).message,'Ready for finalization');
+  assert.equal(await evaluate('document.getElementById("wsTranType").disabled&&document.getElementById("wsTypeCode").disabled'),true,'entered category and code are locked');
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("#page-transactions [data-ws-action]")).some(button=>button.dataset.wsAction==='+JSON.stringify('review-invoice:'+invoice.id)+')'),true,'exact linked invoice visible');
+  const beforeBrowse=await snapshot();
+  await evaluate('workspace.refresh()');
+  assert.equal(await snapshot(),beforeBrowse,'browsing existing batch preserves finance data');
+  await shot('01-purchase-ready-1440');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});
+  await shot('02-purchase-ready-1920');
+
+  // A current Cash batch remains a Cash batch even when invoice registration exists.
+  await evaluate('lnWorkflow.openBankEntry({kind:"receipt",invoiceId:"SI-100001",amount:"10",reference:"TRANSACTIONS-RECEIPT"})');
+  await ui('()=>action("add")');
+  const cashBatch=await evaluate('state.workspace.finance.batches.at(-1).id');
+  await showBatch(cashBatch);
+  assert.equal((await row()).code,cashCode);
+  assert.equal((await row()).description,await evaluate('lnFinanceEngine.data().types.find(t=>t.code==='+JSON.stringify(cashCode)+').description'));
+  assert.match((await row()).title,/Bank Transactions/);
+  assert.equal(await evaluate('document.querySelector("#page-transactions .ws-batch-list").textContent.includes("Purchase Invoices")'),true,'batch chooser disambiguates existing invoice batches');
+  await shot('03-cash-ready-1920');
+  await ui('()=>action("open-bank")');
+  assert.equal(await evaluate('workspace.active()'),'batch-bank');
+  assert.equal(await evaluate('document.getElementById("wsBankBatch").value'),cashBatch);
+
+  // A legacy populated draft without a stored code is recoverable by an explicit user selection.
+  await evaluate('delete state.workspace.finance.batches.find(b=>b.id==='+JSON.stringify(cashBatch)+').typeCode');
+  await showBatch(cashBatch);
+  assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),false);
+  assert.match(await message(),/Select and save.*Transaction Type/);
+  await ui('()=>set("#wsTypeCode",'+JSON.stringify(cashCode)+')');
+  assert.equal((await row()).message,'Ready for finalization');
+
+  await showBatch(invoice.registrationBatchId);
+  await evaluate('(()=>{const original=lnFinanceEngine.data().types.find(t=>t.code===state.invoices.at(-1).typeCode);lnFinanceEngine.saveType({...original,code:"PX1",description:"Alternative purchase type"});lnFinanceEngine.data().defaults[0].typeCodes.push("PX1");delete state.workspace.finance.batches.find(b=>b.id===state.invoices.at(-1).registrationBatchId).typeCode;workspace.refresh();})()');
+  await ui('()=>set("#wsTypeCode","PX1")');
+  assert.equal(await evaluate('state.workspace.finance.batches.find(b=>b.id===state.invoices.at(-1).registrationBatchId).typeCode||""'),'','missing-code repair rejects a code that conflicts with source provenance before storing it');
+  assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),false,'rejected recovery does not lock user out');
+  await ui('()=>set("#wsTypeCode",'+JSON.stringify(invoice.typeCode)+')');
+  assert.equal((await row()).code,invoice.typeCode);
+  await evaluate('state.workspace.finance.batches.find(b=>b.id===state.invoices.at(-1).registrationBatchId).typeCode="PX1";workspace.refresh()');
+  assert.match(await message(),/original code/);
+  assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),false,'unambiguous original code can repair an existing stale code');
+  await ui('()=>set("#wsTypeCode",'+JSON.stringify(invoice.typeCode)+')');
+  assert.equal((await row()).message,'Ready for finalization');
+  const stable=await snapshot();
+  await ui('()=>set("#wsTranType","Cash")');
+  assert.equal(await snapshot(),stable,'programmatic change on locked category cannot rewrite populated batch');
+  assert.equal((await row()).code,invoice.typeCode);
+  await evaluate('state.workspace.finance.profile.closedPeriods=[today().slice(0,7)];workspace.refresh()');
+  assert.match(await message(),/Not ready.*closed/i);
+  assert.doesNotMatch((await row()).message,/Ready for finalization/);
+  await shot('04-period-blocked-1920');
+  await evaluate('state.workspace.finance.profile.closedPeriods=[];state.invoices.at(-1).lines[0].amount-=100;workspace.refresh()');
+  assert.match(await message(),/Unassigned/);
+  await evaluate('state.invoices.at(-1).lines[0].amount+=100;window.qaJournal=lnFinanceEngine.data().journals.find(j=>j.sourceKey==="purchase-registration:"+state.invoices.at(-1).id);lnFinanceEngine.data().journals=lnFinanceEngine.data().journals.filter(j=>j!==qaJournal);workspace.refresh()');
+  assert.match(await message(),/journal.*missing/i);
+  await evaluate('lnFinanceEngine.data().journals.push(qaJournal);delete window.qaJournal;state.workspace.finance.profile.checksumsRequired=true;workspace.refresh()');
+  assert.match(await message(),/Control amount/);
+  await ui('()=>{set("#wsControlAmount","5750");action("save");}');
+  assert.equal((await row()).message,'Ready for finalization');
+  await evaluate('window.qaAllowed=lnFinanceEngine.data().defaults[0].typeCodes.slice();lnFinanceEngine.data().defaults[0].typeCodes=qaAllowed.filter(code=>code!==state.invoices.at(-1).typeCode);workspace.refresh()');
+  assert.match(await message(),/not authorize/i);
+  assert.equal((await row()).code,invoice.typeCode,'historical code remains visible after defaults change');
+  await evaluate('lnFinanceEngine.data().defaults[0].typeCodes=qaAllowed;delete window.qaAllowed;workspace.refresh()');
+
+  const settlementBefore=await evaluate('JSON.stringify({payments:state.payments,receipts:state.receivables.receipts,assignments:state.assignments,outstanding:balance(state.invoices.at(-1)),bankJournals:lnFinanceEngine.data().journals.filter(j=>j.sourceKind==="Bank Transaction")})');
+  await ui('()=>action("finalize")');
+  assert.equal(await evaluate('document.getElementById("wsFinalizeDevice").open'),true,'direct Transactions finalization opens device selector');
+  await ui('()=>action("cancel-finalize")');
+  assert.equal(await evaluate('state.invoices.at(-1).registrationFinalized'),false);
+  await ui('()=>{action("finalize");action("continue-finalize");action("close-report");}');
+  assert.equal(await evaluate('state.invoices.at(-1).registrationFinalized'),true);
+  assert.equal(await evaluate('JSON.stringify({payments:state.payments,receipts:state.receivables.receipts,assignments:state.assignments,outstanding:balance(state.invoices.at(-1)),bankJournals:lnFinanceEngine.data().journals.filter(j=>j.sourceKind==="Bank Transaction")})'),settlementBefore,'invoice finalization creates no payment or bank movement');
+  assert.equal(await evaluate('document.getElementById("wsFinalizeStatus").value'),'Finalized Successfully');
+  assert.equal(await evaluate('document.querySelector("#page-transactions [data-ws-action=finalize]").disabled'),true);
+  assert.equal(await evaluate('document.getElementById("wsManualDocumentNumber").disabled'),true);
+  await shot('05-purchase-finalized-1920');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+  await shot('06-purchase-finalized-1440');
+  const finalSnapshot=await snapshot();
+  await ui('()=>action("open-bank")');
+  assert.equal(await evaluate('workspace.active()'),'inquiry','finalized purchase batch opens a read-only review');
+  assert.equal(await snapshot(),finalSnapshot,'viewing finalized purchase batch does not rewrite headers or financial records');
+  await cdp('Page.reload',{ignoreCache:true});await sleep(250);
+  assert.equal(await evaluate('state.invoices.find(i=>i.id==='+JSON.stringify(invoice.id)+').registrationFinalized'),true);
+  assert.equal(errors.length,0,JSON.stringify(errors));
+  console.log('PASS Transactions: configured code/description; safe category switching; contextual Cash/Purchase entry; batch chooser; legacy code recovery; readonly entered types; canonical closed-period/balance/journal/checksum/authorization readiness; direct invoice finalization without bank/payment changes; finalized review and reload.');
+}
+main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
+  socket?.close();browser.kill();await sleep(250);
+  const resolved=path.resolve(profile),tempRoot=path.resolve(os.tmpdir())+path.sep;
+  if(resolved.startsWith(tempRoot)&&path.basename(resolved).startsWith('ln-workflow-qa-')){
+    try{fs.rmSync(resolved,{recursive:true,force:true,maxRetries:3,retryDelay:100});}catch{}
+  }
+});
