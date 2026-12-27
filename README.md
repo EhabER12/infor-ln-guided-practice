@@ -16,6 +16,8 @@ The guided practice menu walks through nine processes:
 
 Open `index.html` locally or use the published GitHub Pages site. No build step or backend is required. Practice records are saved in your browser's local storage.
 
+Invoice Inquiry shows settlement status, finalized settled amount, outstanding balance and pending allocations separately. Its related documents trace each settlement to its batch; saved bank entries reduce the invoice balance after finalization. Finalized supplier credit notes are included in settlement totals.
+
 ## Validation
 
 With Node.js 22+ and Google Chrome installed:
@@ -29,6 +31,7 @@ node tests/project-qa.cjs
 node tests/tutorial-qa.cjs
 node tests/purchase-invoice-qa.cjs
 node tests/workflow-qa.cjs
+node tests/inquiry-settlement-qa.cjs
 node tests/warehouse-workflow-qa.cjs
 ```
 
