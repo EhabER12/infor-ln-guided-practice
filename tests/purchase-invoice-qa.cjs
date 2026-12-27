@@ -40,7 +40,7 @@ async function main() {
     assert.equal(result,true,page+' toolbar commands do not overlap');
   }
   await evaluate(`workspace.go("invoice");document.querySelector("#newInvoice").click()`);
-  assert.deepEqual(await evaluate(`[...document.querySelectorAll("#page-invoice .ln-invoice-groups .erp-group")].filter(el=>!el.hidden).map(el=>el.querySelector('h3').textContent)`),['General','Amounts','Tax Details','Details','Miscellaneous']);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll("#page-invoice .ln-header-column")].map(column=>[...column.querySelectorAll('.erp-group')].filter(el=>!el.hidden).map(el=>el.querySelector('h3').textContent))`),[['Amounts','Details'],['General','Tax Details','Miscellaneous']]);
   assert.equal(await evaluate(`document.querySelector("#purchaseOrder").disabled`),true,'Cost invoice does not select an order');
   await set('#netAmount','100');
   assert.equal(await evaluate(`document.querySelector("#apUnassigned").value`),'100.00 SAR');
@@ -65,6 +65,16 @@ async function main() {
   await evaluate(`document.querySelector('[data-inquiry-tab="0"]').click()`);
   await checkToolbar('inquiry');
   await shot('purchase-inquiry-desktop');
+  for(const width of [1440,1920]){
+    await cdp('Emulation.setDeviceMetricsOverride',{width,height:width===1440?960:1080,deviceScaleFactor:1,mobile:false});
+    await evaluate('workspace.go("invoice");document.getElementById("newInvoice").click()');
+    await checkToolbar('invoice');await shot('native-cost-'+width);
+    const positions=await evaluate('(()=>{const left=document.querySelector(".ln-header-column:first-child").getBoundingClientRect(),right=document.querySelector(".ln-header-column:last-child").getBoundingClientRect();return{left:left.x,right:right.x,toolbar:document.querySelector("#page-invoice .page-head").getBoundingClientRect().height};})()');
+    assert(positions.left<positions.right);assert(positions.toolbar<60,'native toolbar stays one row');
+    await set('#invoiceType','po');await shot('native-po-'+width);
+    await evaluate('workspace.go("ap-inquiry")');await shot('native-open-entries-'+width);
+  }
+  await evaluate('workspace.go("inquiry")');
   await cdp('Emulation.setDeviceMetricsOverride',{width:375,height:844,deviceScaleFactor:1,mobile:true});
   await sleep(100);await shot('purchase-inquiry-mobile');
   await checkToolbar('inquiry');

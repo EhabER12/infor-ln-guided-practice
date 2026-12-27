@@ -41,7 +41,9 @@
       <p class="ln-type-other-routes">لو بتصدر فاتورة لعميل: <button type="button" class="btn link" data-invoice-help-route="sales">افتح فواتير المبيعات</button>. ولو محتاج تخفض فاتورة أصلية لها رصيد متاح: <button type="button" class="btn link" data-invoice-help-route="finance-credits">افتح Credit Notes</button>؛ الإشعار الدائن لا يحرك البنك. دول مساران منفصلان عن اختيارات فاتورة المورد هنا.</p>
       <a class="ln-type-reference" href="https://docs.infor.com/ln/2026.x/en-us/lnolh/tfolh/help/tf/acp/tfacp2600m000.html" target="_blank" rel="noopener noreferrer">مرجع Infor: Purchase Invoice Entry ↗</a>
     </details>`;
-  document.querySelector('#page-invoice .ln-invoice-strip').after(box);
+  const drawer=document.createElement('details');drawer.className='ln-invoice-type-guide';
+  const summary=document.createElement('summary');summary.textContent='Invoice Type · دليل الاختيار';drawer.append(summary,box);
+  document.querySelector('#page-invoice > .guide .guide-body').prepend(drawer);
   const describe = (element, ids) => element.setAttribute('aria-describedby', [...new Set([...(element.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean), ...ids])].join(' '));
   describe(select, ['invoiceTypeSelectionHelp', 'invoiceTypeTransactionHelp']);
   describe(document.getElementById('apTransactionType'), ['invoiceTypeTransactionHelp']);

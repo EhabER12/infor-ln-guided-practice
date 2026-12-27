@@ -189,6 +189,10 @@ async function main() {
   assert.equal(await evaluate('document.querySelectorAll("#inquirySettlementBody [data-settlement-status=Finalized]").length'),1);
   assert.match(await evaluate('document.getElementById("inquirySettlementBody").textContent'),/3,600.00/);
   await shot('01-inquiry-finalized-partial');
+  if(output){
+    await cdp('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});await shot('01-inquiry-finalized-partial-1920');
+    await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+  }
   await nav('transactions');await command('new');await chooseCash();await bankLine('payment','BP-1001',cost.id,'3600');
   await finalize();
   await nav('inquiry');await set('#inquiryStatus','paid');
