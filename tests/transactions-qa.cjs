@@ -96,6 +96,7 @@ async function main() {
   const message=()=>evaluate('document.querySelector("#page-transactions .ws-type-message")?.textContent||""');
   const showBatch=id=>ui('()=>{workspace.go("transactions");action('+JSON.stringify('batch:'+id)+');}');
   const snapshot=()=>evaluate('JSON.stringify({batches:state.workspace.finance.batches,invoices:state.invoices,payments:state.payments,receipts:state.receivables.receipts,journals:lnFinanceEngine.data().journals})');
+  const invoiceBatchLink=id=>JSON.stringify('#recentInvoiceBody [data-invoice-batch='+JSON.stringify(id)+']');
 
   await evaluate('workspace.go("transactions")');
   assert.equal(await row(),null,'new batch has no invented transaction type row');
@@ -122,13 +123,24 @@ async function main() {
   await evaluate("(()=>{newInvoice('BP-1001');document.getElementById('supplierInvoice').value='TRANSACTIONS-COST';document.getElementById('netAmount').value='5000';document.getElementById('taxCode').value='15';document.querySelector('#lineBody .line-account').value=accounts[0];document.querySelector('#lineBody .line-amount').value='5000';document.getElementById('invoiceForm').requestSubmit();})()");
   const invoice=await evaluate('state.invoices.at(-1)');
   assert.equal(invoice.external,'TRANSACTIONS-COST');
-  await showBatch(invoice.registrationBatchId);
+  assert.equal(await evaluate('document.querySelector('+invoiceBatchLink(invoice.id)+').textContent.trim()'),invoice.registrationBatchId+' →','saved invoice exposes its exact financial batch');
+  await evaluate('document.querySelector('+invoiceBatchLink(invoice.id)+').click()');
+  assert.equal(await evaluate('workspace.active()'),'transactions','recent invoice batch link opens Transactions, not another invoice or run');
+  assert.equal(await evaluate('document.getElementById("wsBatchNumber").value'),invoice.registrationBatchId);
   assert.equal((await row()).code,invoice.typeCode);
   assert.equal((await row()).message,'Ready to finalize (if no error in background)');
   assert.equal(await evaluate('document.getElementById("wsTypeCode").disabled'),true,'entered configured code is locked');
   assert.equal(await evaluate('Array.from(document.querySelectorAll("#page-transactions h2")).some(node=>node.textContent.includes("Purchase Invoice Documents"))'),false,'no invented document table');
   await ui('()=>action("invoice-inquiry")');
   assert.equal(await evaluate('workspace.active()'),'inquiry','References offers invoice inquiry');
+  await evaluate('document.getElementById("inquirySearch").value="unrelated filter";renderInquiry()');
+  await showBatch(invoice.registrationBatchId);
+  const beforeEntryReview=await snapshot();
+  await ui('()=>action("open-bank")');
+  assert.equal(await evaluate('workspace.active()'),'inquiry','entered purchase batch opens its saved invoice, not a blank new-document form');
+  assert.equal(await evaluate('selectedInquiry'),invoice.id,'stale inquiry filters cannot hide the linked invoice');
+  assert.equal(await evaluate('document.getElementById("inquirySearch").value'),'');
+  assert.equal(await snapshot(),beforeEntryReview,'reviewing a pending invoice does not change accounting data');
   await showBatch(invoice.registrationBatchId);
   const beforeBrowse=await snapshot();
   await evaluate('workspace.refresh()');
@@ -227,6 +239,25 @@ async function main() {
   }
   assert(reloadReady,'Application did not initialize in the new document after reload');
   assert.equal(await evaluate('state.invoices.find(i=>i.id==='+JSON.stringify(invoice.id)+').registrationFinalized'),true);
+  assert.equal(await evaluate('!!document.querySelector('+invoiceBatchLink(invoice.id)+')'),true,'batch link survives reload');
+
+  // Reproduce the reported electricity invoice: 4,000 net + VAT = 4,600.
+  await evaluate("(()=>{workspace.go('invoice');newInvoice('BP-1001');document.getElementById('supplierInvoice').value='REPORTED-ELECTRICITY-4600';document.getElementById('netAmount').value='4000';document.getElementById('taxCode').value='15';document.querySelector('#lineBody .line-account').value=accounts[0];document.querySelector('#lineBody .line-amount').value='4000';document.getElementById('invoiceForm').requestSubmit();})()");
+  const reported=await evaluate('state.invoices.at(-1)');
+  assert.equal(reported.total,460000);
+  await evaluate('document.getElementById("recentInvoiceBody").scrollIntoView({block:"center"})');
+  await shot('07-recent-invoice-batch-link');
+  await evaluate('document.querySelector('+invoiceBatchLink(reported.id)+').click()');
+  assert.equal(await evaluate('document.getElementById("wsBatchNumber").value'),reported.registrationBatchId);
+  assert.equal(await evaluate('state.workspace.finance.batches.find(b=>b.id==='+JSON.stringify(reported.registrationBatchId)+').lines.some(l=>l.invoice==='+JSON.stringify(reported.id)+'&&l.amount===460000)'),true);
+  await ui('()=>action("open-bank")');
+  assert.equal(await evaluate('selectedInquiry'),reported.id);
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("#inquiryDetail input")).some(input=>input.value==="4,600.00")'),true,'saved invoice review displays its gross amount');
+  await shot('08-saved-invoice-from-transactions');
+  await showBatch(reported.registrationBatchId);
+  await ui('()=>{set("#wsControlAmount","4600");action("save");action("finalize");action("continue-finalize");action("close-report");}');
+  assert.equal(await evaluate('state.invoices.at(-1).registrationFinalized'),true,'reported invoice can finalize from its exact batch');
+  assert.equal(await evaluate('balance(state.invoices.at(-1))'),460000,'finalizing the reported invoice does not settle it');
   assert.equal(errors.length,0,JSON.stringify(errors));
   console.log('PASS Transactions: configured code/description; code-derived category switching; native header/grid structure; contextual Cash/Purchase entry; batch chooser; legacy code recovery; readonly entered types; canonical closed-period/balance/journal/checksum/authorization readiness; direct invoice finalization without bank/payment changes; finalized review and reload.');
 }

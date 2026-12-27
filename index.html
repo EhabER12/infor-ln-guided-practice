@@ -494,7 +494,11 @@ function postInvoice(event){
 }
 function renderRecent(){
   const records=state.invoices.slice(-5).reverse();
-  $('recentInvoiceBody').innerHTML=records.length?records.map(i=>'<tr class="clickable" data-invoice="'+escapeHtml(i.id)+'"><td><button type="button" class="btn link">'+escapeHtml(i.id)+'</button></td><td>'+escapeHtml(supplierName(i.supplier))+'</td><td>'+invoiceTypeLabel(i.type)+'</td><td class="numeric">'+money(i.voided?0:i.total)+'</td><td class="numeric">'+money(balance(i))+'</td><td>'+badge(i)+'</td></tr>').join(''):'<tr><td class="empty" colspan="6">No invoices registered.</td></tr>';
+  $('recentInvoiceBody').innerHTML=records.length?records.map(i=>{
+    const batch=window.lnWorkflow?.invoiceFinancialBatch(i);
+    const batchLink=batch?'<button type="button" class="btn link small" data-invoice-batch="'+escapeHtml(i.id)+'" title="Open financial batch for '+escapeHtml(i.id)+'">'+escapeHtml(batch.id)+' →</button>':'';
+    return '<tr class="clickable" data-invoice="'+escapeHtml(i.id)+'"><td><button type="button" class="btn link">'+escapeHtml(i.id)+'</button> '+batchLink+'</td><td>'+escapeHtml(supplierName(i.supplier))+'</td><td>'+invoiceTypeLabel(i.type)+'</td><td class="numeric">'+money(i.voided?0:i.total)+'</td><td class="numeric">'+money(balance(i))+'</td><td>'+badge(i)+'</td></tr>';
+  }).join(''):'<tr><td class="empty" colspan="6">No invoices registered.</td></tr>';
 }
 function newPayment(type='payment'){
   $('paymentForm').reset();$('paymentType').value=type;$('paymentDocument').value=nextPrefixed('PAY-','nextPayment',state.payments);$('paymentDate').value=today();setError('paymentError','');refreshBank();
@@ -702,7 +706,7 @@ $('matchOrder').addEventListener('click',()=>{
   matched={id:order.id,amount:net,mode:order.type==='po'?$('matchingMode').value:order.type};$('poMatchBadge').textContent='Matched';$('poMatchBadge').className='pill matched';updateInvoiceTotals();showToast('Matched '+money(net)+' SAR to '+order.id+'.');
 });
 $('invoiceForm').addEventListener('submit',postInvoice);
-$('recentInvoiceBody').addEventListener('click',event=>{const row=event.target.closest('[data-invoice]');if(row){selectedInquiry=row.dataset.invoice;clearFilters();switchTab('inquiry');}});
+$('recentInvoiceBody').addEventListener('click',event=>{const batch=event.target.closest('[data-invoice-batch]');if(batch){window.lnWorkflow?.openInvoiceBatch(batch.dataset.invoiceBatch);return;}const row=event.target.closest('[data-invoice]');if(row){selectedInquiry=row.dataset.invoice;clearFilters();switchTab('inquiry');}});
 $('paymentType').addEventListener('change',()=>{$('paymentInvoice').value='';$('paymentAmount').value='';setError('paymentError','');refreshBank();});
 $('paymentSupplier').addEventListener('change',()=>{$('paymentAmount').value='';refreshBank();});
 $('paymentInvoice').addEventListener('change',()=>{$('paymentAmount').value='';renderPaymentSummary();});
