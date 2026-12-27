@@ -1,0 +1,20 @@
+# Invoice batch finalization references
+
+## Official LN 2026.12 sessions
+
+- [Transactions (tfgld1101m000)](https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/gld/tfgld1101m000.html): financial batch entry and transaction-type selection, entry into the session for the selected type, with nonfinalized batches shown by default.
+- [Finalization Run Number (tfgld1609m000)](https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/gld/tfgld1609m000.html): selecting eligible batches for finalization. Batch Status must be Ready, Finalization Status Free, and the user authorized. Its header describes the fiscal year, run identity/status, creation and finalization metadata.
+- [Batches by Finalization Run (tfgld1100m000)](https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/gld/tfgld1100m000.html): the run's batch-selection grid, with batch identity, dates, reference, status and accounting periods. Finalization states include Free, Selected for Finalization, Finalized Successfully and Errors.
+- [Financial Batches (tfgld1500m000)](https://docs.infor.com/ln/2026.12/en-us/lnolh/tfolh/help/tf/gld/tfgld1500m000.html): batch-status overview; opening a batch enters Transactions.
+
+## Visual evidence
+
+`artifacts/infor-ln-accounting/bank-transactions/14-open-cash-batch-full-screen.png` and `15-finalize-cash-batch-full-screen.png` are original full-screen LN Transactions frames from the previously collected Cash Management training material. They establish the compact toolbar with Finalize, left Financial Batch and right Batch Information field groups, lower blue-underlined Transaction Types tab, filter row, pale-blue selected row and muted status chips.
+
+These are Cash-batch frames, not screenshots of purchase-invoice registration finalization or tfgld1609m000. The new run page follows the same LN session styling and the current official field definitions. No original full-frame screenshot of tfgld1609m000 was independently verified; the page must not be presented as an exact screenshot reproduction of every company configuration.
+
+`cost-invoice/07-check-summary-finalize.png` is a composite teaching sheet. Its Summary/Amount Unassigned guidance comes from invoice-entry material, while its Transactions/Finalize illustration uses the separate Cash frame. Existing `training-workspace/` images depict this simulator and are not primary platform evidence.
+
+## Accounting boundary
+
+Invoice registration-batch finalization and cash settlement are separate actions. The simulator's existing purchase-registration/approval journals are finalized through the financial-batch path. This action must not create a payment or reduce an invoice's outstanding balance. Its normal bank-batch finalization remains the settlement path. Real-company finalization permissions and period configuration can differ from this local training profile.

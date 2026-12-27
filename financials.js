@@ -18,6 +18,8 @@
   const zeroDeductions = () => ({discount:0,surcharge:0,difference:0,commission:0});
   const cashFlowReasons = [['OPERAT','Operating'],['INVEST','Investing'],['FINANC','Financing']];
   let selectedBatch = '', selectedSales = '', selectedBilling = '', salesDraft = null;
+  const finalizationFilters = {type:'PurchaseInvoice',includeFinalized:false,query:''};
+  let finalizationMissingInvoice='';
   let bankDraft = null;
   let bankDraftKey = '';
   const bankDocumentDrafts = new Map();
@@ -111,12 +113,95 @@
     batch.typeCode=$('wsTypeCode')?.value||batch.typeCode;batch.manualNumber=$('wsManualDocumentNumber')?.value||batch.manualNumber;batch.date = date; batch.reference = $('wsBatchReference').value.trim(); batch.access=$('wsBatchAccess').value; if($('wsControlAmount'))batch.controlAmount=cents($('wsControlAmount').value); return true;
   }
   const periodPair=(id,date)=>`<div class="ws-period-pair">${input(id+'Year',date.slice(0,4),'readonly aria-label="Period year"')}<span>/</span>${input(id,date.slice(5,7),'readonly aria-label="Period"')}</div>`;
+  function invoiceFinancialBatch(invoice) {
+    if(!invoice)return null;
+    const batches=finance().batches;
+    const approval=batches.find(batch=>batch.id===invoice.approvalBatchId);
+    const registration=batches.find(batch=>batch.id===invoice.registrationBatchId);
+    return approval&&approval.status!=='Finalized'?approval:registration&&registration.status!=='Finalized'?registration:approval||registration||null;
+  }
+  function openFinalization({invoiceId='',batchId=''}={}) {
+    const invoice=state.invoices.find(item=>item.id===invoiceId);
+    const batch=batchId?finance().batches.find(item=>item.id===batchId):invoiceFinancialBatch(invoice);
+    selectedBatch=batch?.id||'';
+    finalizationMissingInvoice=invoiceId&&!batch?invoiceId:'';
+    finalizationFilters.type=batch?.type||'PurchaseInvoice';
+    finalizationFilters.query='';
+    finalizationFilters.includeFinalized=batch?.status==='Finalized';
+    go('finalization');
+    if(invoiceId&&!batch)error('This historical invoice has no linked financial batch. No new batch was created.');
+  }
+  function finalizationState(batch) {
+    return batch.status==='Finalized'?'Finalized Successfully':'Free';
+  }
+  function renderFinalization(container) {
+    const records=finance().batches.filter(batch=>(!finalizationFilters.type||batch.type===finalizationFilters.type)&&
+      (finalizationFilters.includeFinalized||batch.status!=='Finalized')&&
+      (!finalizationFilters.query||[batch.id,batch.reference,...batch.lines.map(line=>line.invoice||'')].join(' ').toLowerCase().includes(finalizationFilters.query.toLowerCase())));
+    const batch=finalizationMissingInvoice?null:records.find(item=>item.id===selectedBatch)||records.find(item=>item.status==='Ready')||records[0]||null;
+    if(batch)selectedBatch=batch.id;
+    const done=batch?.status==='Finalized';
+    const issue=batch&&!done?batchIssue(batch):'';
+    const linked=batch?batch.lines.filter(line=>line.type==='registration').map(line=>({line,invoice:state.invoices.find(item=>item.id===line.invoice)})):[];
+    const metadata=field('Year',input('wsFinalizeYear',batch?.date.slice(0,4)||today().slice(0,4),'readonly'))+
+      field('Finalization Run Number',input('wsFinalizeRunNumber',batch?.finalizationRun||'Not assigned','readonly'))+
+      field('Finalization Run Status',input('wsFinalizeRunStatus',done?'Finalized Successfully':batch?'Free':'No batch selected','readonly'));
+    const auditFields=field('Created by',input('wsFinalizeCreatedBy',batch?'practice.user':'','readonly'))+
+      field('Date Created',input('wsFinalizeCreatedDate',batch?.date||'','readonly'))+
+      field('Finalized by',input('wsFinalizeUser',done?'practice.user':'','readonly'))+
+      field('Date of Finalization',input('wsFinalizeDate',batch?.finalized||'','readonly'));
+    const rows=records.map(item=>`<tr data-finalization-batch="${esc(item.id)}" class="${item.id===batch?.id?'ws-row-selected':''}">
+      <td class="ws-select-cell"><input type="radio" name="finalizationBatch" value="${esc(item.id)}" ${item.id===batch?.id?'checked':''} aria-label="Select batch ${esc(item.id)}"></td>
+      <td>${esc(item.date.slice(0,4))}</td><td><button type="button" class="btn link" data-ws-action="select-finalization:${esc(item.id)}">${esc(item.id)}</button></td>
+      <td>${esc(item.typeCode||'—')}<span class="ws-cell-detail">${item.type==='PurchaseInvoice'?'Purchase Invoices':item.type||'No type'}</span></td>
+      <td>${esc(item.reference||item.lines.map(line=>line.invoice).filter(Boolean).join(', ')||'—')}</td><td>${esc(item.date)}</td>
+      <td>${status(item.status,item.status==='Finalized'?'success':item.status==='Ready'?'success':'pending')}</td>
+      <td>${status(finalizationState(item),item.status==='Finalized'?'success':'pending')}</td><td>${esc(item.finalizationRun||'—')}</td>
+      <td class="numeric">${money(batchAmount(item))}</td><td>${btn('Open','open-finalization-batch:'+item.id)}</td></tr>`).join('');
+    const invoiceRows=linked.map(({line,invoice})=>`<tr><td>${invoice?`<button type="button" class="btn link" data-ws-action="review-finalization-invoice:${esc(invoice.id)}">${esc(invoice.id)}</button>`:esc(line.invoice)+' · Missing'}</td>
+      <td>${esc(invoice?supplierName(invoice.supplier):'—')}</td><td>${esc(invoice?.accountingDocument||'—')}</td>
+      <td>${line.approvalOnly?'Approval':'Registration'}</td><td>${esc(invoice?.registrationStatus||'—')}</td>
+      <td class="numeric">${money(invoice?.total||0)}</td><td class="numeric">${invoice?.type==='cost'?money(invoice.net-invoice.lines.reduce((sum,item)=>sum+item.amount,0)):'—'}</td>
+      <td>${status(done?'Finalized':invoice?.registrationFinalized&&!line.approvalOnly?'Finalized':'Pending',done?'success':'pending')}</td></tr>`).join('');
+    container.innerHTML=head('Finalization Run Number','tfgld1609m000','Financials / General Ledger / Finalization',
+      btn('Refresh','refresh-finalization')+btn('Open Transactions','open-selected-finalization',false,!batch)+
+      btn('Finalization Report','finalization-report',false,!done)+btn('Finalize…','finalize-selected',true,!batch||done||!!issue))+
+      help('اختار باتش الفاتورة وراجع المستندات، ثم Finalize… واختار Display أو File واضغط Continue. ترحيل باتش تسجيل الفاتورة لا يسجل سدادًا ولا يحرك رصيد البنك. التدريب بينفذ باتش واحد في كل Run.')+
+      errorBox+(finalizationMissingInvoice?`<div class="ws-finalization-readiness ws-finalization-blocked"><strong>${esc(finalizationMissingInvoice)}</strong><span>This historical invoice has no linked financial batch. No batch is selected or created. You may explicitly select another batch below.</span></div>`:'')+`<section class="ws-batch-head ws-finalization-head"><div class="ws-batch-group"><h2>Finalization Run</h2><div class="ws-form">${metadata}</div></div><div class="ws-batch-group"><h2>Run Information</h2><div class="ws-form">${auditFields}</div></div></section>`+
+      panel('Batches by Finalization Run',`<div class="ws-finalization-filters">
+        ${field('Transaction Category',select('wsFinalizationCategory',[['PurchaseInvoice','Purchase Invoices'],['Cash','Cash / Bank'],['','All categories']],finalizationFilters.type))}
+        ${field('Batch / Invoice',input('wsFinalizationSearch',finalizationFilters.query,'type="search" placeholder="Find batch or invoice"'))}
+        <label class="ws-finalization-check"><input id="wsFinalizationShowFinalized" type="checkbox" ${finalizationFilters.includeFinalized?'checked':''}> Show finalized batches</label>
+        <span class="ws-grid-count">${records.length} records · ${batch?'1 selected':'0 selected'}</span></div>`+
+      table(['Select','Fiscal Year','Batch','Transaction Type','Batch Reference','Entry Date','Batch Status','Finalization Status','Run Number','Total (SAR)',''],rows,'No financial batches match this selection. Register a purchase invoice first; browsing this page does not create a batch.',{className:'ws-finalization-table',width:1200}))+
+      (batch?`<div class="ws-finalization-readiness ${issue?'ws-finalization-blocked':''}" role="status"><strong>${done?'Finalized Successfully':issue?'Not ready for finalization':'Ready for finalization'}</strong><span>${esc(done?'Run '+batch.finalizationRun+' · '+batch.finalized+' · This batch is read-only.':issue||'Batch '+batch.id+' will be validated again when you press Continue. A run number is assigned only after successful finalization.')}</span></div>`:'')+
+      (linked.length?panel('Purchase Invoice Documents',table(['Invoice','Supplier','Accounting Document','Stage','Invoice Status','Invoice Total (SAR)','Amount Unassigned','Batch Finalization'],invoiceRows)):
+        batch?panel('Selected Batch',`<div class="ws-panel-body">${esc(batch.type==='Cash'?'Cash / Bank batch: finalize saved bank documents separately from invoice registration.':'There are no linked purchase invoice documents in this batch.')}</div>`):'')+
+      workflowDialogs();
+    action(container,command=>{
+      if(command==='continue-finalize'){const target=finance().batches.find(item=>item.id===$('wsFinalizeDevice').dataset.batch);const output=$('wsFinalizeOutput').value;$('wsFinalizeDevice').close();return commitBatch(target,output);}
+      if(command==='cancel-finalize')return $('wsFinalizeDevice').close();
+      if(command==='close-report')return $('wsAuditReport').close();
+      if(command==='refresh-finalization')return refresh();
+      if(command==='finalize-selected')return finalizeBatch(batch);
+      if(command==='finalization-report'&&done)return showAuditReport(batch,'Display');
+      if(command==='open-selected-finalization'&&batch){selectedBatch=batch.id;return go('transactions');}
+      if(command.startsWith('select-finalization:')){finalizationMissingInvoice='';selectedBatch=command.slice('select-finalization:'.length);return refresh();}
+      if(command.startsWith('open-finalization-batch:')){selectedBatch=command.slice('open-finalization-batch:'.length);return go('transactions');}
+      if(command.startsWith('review-finalization-invoice:')){selectedInquiry=command.slice('review-finalization-invoice:'.length);renderInquiry();return go('inquiry');}
+    });
+    container.querySelectorAll('[name="finalizationBatch"]').forEach(control=>control.onchange=()=>{finalizationMissingInvoice='';selectedBatch=control.value;refresh();});
+    $('wsFinalizationCategory').onchange=event=>{finalizationMissingInvoice='';finalizationFilters.type=event.target.value;selectedBatch='';refresh();};
+    $('wsFinalizationShowFinalized').onchange=event=>{finalizationFilters.includeFinalized=event.target.checked;refresh();};
+    $('wsFinalizationSearch').onchange=event=>{finalizationFilters.query=event.target.value.trim();refresh();};
+  }
   function renderTransactions(container) {
     let batch = currentBatch();
     if (!batch) batch = newBatch();
     selectedBatch = batch.id;
     const done = batch.status==='Finalized';
     const lock = done ? 'disabled' : '';
+    const purchaseBatch = batch.type==='PurchaseInvoice';
     const headerFields = field('Transaction Entry Date',input('wsBatchDate',batch.date,'type="date" '+lock),'تاريخ تسجيل الحركة')
       +field('Fiscal Year',input('wsBatchYear',batch.date.slice(0,4),'readonly'))
       +field('Batch',input('wsBatchNumber',batch.id,'readonly'))
@@ -153,8 +238,8 @@
       <tr class="ws-filter-row">${typeColumns.map((label,index)=>'<th>'+(label?`<input type="search" data-type-filter="${index}" aria-label="Filter ${label}" placeholder="Filter">`:'')+'</th>').join('')}</tr></thead>
       <tbody>${typeRows||'<tr><td class="ws-empty" colspan="8">Click New Type to add a Cash transaction type.</td></tr>'}</tbody></table></div>`;
     container.innerHTML = head('Transactions','tfgld1101m000','Financials / General Ledger / Journal Voucher Entry',
-      btn('+ New Batch','new')+btn('Save','save',false,done)+btn('Finalize…','finalize',true,done||!batch.lines.length))
-      +help('اعمل Batch واكتب التاريخ والمرجع. أضف نوع Cash في Transaction Types وبعدها افتح Transaction Entry لإضافة التحويلات. الحفظ يجهز الحركة والترحيل النهائي يحدّث الأرصدة.')
+      btn('+ New Batch','new')+btn('Save','save',false,done)+btn('Finalization','open-finalization')+btn('Finalize…','finalize',true,done||!batch.lines.length))
+      +help(purchaseBatch?'ده باتش تسجيل فواتير مشتريات. راجع الفواتير من Transaction Entry أو افتح Finalization لترحيل الباتش. ترحيل التسجيل ما بيسجلش دفع للمورد.':'اعمل Batch واكتب التاريخ والمرجع. أضف نوع Cash في Transaction Types وبعدها افتح Transaction Entry لإضافة التحويلات. الحفظ يجهز الحركة والترحيل النهائي يحدّث الأرصدة.')
       +errorBox + `<section class="ws-batch-head">
         <div class="ws-batch-group"><h2>Financial Batch</h2><div class="ws-form">${headerFields}</div></div>
         <div class="ws-batch-group"><h2>Batch Information</h2><div class="ws-form">${infoFields}</div></div>
@@ -170,6 +255,7 @@
       }
       else if (command==='open-bank') {if(!done&&!updateBatchHeader(batch))return;save();openBank();}
       else if (command==='finalize') {if(updateBatchHeader(batch))finalizeBatch(batch);}
+      else if (command==='open-finalization') {openFinalization({batchId:batch.id});}
       else if (command==='clear-type-filter') {
         container.querySelectorAll('[data-type-filter]').forEach(input=>input.value='');
         filterTypeGrid();
@@ -702,7 +788,19 @@
   }
   function validateLine(line,batch){
     const dates=dateIssue(line.date);if(dates)return dates;
-    if(line.type==='registration')return state.invoices.some(i=>i.id===line.invoice)?'':'The purchase invoice is missing.';
+    if(line.type==='registration'){
+      const invoice=state.invoices.find(item=>item.id===line.invoice);
+      if(!invoice||invoice.voided)return 'The purchase invoice is missing or voided.';
+      if(invoice.type==='cost'&&(!Array.isArray(invoice.lines)||!invoice.lines.length||invoice.lines.some(item=>!item.account||!Number.isSafeInteger(item.amount)||item.amount<=0)||invoice.lines.reduce((sum,item)=>sum+item.amount,0)!==invoice.net))return 'Amount Unassigned must be zero before finalization.';
+      if(!Number.isSafeInteger(invoice.total)||invoice.total!==invoice.net+invoice.tax||line.amount!==invoice.total)return 'The registered invoice amount does not match this financial batch.';
+      if(line.approvalOnly?invoice.approvalBatchId!==batch.id:invoice.registrationBatchId!==batch.id)return 'The invoice is not linked to this financial batch.';
+      if(!window.lnFinanceEngine||!window.lnFinancialJournals)return 'The financial journal engine is unavailable.';
+      const keys=[line.approvalOnly?'purchase-approval:'+invoice.id:'purchase-registration:'+invoice.id];
+      if(!line.approvalOnly&&invoice.type!=='cost'&&invoice.registrationStatus==='Approved')keys.push('purchase-approval:'+invoice.id);
+      for(const key of keys){const journal=window.lnFinanceEngine.data().journals.find(item=>item.sourceKey===key);if(!journal||journal.voided||journal.status==='Voided')return 'The required posted journal is missing or voided: '+key;}
+      try{window.lnFinanceEngine.validateFinancialFinalizations(keys);}catch(cause){return cause.message;}
+      return '';
+    }
     if(line.type==='assignment')return assignmentIssue(line);
     if(!line.bank||!banks.includes(line.bank)||!Number.isSafeInteger(line.amount)||line.amount<=0)return 'Enter a valid bank and positive amount.';
     if(!bankTypes[line.type])return 'Choose a valid bank transaction type.';
@@ -728,6 +826,8 @@
   }
   function batchIssue(batch){
     if(!batch||batch.status==='Finalized'||!batch.lines.length)return 'The batch is empty or already finalized.';
+    if(batch.status!=='Ready')return 'Only a Ready financial batch can be finalized.';
+    if(!['PurchaseInvoice','Cash'].includes(batch.type)||batch.type==='PurchaseInvoice'&&batch.lines.some(line=>line.type!=='registration'))return 'The batch transaction category is invalid.';
     const dates=dateIssue(batch.date);if(dates)return dates;
     if(profile().checksumsRequired&&(!Number.isSafeInteger(batch.controlAmount)||batch.controlAmount!==batchAmount(batch)))return 'Control amount does not match the transaction total.';
     for(const line of batch.lines){const invalid=validateLine(line,batch);if(invalid)return invalid;}return '';
@@ -759,7 +859,7 @@
     for(const line of batch.lines){
       if(finalizedSource(line.sourceKey))continue;
       const common={bank:line.bank||'',date:line.date,reference:line.reference||'',amount:line.amount,batch:batch.id,documentId:line.documentId,lineId:line.id,sourceKey:line.sourceKey,finalizationRun:run,cashFlowReason:line.cashFlowReason||'OPERAT',payBy:line.payBy,payTo:line.payTo};
-      if(line.type==='registration'){const invoice=state.invoices.find(i=>i.id===line.invoice);window.lnFinancialJournals?.finalizePurchase(invoice);invoice.registrationFinalized=true;invoice.registrationRun=run;if(invoice.registrationStatus==='Approved')invoice.approvalFinalized=true;}
+      if(line.type==='registration'){const invoice=state.invoices.find(i=>i.id===line.invoice);window.lnFinancialJournals?.finalizePurchase(invoice);if(line.approvalOnly){invoice.approvalFinalized=true;invoice.approvalRun=run;}else{invoice.registrationFinalized=true;invoice.registrationRun=run;if(invoice.registrationStatus==='Approved'){invoice.approvalFinalized=true;invoice.approvalRun=run;}}}
       else if(line.type==='assignment'){
         if(line.side==='ar'){const credit=finance().credits.find(c=>c.id===line.creditId);credit.assigned=(credit.assigned||0)+line.amount;state.receivables.receipts.push({...common,id:nextARCode('receipt'),invoice:line.invoice,customer:line.party,amount:line.amount,bankAmount:0,sourceCredit:line.creditId});}
         else{const assignment={...common,id:nextPrefixed('AS-','nextAssignment',state.assignments),payment:line.creditId,invoice:line.invoice,supplier:line.party};state.nextAssignment++;state.assignments.push(assignment);}
@@ -768,11 +868,11 @@
       else if(isInbound(line.type))finance().credits.push({...common,id:nextId('ARC-',finance().credits),customer:line.party,type:line.type,assigned:0});
       else{state.payments.push({...common,id:nextPrefixed('PAY-','nextPayment',state.payments),type:line.type,invoice:line.invoice||null,supplier:line.party,method:'Bank transfer',account:null,...(line.type==='payment'?{bankAmount:line.amount,amount:settlementAmount(line),deductions:line.deductions||zeroDeductions()}:{})});state.nextPayment++;}
     }
-    batch.status='Finalized';batch.finalized=today();batch.finalizationRun=run;batch.documents.forEach(d=>d.status='Finalized');profile().lastTransactionDate=[profile().lastTransactionDate||'',...batch.lines.map(l=>l.date)].sort().at(-1);save();renderRecent();renderInquiry();refreshBank();renderAR();refresh();showAuditReport(batch,output);
+    batch.status='Finalized';batch.finalized=today();batch.finalizationRun=run;batch.documents.forEach(d=>d.status='Finalized');if(workspace.active()==='finalization')finalizationFilters.includeFinalized=true;profile().lastTransactionDate=[profile().lastTransactionDate||'',...batch.lines.map(l=>l.date)].sort().at(-1);save();renderRecent();renderInquiry();refreshBank();renderAR();refresh();showAuditReport(batch,output);
   }
   function auditMarkup(batch){return `<h3>Audit List — Finalization of Batches</h3><p>Batch ${esc(batch.id)} · Finalization Run ${esc(batch.finalizationRun)} · ${esc(batch.finalized)}</p>`+table(['Document','Line','Type','Invoice','Bank Amount','Settlement'],batch.lines.map(l=>`<tr><td>${esc(l.documentId)}</td><td>${l.number}</td><td>${esc(bankTypes[l.type]||l.type)}</td><td>${esc(l.invoice||'')}</td><td>${money(['assignment','registration'].includes(l.type)?0:l.amount)}</td><td>${money(l.type==='registration'?0:l.type==='assignment'?l.amount:settlementAmount(l))}</td></tr>`).join(''));}
   function showAuditReport(batch,output){$('wsAuditBody').innerHTML=auditMarkup(batch);let print=$('wsAuditReport').querySelector('[data-audit-print]');if(!print){print=document.createElement('button');print.type='button';print.className='btn';print.dataset.auditPrint='';print.textContent='Print / Save as PDF';print.onclick=()=>window.lnPrinting.open('Finalization Audit List',auditMarkup(batch));$('wsAuditReport').querySelector('.dialog-actions').append(print);}$('wsAuditReport').showModal();if(output==='File'){const blob=new Blob(['<!doctype html><meta charset="utf-8"><title>Finalization '+batch.finalizationRun+'</title>'+auditMarkup(batch)],{type:'text/html'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=batch.finalizationRun+'.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}
-  function workflowDialogs(){return `<dialog class="dialog ws-finalize-dialog" id="wsFinalizeDevice"><header class="dialog-header"><h2>Select Device</h2></header><div class="dialog-body">${form(field('Output',select('wsFinalizeOutput',[['Display','Display'],['File','File']],'Display'))+field('Device',input('wsFinalizeDeviceCode','D','readonly')))}<p>Audit List — Finalization of Batches</p></div><div class="dialog-actions">${btn('Close','cancel-finalize')}${btn('Continue','continue-finalize',true)}</div></dialog><dialog class="dialog ws-audit-report" id="wsAuditReport"><header class="dialog-header"><h2>Finalization Report</h2></header><div class="dialog-body" id="wsAuditBody"></div><div class="dialog-actions">${btn('Close','close-report')}</div></dialog>`;}
+  function workflowDialogs(){document.querySelectorAll('#wsFinalizeDevice, #wsAuditReport').forEach(dialog=>dialog.remove());return `<dialog class="dialog ws-finalize-dialog" id="wsFinalizeDevice"><header class="dialog-header"><h2>Select Device</h2></header><div class="dialog-body">${form(field('Output',select('wsFinalizeOutput',[['Display','Display'],['File','File']],'Display'))+field('Device',input('wsFinalizeDeviceCode','D','readonly')))}<p>Audit List — Finalization of Batches</p></div><div class="dialog-actions">${btn('Close','cancel-finalize')}${btn('Continue','continue-finalize',true)}</div></dialog><dialog class="dialog ws-audit-report" id="wsAuditReport"><header class="dialog-header"><h2>Finalization Report</h2></header><div class="dialog-body" id="wsAuditBody"></div><div class="dialog-actions">${btn('Close','close-report')}</div></dialog>`;}
   function openBankEntry(options={}){
     const kind=options.kind||'payment';const invoice=(kind==='receipt'?state.receivables.invoices:state.invoices).find(i=>i.id===options.invoiceId);
     if(options.invoiceId&&!invoice)throw Error('Choose a registered invoice.');
@@ -854,13 +954,14 @@
   }
 
   register('ap-inquiry','Invoice-from Open Entries','tfacp2520m000',renderPayableEntries);
+  register('finalization','Finalization Run Number','tfgld1609m000',renderFinalization);
   register('transactions','Transactions','tfgld1101m000',renderTransactions);
   register('batch-bank','Bank Transactions','tfcmg2500m000',renderBankBatch);
   register('invoicing','Invoicing 360','cisli3600m000',renderInvoicing);
   register('sales','Manual Sales Invoices','cisli2620m000',renderSales);
   register('billing','Invoicing Batches','cisli2200m000',renderBilling);
   register('ar-inquiry','Customer Open Entries','tfacr2520m000',renderOpenEntries);
-  window.lnWorkflow={prepareReports:()=>{finance();},previewBilling:id=>{const b=finance().billing.find(r=>r.id===id);if(b&&['Ready to Print','Printed','Posted'].includes(b.status))showBillingOutput(b,b.status!=='Ready to Print');},previewAudit:id=>{const b=finance().batches.find(r=>r.id===id);if(b?.status==='Finalized')window.lnPrinting.open('Finalization Audit List',auditMarkup(b));},openBankEntry,openCustomerInvoice:()=>{newSales();go('sales');},registerPurchaseInvoice,openPurchaseEntry,stageAssignment,openReview,pendingForInvoice,invoicePaymentEligibility};
+  window.lnWorkflow={prepareReports:()=>{finance();},previewBilling:id=>{const b=finance().billing.find(r=>r.id===id);if(b&&['Ready to Print','Printed','Posted'].includes(b.status))showBillingOutput(b,b.status!=='Ready to Print');},previewAudit:id=>{const b=finance().batches.find(r=>r.id===id);if(b?.status==='Finalized')window.lnPrinting.open('Finalization Audit List',auditMarkup(b));},openFinalization,invoiceFinancialBatch,openBankEntry,openCustomerInvoice:()=>{newSales();go('sales');},registerPurchaseInvoice,openPurchaseEntry,stageAssignment,openReview,pendingForInvoice,invoicePaymentEligibility};
   $('arCustomerDialog').addEventListener('close',()=>{if(workspace.active()==='sales')refresh();});
   $('confirmReset').addEventListener('click',()=>{selectedBatch='';selectedSales='';selectedBilling='';salesDraft=null;bankDraft=null;bankDraftKey='';bankDocumentDrafts.clear();selectedBankDocument='';selectedBankLine='';invoicingParty='';invoicingSource='';invoicingView='billable';});
 })();

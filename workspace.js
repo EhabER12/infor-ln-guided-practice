@@ -68,11 +68,15 @@ const workspace = (() => {
               <button type="button" data-ws-nav="transactions">Transactions</button>
               <button type="button" data-ws-nav="batch-bank">Bank Transactions</button>
             </details>
+            <details class="ws-nav-branch" open><summary>Finalization</summary>
+              <button type="button" data-ws-nav="finalization">Finalize Invoice Batches</button>
+            </details>
           </details>
           <details class="ws-nav-branch" open><summary>Accounts Payable</summary>
             <button type="button" data-ws-nav="invoice">Purchase Invoice Entry</button>
             <button type="button" data-ws-nav="ap-inquiry">Invoice-from Open Entries</button>
             <button type="button" data-ws-nav="inquiry">Invoice Inquiry</button>
+            <button type="button" data-ws-nav="finalization">Invoice Batch Finalization</button>
           </details>
           <details class="ws-nav-branch"><summary>Accounts Receivable</summary>
             <button type="button" data-ws-nav="ar-inquiry">Invoice-to Open Entries</button>

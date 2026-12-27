@@ -36,6 +36,14 @@ The finance extension now supplies local transaction-type configuration, user/co
 
 Not implemented: actual bank statement imports/reconciliation, anticipated payment generation, automated payment advice, foreign currencies, full tax localization, e-invoicing, production role authorization, or connection to a live General Ledger. Reference-derived codes and bank accounts are examples only. New local financial journals are a training implementation, not postings to an Infor server.
 
+## Invoice batch finalization session
+
+In the practice website, use **Financials → General Ledger → Finalization → Finalization Run Number** (`finalization`, tfgld1609m000). The page defaults to nonfinalized PurchaseInvoice batches. Registering an invoice creates its registration batch; browsing this page must not create a new invoice, batch or run. Use the **Open / Finalize Batch** shortcut from the saved purchase invoice or Invoice Inquiry to select its financial batch. Inquiry's shortcut navigates to the session; it does not finalize from the inquiry itself.
+
+Select the batch, review its linked invoice documents, amounts and readiness, then choose **Finalize… → Select Device → Display or File → Continue**. This training session finalizes one selected batch per run. Continue revalidates the whole batch and required posted, nonvoided source journals. Closed periods, incomplete accounting distribution or other validation failures block finalization. Cancel before Continue leaves journals, run numbers, cash and invoice balances unchanged. The report and finalization run identify the completed batch; finalized batches cannot be finalized again.
+
+Purchase-registration finalization updates registration finalization and its journals without creating a payment or reducing the invoice's outstanding amount. Finalizing a Cash batch remains a separate settlement action. Purchase-related registration can be finalized while the invoice is Matched; if later approval creates a separate approval batch, the invoice shortcut selects that pending approval batch. Historical records without a linked batch are displayed as legacy records rather than generating replacement batches.
+
 ## Source references
 
 - [Invoice status and final numbering](https://docs.infor.com/ln/2026.12/en-us/lnolh/ciolh/help/ci/sli/cisli2505m100.html)

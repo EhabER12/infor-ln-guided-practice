@@ -45,3 +45,9 @@ Project creation sources and the supported training profile are recorded in [PRO
 Invoice/report preview and print workflows are documented in [PRINT-REFERENCES.md](PRINT-REFERENCES.md).
 
 Finance configuration, balanced journals, period controls, credit notes, mapping versions and supported boundaries are documented in [FINANCE-ENGINE-REFERENCES.md](FINANCE-ENGINE-REFERENCES.md). Company 2000, SAR, account codes and training standard costs are explicit exercise examples. Historical seeded balances are retained without reconstructing opening GL journals.
+
+## Invoice batch finalization
+
+Use Financials → General Ledger → Finalization → Finalize Invoice Batches, or Accounts Payable → Invoice Batch Finalization. Saved invoices and Invoice Inquiry link directly to their registration/approval batch. Review the selected batch, then Finalize → Select Device → Continue. This local training profile finalizes one batch per run; invoice registration finalization does not record payment or reduce outstanding balances. The page uses current LN session fields and the platform toolbar/grid conventions documented in [FINALIZATION-REFERENCES.md](FINALIZATION-REFERENCES.md).
+
+Run `node tests/finalization-qa.cjs` to check the complete invoice-batch journey, cancellation, period and journal validation, separate approval runs, legacy records, and unchanged cash/payment balances.

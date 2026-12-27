@@ -37,4 +37,8 @@ Cost Invoice hides and disables the source group and source-creation/matching co
 
 Switching invoice type or supplier clears the draft's source, Packing Slip, and match; changing tax or recalculating totals does not. Registration normalizes Cost Invoice source metadata to empty, including callers outside the form. Inquiry displays source details only for source-related invoices. These behaviors are regression-tested for all four types, including saved cost distribution and source matches.
 
+## Registration batch navigation
+
+The simulator exposes the registration/approval batch in the saved-invoice view and Invoice Inquiry, with a navigation shortcut to **Finalization Run Number** under General Ledger → Finalization. That page reviews and finalizes a single financial batch through the existing Select Device → Continue → audit report flow. It defaults to pending purchase-invoice batches. Registration finalization is independent from invoice approval and cash payment; a separate pending approval batch takes precedence when the invoice registration is already finalized. Finalization does not reduce the outstanding invoice balance. The visual/source boundaries are documented in `FINALIZATION-REFERENCES.md`.
+
 [PCG: Accounts Payable 360 Dashboard](https://automotive-erp-videos-infor-ln-cloudsuite-automotive.hubs.vidyard.com/watch/CKjcb1yBtVq6AtNBWqSnKM) was also sampled from its original 96-second recording. The clean 00:30 AP360 frame and 01:05 Invoice Information on Purchase Orders frame support the common compact LN toolbar/grid styling. Neither is a Purchase Invoice Inquiry screenshot.
