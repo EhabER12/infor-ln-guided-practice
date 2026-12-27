@@ -1055,6 +1055,7 @@ resetReceivablesView();
   add('invoiceReference','invoice','Reference','وصف مختصر أو مرجع داخلي يوضح سبب الفاتورة ويساعدك تلاقيها بعدين.','Office electricity – December',optional);
   add('invoiceEvidence','invoice','Invoice document / evidence','اختار ملف الفاتورة أو المستند الداعم اللي وصلك من المورد. التدريب بيحفظ اسم الملف كمرجع فقط.','Electricity-Dec.pdf',optional);
   add('netAmount','invoice','Net Amount (SAR)','قيمة الفاتورة قبل ضريبة القيمة المضافة. المبلغ ده هو المطلوب توزيعه على حساب المصروف أو مطابقته بالمصدر.','10,000 ريال. لو الضريبة 15% الإجمالي يصبح 11,500.');
+  add('apUnassigned','invoice','Amount Unassigned (Net)','الفرق بين صافي الفاتورة قبل الضريبة ومجموع التوزيع على الحسابات. الضريبة تظهر منفصلة في Tax Amount وتُضاف إلى Total Invoice Amount؛ لا تُضفها مرة ثانية في سطور المصروف.','صافي 5,000 وتوزيع 5,000 = غير موزع صفر؛ ضريبة 750 وإجمالي مستحق 5,750.',automatic);
   add('taxCode','invoice','Tax Code','الكود المسؤول عن نسبة الضريبة وطريقة حسابها في البرنامج. حالة ضريبة المشتريات الحقيقية تعتمد على إعداد الشركة والمعاملة.','VAT15 = 15% أو ZERO = 0%.');
   add('grossAmount','invoice','Total Invoice Amount','إجمالي الفاتورة اللي ممكن يستحق للمورد بعد إضافة الضريبة على الصافي. ده الرقم اللي هتسدده.','10,000 + 1,500 = 11,500 SAR',automatic);
   add('purchaseOrder','invoice','Order / Matching Source','مرجع أمر الشراء أو النقل أو التكاليف المختارة لنفس المورد. لازم يكون فيه رصيد يسمح بالمطابقة.','PO-1001. في حالة أمر شراء سجل استلام قبل المطابقة.',conditional);
@@ -1251,7 +1252,8 @@ resetReceivablesView();
   invoiceSection.replaceChildren(strip,apTabs,...apPanes);
   const invoicePanel=invoiceSection.closest('.panel');invoicePanel.classList.add('ln-invoice-header');invoicePanel.querySelector('.panel-title').hidden=true;
   const recentPanel=q('recentInvoiceBody').closest('.panel'),recentDrawer=el('details','ln-recent-records');recentPanel.before(recentDrawer);recentDrawer.append(el('summary','','Recent invoices'),recentPanel);
-  fieldLabel('invoiceDocument','Invoice / Document');fieldLabel('netAmount','Amount');fieldLabel('apUnassigned','Amount Unassigned');
+  fieldLabel('invoiceDocument','Invoice / Document');fieldLabel('netAmount','Amount (Net)');fieldLabel('apUnassigned','Amount Unassigned');
+  $('apUnassigned').title='Net amount minus accounting distribution. Tax is calculated separately; do not add VAT to expense lines.';
   const lowerTabs=el('div','ln-lower-tabs');lowerTabs.setAttribute('role','tablist');lowerTabs.setAttribute('aria-label','Invoice lines');
   const lowerNames=[['transactions','Transactions'],['tax','Tax Lines'],['invoice','Invoice Lines'],['additional','Additional Costs'],['matched','Matched Lines'],['schedule','Payment Schedule']];
   for(const [key,title] of lowerNames){const tab=el('button','',title);tab.type='button';tab.dataset.purchaseLineTab=key;tab.setAttribute('role','tab');tab.disabled=['invoice','additional'].includes(key);if(tab.disabled)tab.title='Not available for this training invoice';lowerTabs.append(tab);}
@@ -1538,7 +1540,7 @@ resetReceivablesView();
 <script src="workspace.js?v=20261227-cash-flow"></script>
 <script src="finance-engine.js"></script>
 <script src="financial-journals.js?v=20261227-cash-flow"></script>
-<script src="financials.js?v=20261227-bank-finalization"></script>
+<script src="financials.js?v=20261227-tax-report"></script>
 <script src="finance-setup.js"></script>
 <script src="invoice-type-help.js?v=20261227-invoice-native"></script>
 <script src="projects.js"></script>
