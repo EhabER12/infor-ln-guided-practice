@@ -214,7 +214,18 @@ async function main() {
   await ui('()=>action("open-bank")');
   assert.equal(await evaluate('workspace.active()'),'inquiry','finalized purchase batch opens a read-only review');
   assert.equal(await snapshot(),finalSnapshot,'viewing finalized purchase batch does not rewrite headers or financial records');
-  await cdp('Page.reload',{ignoreCache:true});await sleep(250);
+  const previousTimeOrigin=await evaluate('performance.timeOrigin');
+  await cdp('Page.reload',{ignoreCache:true});
+  let reloadReady=false;
+  for(let i=0;i<150&&!reloadReady;i++){
+    try{
+      reloadReady=await evaluate('performance.timeOrigin!=='+JSON.stringify(previousTimeOrigin)+'&&document.readyState==="complete"&&typeof state!=="undefined"&&Array.isArray(state.invoices)&&typeof workspace!=="undefined"&&!!window.lnFinanceEngine&&!!window.lnWorkflow');
+    }catch(cause){
+      if(!/Execution context|Cannot find context|Inspected target navigated/i.test(cause.message))throw cause;
+    }
+    if(!reloadReady)await sleep(100);
+  }
+  assert(reloadReady,'Application did not initialize in the new document after reload');
   assert.equal(await evaluate('state.invoices.find(i=>i.id==='+JSON.stringify(invoice.id)+').registrationFinalized'),true);
   assert.equal(errors.length,0,JSON.stringify(errors));
   console.log('PASS Transactions: configured code/description; code-derived category switching; native header/grid structure; contextual Cash/Purchase entry; batch chooser; legacy code recovery; readonly entered types; canonical closed-period/balance/journal/checksum/authorization readiness; direct invoice finalization without bank/payment changes; finalized review and reload.');
