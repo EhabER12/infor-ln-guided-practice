@@ -48,6 +48,6 @@ Finance configuration, balanced journals, period controls, credit notes, mapping
 
 ## Invoice batch finalization
 
-Use Financials → General Ledger → Finalization → Finalize Invoice Batches, or Accounts Payable → Invoice Batch Finalization. Saved invoices and Invoice Inquiry link directly to their registration/approval batch. Review the selected batch, then Finalize → Select Device → Continue. This local training profile finalizes one batch per run; invoice registration finalization does not record payment or reduce outstanding balances. The page uses current LN session fields and the platform toolbar/grid conventions documented in [FINALIZATION-REFERENCES.md](FINALIZATION-REFERENCES.md).
+Use Financials → General Ledger → Finalization → Finalization Run Number, or Accounts Payable → Finalization Run Number. Saved invoices and Invoice Inquiry link directly to their registration/approval batch. Review the selected batch, then Finalize → Select Device → Continue. This local training profile finalizes one batch per run; invoice registration finalization does not record payment or reduce outstanding balances. The page uses current LN session fields and the platform toolbar/grid conventions documented in [FINALIZATION-REFERENCES.md](FINALIZATION-REFERENCES.md).
 
 Run `node tests/finalization-qa.cjs` to check the complete invoice-batch journey, cancellation, period and journal validation, separate approval runs, legacy records, and unchanged cash/payment balances.
