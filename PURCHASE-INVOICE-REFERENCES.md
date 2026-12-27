@@ -1,4 +1,4 @@
-﻿# Purchase invoice session references
+# Purchase invoice session references
 
 ## Visual source
 
@@ -39,7 +39,7 @@ Switching invoice type or supplier clears the draft's source, Packing Slip, and 
 
 ## Registration batch navigation
 
-The simulator exposes the registration/approval batch in the saved-invoice view and Invoice Inquiry, with a navigation shortcut to **Finalization Run Number** under General Ledger → Finalization. That page reviews and finalizes a single financial batch through the existing Select Device → Continue → audit report flow. It defaults to pending purchase-invoice batches. Registration finalization is independent from invoice approval and cash payment; a separate pending approval batch takes precedence when the invoice registration is already finalized. Finalization does not reduce the outstanding invoice balance. The visual/source boundaries are documented in `FINALIZATION-REFERENCES.md`.
+The simulator exposes the registration/approval batch in the saved-invoice view and Invoice Inquiry, with a navigation shortcut to **Finalization Run Number** under General Ledger → Finalization. That page reviews and finalizes a single financial batch through the existing Select Device → Continue → audit report flow. It defaults to pending batches across all transaction categories, including Cash / Bank. Contextual invoice shortcuts select the relevant purchase batch. Saving a bank line clears previous category/search filters so its pending batch remains available for finalization. Registration finalization is independent from invoice approval and cash payment; a separate pending approval batch takes precedence when the invoice registration is already finalized. Finalization does not reduce the outstanding invoice balance. The visual/source boundaries are documented in `FINALIZATION-REFERENCES.md`.
 
 [PCG: Accounts Payable 360 Dashboard](https://automotive-erp-videos-infor-ln-cloudsuite-automotive.hubs.vidyard.com/watch/CKjcb1yBtVq6AtNBWqSnKM) was also sampled from its original 96-second recording. The clean 00:30 AP360 frame and 01:05 Invoice Information on Purchase Orders frame support the common compact LN toolbar/grid styling. Neither is a Purchase Invoice Inquiry screenshot.
 

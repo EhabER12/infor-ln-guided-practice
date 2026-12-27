@@ -159,11 +159,14 @@ async function main() {
   const cost=await evaluate('state.invoices.find(i=>i.external==="FORM-JOURNEY-ELECTRICITY")');assert(cost,'real Cost Invoice form saved');assert.equal(cost.total,460000);
   const payments=await evaluate('state.payments.length');
   await nav('finalization');
+  assert.equal(await evaluate('document.getElementById("wsFinalizationCategory").value'),'','generic finalization includes purchase and cash batches');
   await mouse('[name="finalizationBatch"][value="'+cost.registrationBatchId+'"]');
   await shot('02-cost-dedicated-finalization');await finalize('finalize-selected',true);
   assert(await evaluate('state.invoices.find(i=>i.id==='+j(cost.id)+').registrationFinalized'));
   assert.equal(await evaluate('state.payments.length'),payments,'registration finalize does not pay supplier');
   assert.equal(await evaluate('balance(state.invoices.find(i=>i.id==='+j(cost.id)+'))'),460000);
+  await set('#wsFinalizationCategory','PurchaseInvoice');
+  await set('#wsFinalizationSearch',cost.registrationBatchId);
   await nav('transactions');await command('new');await shot('03-new-cash-dropdown');await chooseCash();
   const value=label=>evaluate('document.querySelector('+j('.ln-inquiry-settlement [data-inquiry-field="'+label+'"] input')+').value');
   async function inquiry(expected){
@@ -182,7 +185,11 @@ async function main() {
   assert.equal(await evaluate('document.querySelector('+j('[data-inquiry-tab="1"]')+').getAttribute("aria-selected")'),'true','Payment tab survives refresh');
   await mouse('[data-settlement-batch="'+partialBatch+'"]');
   assert.equal(await active(),'transactions');assert.equal(await evaluate('document.getElementById("wsBatchNumber").value'),partialBatch);
-  await finalize('finalize',true);
+  await nav('finalization');
+  assert.equal(await evaluate('document.getElementById("wsFinalizationCategory").value'),'','saving bank clears stale purchase filter');
+  assert.equal(await evaluate('document.getElementById("wsFinalizationSearch").value'),'','saving bank clears old invoice/batch search');
+  assert.equal(await evaluate('document.querySelector("[name=finalizationBatch]:checked").value'),partialBatch);
+  await finalize('finalize-selected',true);
   await inquiry({'Payment Status':'Partially paid','Settled Amount':'1,000.00','Outstanding Balance':'3,600.00','Pending Settlement':'0.00'});
   await set('#inquiryStatus','partial');assert.equal(await evaluate('document.querySelectorAll("#inquiryBody tr[data-inquiry-id]").length'),1);
   assert.equal(await evaluate('document.getElementById("inquiryPaid").textContent'),'1,000.00');assert.equal(await evaluate('document.getElementById("inquiryOutstanding").textContent'),'3,600.00');
@@ -194,7 +201,7 @@ async function main() {
     await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
   }
   await nav('transactions');await command('new');await chooseCash();await bankLine('payment','BP-1001',cost.id,'3600');
-  await finalize();
+  await nav('finalization');await finalize('finalize-selected');
   await nav('inquiry');await set('#inquiryStatus','paid');
   await inquiry({'Payment Status':'Paid','Settled Amount':'4,600.00','Outstanding Balance':'0.00','Pending Settlement':'0.00'});
   assert.equal(await evaluate('document.querySelectorAll("#inquirySettlementBody [data-settlement-status=Finalized]").length'),2);

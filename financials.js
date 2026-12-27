@@ -19,7 +19,7 @@
   const cashFlowReasons = [['OPERAT','Operating'],['INVEST','Investing'],['FINANC','Financing']];
   let selectedBatch = '', selectedSales = '', selectedBilling = '', salesDraft = null;
   let selectedTypeCode = '', editingBankLine = '';
-  const finalizationFilters = {type:'PurchaseInvoice',includeFinalized:false,query:''};
+  const finalizationFilters = {type:'',includeFinalized:false,query:''};
   let finalizationMissingInvoice='';
   let bankDraft = null;
   let newTransactionCategory = 'Cash';
@@ -170,7 +170,7 @@
     const batch=batchId?finance().batches.find(item=>item.id===batchId):invoiceFinancialBatch(invoice);
     selectedBatch=batch?.id||'';
     finalizationMissingInvoice=invoiceId&&!batch?invoiceId:'';
-    finalizationFilters.type=batch?.type||'PurchaseInvoice';
+    finalizationFilters.type=batch?.type||'';
     finalizationFilters.query='';
     finalizationFilters.includeFinalized=batch?.status==='Finalized';
     go('finalization');
@@ -506,6 +506,8 @@
       line.sourceKey=previous?.sourceKey||[batch.id,line.documentId,line.id].join('/');line[draft.type==='receipt'?'payBy':'payTo']=payerFor(draft.type,(draft.type==='receipt'?state.receivables.invoices:state.invoices).find(i=>i.id===draft.invoice),draft.party);
       const message=validateLine(line,batch);if(message)return error(message);
       if(previous)batch.lines[batch.lines.indexOf(previous)]=line;else{batch.nextLine=number+1;batch.lines.push(line);}
+      // A saved bank batch must remain discoverable after invoice-specific finalization searches.
+      finalizationFilters.type='';finalizationFilters.query='';finalizationFilters.includeFinalized=false;finalizationMissingInvoice='';
       editingBankLine='';selectedBankLine=line.id;updateBatchStatus(batch);save();bankDocumentDrafts.delete(draftKey);bankDraft={...bankFormDraft(batch),bank:draft.bank};bankTab='lines';bankGridScroll=0;
       if(exit)go('transactions');else refresh();showToast(previous?'Bank line updated.':'Bank line saved. Finalize the batch to post it.');
     }
