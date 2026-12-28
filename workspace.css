@@ -152,7 +152,7 @@ body.ws-ready [hidden] {display:none !important}
 }
 
 /* Compact session workspace */
-:root {--ws-nav-width:228px;--bg:#fafbfb;--ink:#283438;--line:#d2dadb;--accent:#176c70}
+:root {--ws-nav-width:280px;--bg:#fafbfb;--ink:#283438;--line:#d2dadb;--accent:#176c70}
 .ws-navigation {background:#f1f3f3;color:#26393d;border-right:1px solid #cbd5d6;box-shadow:inset -1px 0 #ffffff}
 .ws-search {height:29px;margin:7px 8px 7px;background:white;color:#61777b;border-color:#cbd4d5;padding:0 7px}
 .ws-search span {font-size:18px}
@@ -855,3 +855,58 @@ body.ws-ready [hidden] {display:none !important}
 .ws-sales-open-entries td:last-child {min-width:150px;white-space:normal}
 .ws-sales-open-entries td:last-child .btn {display:block;margin:2px 0;text-align:left}
 .ws-sales-open-entries .ws-cell-detail {font-size:11px;line-height:1.45}
+
+/* Infor LN navigation: neutral module tree and compact desktop icon rail.
+   Reference: original Purchase Invoice Entry / Contract video frames. */
+.ws-navigation {background:#f4f4f4;color:#303030;border-right:1px solid #999;box-shadow:none;font-family:'Segoe UI',Arial,sans-serif}
+.ws-menu-toggle {display:flex;align-items:center;justify-content:center;position:fixed;left:7px;top:3px;z-index:35;width:35px;min-width:35px;height:30px;padding:6px;border:0;border-radius:0;background:transparent;color:#363636;cursor:pointer}
+.ws-menu-toggle:hover {background:#dedede}
+.ws-menu-toggle .ws-nav-icon {color:currentColor;width:18px;height:18px}
+.ws-menu-toggle:focus-visible,.ws-navigation :is(button,summary,input):focus-visible {outline:2px solid #287cb5;outline-offset:-2px}
+.ws-nav-heading {height:36px;min-height:36px;display:flex;align-items:center;border-bottom:1px solid #ddd;padding-left:49px;font-size:13px;color:#444}
+.ws-search {height:36px;min-height:36px;margin:8px 8px 6px;padding:0 10px;gap:9px;border:0;border-radius:3px;background:#dedede;color:#393939}
+.ws-search input {padding:7px 0;font:13px 'Segoe UI',Arial,sans-serif;color:#333;background:transparent}
+.ws-search input::placeholder {color:#555}
+.ws-search:focus-within {outline:1px solid #287cb5}
+.ws-navigation .ws-nav-icon {display:inline-block;flex:none;width:18px;height:18px;color:currentColor;margin:0;vertical-align:middle}
+.ws-nav-groups {min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-color:#bfbfbf transparent;padding-bottom:6px}
+.ws-nav-groups details {border:0}
+.ws-nav-groups summary {color:#303030;min-height:32px;box-sizing:border-box;padding:6px 14px 6px 16px;gap:11px;font-size:14px;line-height:20px;font-weight:400;user-select:none}
+.ws-nav-groups summary:hover {background:#e6e6e6}
+.ws-nav-groups summary::after {content:'';flex:none;width:5px;height:5px;border-right:1px solid #444;border-bottom:1px solid #444;margin:0 2px 3px auto;transform:rotate(45deg)}
+.ws-nav-groups details:not([open]) > summary::after {transform:rotate(-45deg);margin-bottom:0}
+.ws-nav-items {padding:0}
+.ws-nav-groups .ws-nav-branch {padding-left:20px}
+.ws-nav-groups .ws-nav-branch > summary {position:relative;min-height:29px;padding:4px 8px 4px 25px;font-size:13px;line-height:21px;font-weight:400;color:#363636}
+.ws-nav-groups .ws-nav-branch > summary::before {content:'−';display:block;position:absolute;left:5px;top:4px;width:16px;height:20px;border:0;border-radius:0;background:transparent;font:20px/20px Arial,sans-serif;text-align:center;color:#444}
+.ws-nav-groups .ws-nav-branch:not([open]) > summary::before {content:'+'}
+.ws-nav-groups .ws-nav-branch > summary::after {display:none}
+.ws-nav-items button {display:flex;align-items:flex-start;gap:8px;box-sizing:border-box;width:100%;min-height:28px;padding:5px 8px 5px 34px;border:0;border-left:2px solid transparent;border-radius:0;color:#363636;background:transparent;font:13px/18px 'Segoe UI',Arial,sans-serif;text-align:left;cursor:pointer;white-space:normal}
+.ws-nav-items button .ws-nav-icon {width:14px;height:14px;margin-top:2px}
+.ws-nav-items button::before,.ws-nav-items button.ws-active::after {display:none}
+.ws-nav-label {min-width:0;overflow-wrap:normal}
+.ws-nav-items button:hover {background:#e5e5e5;color:#222}
+.ws-nav-items button.ws-active {background:#dceaf6;color:#174d73;border-left-color:#287cb5;font-weight:400}
+.ws-training-shortcuts {border-bottom:1px solid #d7d7d7;margin-bottom:6px;padding-bottom:6px}
+.ws-training-shortcuts .ws-nav-start {border:0;margin:0;padding:0}
+.ws-training-shortcuts .ws-nav-items button {min-height:30px;padding:5px 12px 5px 16px;gap:11px}
+.ws-training-shortcuts .ws-nav-items button .ws-nav-icon {width:18px;height:18px;margin:0}
+.ws-nav-no-results {font-size:13px;color:#555;padding:10px 16px;margin:0;flex:1}
+.ws-navigation:has(.ws-nav-no-results:not([hidden])) .ws-nav-groups {flex:0}
+.ws-nav-footer {padding:9px 12px;gap:5px;font-size:11px;font-weight:400;color:#555;background:#f4f4f4;border-top:1px solid #d2d2d2}
+.ws-nav-footer #storageStatus {font-size:10px;color:#666}
+.ws-nav-footer .reset {color:#444;border-color:#bbb;background:#f9f9f9;border-radius:1px}
+@media(min-width:901px) {
+  body.ws-nav-collapsed {--ws-nav-width:50px}
+  .ws-nav-collapsed .ws-nav-heading span,.ws-nav-collapsed .ws-search,.ws-nav-collapsed .ws-nav-footer,.ws-nav-collapsed .ws-nav-label,.ws-nav-collapsed .ws-nav-no-results {display:none}
+  .ws-nav-collapsed .ws-nav-groups > details > .ws-nav-items {display:none}
+  .ws-nav-collapsed .ws-nav-groups > details > summary {height:34px;min-height:34px;padding:8px 15px;gap:0}
+  .ws-nav-collapsed .ws-nav-groups > details > summary::after {display:none}
+  .ws-nav-collapsed .ws-training-shortcuts {padding:6px 0;margin-bottom:6px}
+  .ws-nav-collapsed .ws-training-shortcuts button {height:34px;min-height:34px;padding:8px 14px;gap:0}
+  .ws-nav-collapsed .ws-navigation {overflow:visible}
+}
+@media(max-width:900px) {
+  .ws-menu-toggle {top:2px;left:4px}
+  .ws-nav-heading {display:none}
+}

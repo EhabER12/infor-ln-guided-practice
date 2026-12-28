@@ -9,14 +9,30 @@ const workspace = (() => {
   const tabs = document.querySelector('.tabs');
   let active = 'invoice';
 
+  const navigationIcons = {
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+    project: '<path d="M3 19V4h7l2 3h8v6M3 19h9"/><circle cx="17" cy="17" r="4"/><path d="M17 14v3l2 1"/>',
+    warehouse: '<path d="M3 4h8v11H3zM11 10h5l3 5v4h-5M21 3v16h-2M3 9h8"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="18" r="2"/>',
+    financials: '<path d="M2 6h20v12H2zM2 10a4 4 0 0 0 4-4M18 6a4 4 0 0 0 4 4M2 14a4 4 0 0 1 4 4M18 18a4 4 0 0 1 4-4"/><circle cx="12" cy="12" r="3"/>',
+    invoicing: '<path d="M4 3h16v18H4zM8 11l3 3 6-7"/>',
+    practice: '<path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15M6 8h3M6 12h3M15 8h3M15 12h3"/>',
+    assistant: '<path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/>',
+    printing: '<path d="M7 8V3h10v5M6 17H3V9h18v8h-3M7 14h10v7H7zM17 11h1"/>',
+    session: '<path d="M10 5H4v15h15v-6M13 4h7v7M10 14 20 4"/>'
+  };
+  function navigationIcon(name) {
+    return `<svg class="ws-nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${navigationIcons[name] || navigationIcons.session}</svg>`;
+  }
+
   const header = document.querySelector('.app-bar');
   const menuToggle = document.createElement('button');
   menuToggle.type = 'button';
   menuToggle.className = 'ws-menu-toggle';
-  menuToggle.title = 'Navigation';
-  menuToggle.setAttribute('aria-label', 'Toggle navigation');
-  menuToggle.setAttribute('aria-expanded', 'false');
-  menuToggle.textContent = '☰';
+  menuToggle.title = 'Collapse navigation';
+  menuToggle.setAttribute('aria-label', 'Collapse navigation');
+  menuToggle.setAttribute('aria-controls', 'ws-navigation');
+  menuToggle.innerHTML = navigationIcon('menu');
   tabs.before(menuToggle);
   tabs.setAttribute('aria-label', 'Open work tabs');
   tabs.querySelectorAll('.step').forEach(item => item.remove());
@@ -25,13 +41,17 @@ const workspace = (() => {
 
   const navigation = document.createElement('aside');
   navigation.className = 'ws-navigation';
+  navigation.id = 'ws-navigation';
   navigation.setAttribute('aria-label', 'ERP modules');
   navigation.innerHTML = `
-    <label class="ws-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Find a session" aria-label="Find a session"></label>
+    <div class="ws-nav-heading"><span>Navigation</span></div>
+    <label class="ws-search">${navigationIcon('search')}<input type="search" placeholder="Find a session" aria-label="Find a session"></label>
     <div class="ws-nav-groups">
+      <div class="ws-training-shortcuts" aria-label="Training shortcuts">
       <div class="ws-nav-items ws-nav-start"><button type="button" data-ws-nav="start">Guided Practice</button></div>
       <div class="ws-nav-items"><button type="button" data-ws-nav="assistant">مساعد Infor · Training assistant</button></div>
       <div class="ws-nav-items"><button type="button" data-ws-nav="printing">Print Documents</button></div>
+      </div>
       <details open><summary>Project</summary><div class="ws-nav-items"><button type="button" data-ws-nav="projects">Project Definition</button></div></details>
       <details><summary><span class="ws-nav-icon">▤</span>Warehousing</summary>
         <div class="ws-nav-items">
@@ -91,11 +111,38 @@ const workspace = (() => {
         </div>
       </details>
     </div>
+    <p class="ws-nav-no-results" role="status" hidden>No matching sessions</p>
     <footer class="ws-nav-footer"><div><span class="ws-connected"></span>Practice company · 2000 · SAR</div></footer>`;
   header.after(navigation);
   navigation.querySelector('.ws-nav-footer').append($('resetData'));
   navigation.querySelector('.ws-nav-footer').insertBefore($('storageStatus'),$('resetData'));
   header.remove();
+
+  navigation.querySelectorAll('.ws-nav-groups > details').forEach(group => {
+    const summary = group.querySelector(':scope > summary');
+    const label = summary.textContent.replace(/[▤▧]/g, '').trim();
+    const key = {Project:'project', Warehousing:'warehouse', Financials:'financials', Invoicing:'invoicing'}[label];
+    group.dataset.wsModule = key;
+    summary.innerHTML = navigationIcon(key) + `<span class="ws-nav-label">${escapeHtml(label)}</span>`;
+    summary.setAttribute('aria-label', label);
+    summary.title = label;
+  });
+  navigation.querySelectorAll('[data-ws-nav]').forEach(button => {
+    const label = button.textContent.trim();
+    const key = {start:'practice', assistant:'assistant', printing:'printing'}[button.dataset.wsNav] || 'session';
+    button.innerHTML = navigationIcon(key) + `<span class="ws-nav-label">${escapeHtml(label)}</span>`;
+    button.title = label;
+  });
+
+  const desktopNavigation = window.matchMedia('(min-width:901px)');
+  function updateMenuToggle() {
+    const opened = desktopNavigation.matches ? !body.classList.contains('ws-nav-collapsed') : navigation.classList.contains('ws-visible');
+    menuToggle.setAttribute('aria-expanded', String(opened));
+    menuToggle.setAttribute('aria-label', opened ? 'Collapse navigation' : 'Expand navigation');
+    menuToggle.title = opened ? 'Collapse navigation' : 'Expand navigation';
+  }
+  desktopNavigation.addEventListener('change', updateMenuToggle);
+  updateMenuToggle();
 
   function updateNavigation() {
     navigation.querySelectorAll('[data-ws-nav]').forEach(button => {
@@ -131,32 +178,60 @@ const workspace = (() => {
     decorate($('page-' + id));
     updateNavigation();
     navigation.classList.remove('ws-visible');
-    menuToggle.setAttribute('aria-expanded', 'false');
+    updateMenuToggle();
     document.dispatchEvent(new CustomEvent('workspace:page', {detail: id}));
   }
   switchTab = go;
 
   navigation.addEventListener('click', event => {
+    const module = event.target.closest('[data-ws-module] > summary');
+    if (module && desktopNavigation.matches && body.classList.contains('ws-nav-collapsed')) {
+      event.preventDefault();
+      body.classList.remove('ws-nav-collapsed');
+      module.parentElement.open = true;
+      updateMenuToggle();
+    }
     const button = event.target.closest('[data-ws-nav]');
     if (button) go(button.dataset.wsNav);
   });
+  let searchExpansion;
+  let searchActive;
   navigation.querySelector('.ws-search input').addEventListener('input', event => {
     const query = event.target.value.trim().toLowerCase();
-    navigation.querySelectorAll('details').forEach(group => {
-      let matches = 0;
-      group.querySelectorAll('[data-ws-nav]').forEach(button => {
-        const page = pages.get(button.dataset.wsNav);
-        const visible = !query || (button.textContent + (page?.session || '')).toLowerCase().includes(query);
-        button.hidden = !visible;
-        matches += Number(visible);
-      });
-      group.hidden = matches === 0;
-      if (query && matches) group.open = true;
+    const groups = [...navigation.querySelectorAll('details')];
+    if (query && !searchExpansion) {
+      searchExpansion = new Map(groups.map(group => [group, group.open]));
+      searchActive = active;
+    }
+    let matches = 0;
+    const legacySessions = {invoice:'tfacp2600m000', inquiry:'tfacp2600m100 tfacp2560m000', bank:'tfcmg2500m000'};
+    navigation.querySelectorAll('[data-ws-nav]').forEach(button => {
+      const id = button.dataset.wsNav;
+      const page = pages.get(id);
+      const visible = !query || `${button.textContent} ${page?.session || legacySessions[id] || ''}`.toLowerCase().includes(query);
+      button.hidden = !visible;
+      matches += Number(visible);
     });
+    groups.forEach(group => {
+      const visible = [...group.querySelectorAll('[data-ws-nav]')].some(button => !button.hidden);
+      group.hidden = !visible;
+      if (query && visible) group.open = true;
+      else if (!query && searchExpansion?.has(group)) group.open = searchExpansion.get(group);
+    });
+    navigation.querySelector('.ws-training-shortcuts').hidden = ![...navigation.querySelectorAll('.ws-training-shortcuts button')].some(button => !button.hidden);
+    navigation.querySelector('.ws-nav-no-results').hidden = matches > 0;
+    if (!query) {
+      if (searchExpansion && searchActive !== active) {
+        updateNavigation();
+        navigation.querySelector('[aria-current="page"]')?.scrollIntoView({block:'nearest'});
+      }
+      searchExpansion = undefined;
+    }
   });
   menuToggle.onclick = event => {
-    const opened = navigation.classList.toggle('ws-visible');
-    event.currentTarget.setAttribute('aria-expanded', String(opened));
+    if (desktopNavigation.matches) body.classList.toggle('ws-nav-collapsed');
+    else navigation.classList.toggle('ws-visible');
+    updateMenuToggle();
   };
 
   // Existing actions resolve the switchTab binding dynamically. The new pages
